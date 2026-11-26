@@ -15,6 +15,7 @@ This file is the living rules spec. How the browser prototype plays those rules 
 ## Armies
 
 - Each army totals exactly 24 army points (AP).
+- One eligible element is the general. Hordes and Lurkers cannot be the general. The general's element has +1 in all combat. Ordering an element or group more than 1200 paces from the general costs an extra PIP, as does ordering one more than 600 paces away when a wood lies between them. A side that has lost its general and has lost more AP than the opponent loses the battle.
 - Ownership is `player-1` and `player-2`. Presentation color and faction are chosen independently of ownership. Color is never an ownership key.
 - Attacker and defender are opening roles only: they decide who places terrain and who deploys first. They do not identify players during the battle.
 - Available factions are Panda, Undead, Goblin, Gunpowder, and Dinosaurs. Default rosters:
@@ -59,7 +60,7 @@ A base is a stationary stronghold, not an army-list purchase. Only the defender 
 
 - Each faction's base uses that faction's artwork. The shape is the art's outer edge, so curved and non-rectangular outlines block movement and count as contact. Against a curved base, a unit within 2 mm of that outline counts as touching it. It must fit inside 180 mm by 140 mm.
 - It fights as infantry at +6 against both infantry and mounted troops, so enemies use their factor against foot. It does not move, form up, or join a formation.
-- Everyone in contact with the base is one assault. Only the strongest enemy fights: the highest factor against foot, then the cheapest of those, then a random choice if several remain. Each other enemy in contact supports and gives the base -1. Supporters do not roll, recoil, or get destroyed by that assault. A file lined up behind the fighting unit still gives that unit its usual support.
+- Everyone in contact with the base is one assault. During the resolve-melee step the attacker picks which of those units fights. If nobody picks, the strongest enemy fights: the highest factor against foot, then the cheapest of those, then a random choice if several remain. Each other enemy in contact supports and gives the base -1. Supporters do not roll, recoil, or get destroyed by that assault. A file lined up behind the fighting unit still gives that unit its usual support.
 - Flyers help as support whenever a ground unit is in contact. They fight the base only when no other enemy is touching it, and that assault cannot capture the base.
 - A base has no flanks. Contact on any side is frontal, so it does not take the flank penalty.
 - If the base loses a shooting or melee conflict, including a minor loss, its army loses the battle immediately.
@@ -69,7 +70,7 @@ A base is a stationary stronghold, not an army-list purchase. Only the defender 
 ## Terrain
 
 - The board is good going unless a feature covers it.
-- Implemented types: road, good going, forest, swamp, water, and impassable. Roads are full-board horizontal or vertical strips. Other features use blob shapes.
+- Implemented types: road, good going, forest, swamp, water, and impassable. Roads are straight, bent, or forked. A bend turns by 30, 45, 60, 90, 120, 135, or 150 degrees, and a fork splits by that same angle. During setup a road rotates freely and slides in both directions, while its ends stay off the board. Other features use blob shapes.
 - Forest and swamp are both bad going and rough terrain. They have the same movement and line-of-sight effects. A target shot at in a wood also takes +2. Swamp does not. There is no built-up area terrain yet.
 - A unit samples its corners, center, and front and rear midpoints to determine the terrain it occupies. For movement, the path is sampled and the relevant allowance applies to the whole move.
 - Any road sample takes precedence over every other sampled type, including water and impassable, so the unit uses its road allowance for that move.
@@ -79,15 +80,16 @@ A base is a stationary stronghold, not an army-list purchase. Only the defender 
 
 - Each round a player receives a number of moves equal to the roll of 1d6.
 - An individual unit may rotate and translate freely as long as no corner travels farther than the move allowance through the worst terrain the move crosses.
+- It costs one extra PIP to order a unit or group that is more than 1200 paces from its on-board general, or more than 600 paces away with a wood intervening. The general's own element, and a group that includes the general, do not pay that extra. If the remaining PIPs cannot cover the cost, the order is disabled as usual.
 - Road, good-going, bad-going, and water allowances come from the unit's type. Forest and swamp use the bad-going allowance. An impassable path is illegal. Road precedence applies when any sampled point of the move is on a road.
 - A single unit that starts in legal edge contact with a friendly formation may rotate out through that starting contact, but it still must end clear of all collisions.
 - Units may not move through each other or through impassable terrain.
 - Left and right corners are interchangeable within the front pair and within the back pair when measuring travel. Front and back remain distinct except for in-place reversals that keep the base footprint fixed.
-- Flyers ignore all terrain during movement, including water and impassable. An unengaged Flyer is non-blocking: it and other units may cross or end overlapping each other. A Flyer that begins in melee follows normal collision rules and must first move at least 20 mm generally backward, measured along its starting facing, before continuing the same move; lateral movement is allowed during that withdrawal. Moving a Flyer costs 2 PIPs.
+- Flyers ignore all terrain during movement, including water and impassable. An unengaged Flyer is non-blocking: it and other units may cross or end overlapping each other. Aerial Flyers do not join melee until their owner sends them in during the resolve-melee step. A grounded Flyer that begins in melee follows normal collision rules and must first move at least 20 mm generally backward, measured along its starting facing, before continuing the same move; lateral movement is allowed during that withdrawal. Moving a Flyer costs 2 PIPs. A small icon on the base shows whether the Flyer is aerial or grounded.
 
 ## Formations
 
-- A formation is same-side units whose sides are neatly stacked. It may move forward together as a single move.
+- A formation is same-side units whose sides are neatly stacked. It may move forward together as a single move. Stacked Spears or Warbands behind a rank still count as part of that horizontal formation and move with it.
 - Rank formations (fronts in a line) may wheel about their front-right or front-left corner. One front corner stays fixed as the pivot; the free end may not wheel backward.
 - File formations (fronts and backs in contact) may move forward with limited flexibility but must keep front or rear contact.
 - Rank and file formations may convert into each other.
@@ -114,7 +116,7 @@ Lurkers are a 1 AP infantry reserve type. They are not placed during deployment;
 
 They ignore the bad-going combat penalty and use their 200-pace allowance in forest and swamp (100 in water). They may not leave bad going. If they are already in the open, any move they make must be toward the nearest forest or swamp.
 
-Ambush: during the move phase, spend PIPs to place a Lurker from reserve into frontal contact with an enemy that is in forest or swamp now and was not in that same feature at the start of the previous turn. The enemy must not already be in melee. Placement ghosts sit in front of each eligible enemy, a little larger than a perfect fit so the piece does not need fussy rotation. The first ambush costs 1 PIP. Each later deployment costs 1 extra PIP per prior deployment.
+Ambush: during the move phase, spend PIPs to place a Lurker from reserve into a forest or swamp that contains an enemy who was not in that same feature at the start of the previous turn. The enemy must not already be in melee. Each eligible enemy gets a colored landing box in front of it, about 20% larger than a Lurker base; overlapping boxes merge. Place the Lurker in that zone; snap and form-up handle contact. The first ambush costs 1 PIP. Each later deployment costs 1 extra PIP per prior deployment.
 
 After melee, a Lurker with no enemy within 600 paces returns to reserve. That isolation return is shown on the melee report, counts as undoing a deployment, and heightens the next PIP cost. A minor combat loss also returns them to reserve without recording a casualty. Lurkers still in reserve are not lost.
 
@@ -150,6 +152,7 @@ The shooting attacker does not suffer a loss result for losing its own ranged ex
 - Artillery fires only during its own shooting phase, only if it did not move that turn, and uses a 500-pace deep, 120 mm-wide firing box.
 - Line of sight is checked from the shooter's front edge to the nearest side of the target. Impassable terrain, other units, and rough ground block shots. Water and roads do not.
 - A shot may travel through up to 50 paces of rough terrain at the shooter's end when the shooter is in bad going, and independently up to 50 paces at the target's end when the target is in bad going. Rough terrain farther from both endpoints blocks the shot.
+- If the shot hits the target from behind, the target turns around to face the shooter. A surviving unit then recoils from that new facing.
 - Shooting resolves once per target. Two units that shoot each other make one exchange and each side rolls once; the lower total suffers the result. If several shooters target the same enemy, the strongest single shooter supplies the attack strength. Two shooters give the defender −1; three or more give −2.
 - A target in a wood takes +2 while being shot at. Shooters still ignore the bad-going penalty, but they do get this +2. Swamp does not give it.
 
@@ -163,9 +166,12 @@ The shooting attacker does not suffer a loss result for losing its own ranged ex
 
 ### Combat modifiers
 
+- The general's element has +1 in shooting and melee.
 - Forest and swamp are bad going for combat. A unit in bad going takes −2 unless its type ignores that penalty. Warbands, Heavy-Warbands, Shooters, Beasts, and Lurkers ignore it. A unit takes that terrain penalty at most once.
 - A mounted attacker in good going takes −2 when fighting an opponent in bad going. A mounted unit already standing in bad going does not take a second terrain penalty.
-- Melee-only: −1 for flank attack; −1 for rear attack when the rear attacker is not frontally engaged elsewhere; −1 per overlap on a flank. An idle enemy overlaps by touching that flank, or by standing in the fighting enemy's rank where that rank extends past the fighter. A gap or a step in the rank still counts. One overlap per side.
+- Melee-only: −1 for flank attack; −1 for rear attack when the rear attacker is not frontally engaged elsewhere; −1 per overlap on a flank. An idle enemy overlaps by touching that flank, or by standing in the fighting enemy's rank where that rank extends past the fighter. A gap or a step in the rank still counts. One overlap per side. Flank and overlap on the same side do not stack. Interior units of a fighting line are not overlapped: only the end elements take the penalty, and only once.
+
+  Example: enemy rank `1 2 3 4 5` against `a b c` aligned under `2 3 4`. Only `a` and `c` take −1; `b` takes none.
 
 ### Minor-loss outcomes
 
@@ -193,8 +199,9 @@ First matching row wins. Heavy-Spear counts as Spear; Heavy-Warband counts as Wa
 | Spear, Blade, or Horde | Winner is Warband | Destroyed |
 | Spear, Blade, or Horde | Winner is Knights, loser not in bad going | Destroyed |
 | Warband | Winner is Behemoth, melee | Destroyed |
+| Warband | Winner is Knights, loser not in bad going | Destroyed |
 
-Knights therefore lose their minor-win destruction against Spears, Blades, and Hordes when the loser is in bad going. Riders and Knights that lose in bad going are destroyed rather than recoiling. Beasts recoil instead of being destroyed when they lose melee to mounted troops in bad going. Artillery destroys Heroes on a minor win. Behemoths destroy Warbands on a minor melee win. Lurkers flee to reserve on a minor loss rather than recoiling; a double still destroys them. A lurker can still recoil if another unit's recoil pushes it.
+Knights therefore lose their minor-win destruction against Spears, Blades, Hordes, and Warbands when the loser is in bad going. Riders and Knights that lose in bad going are destroyed rather than recoiling. Beasts recoil instead of being destroyed when they lose melee to mounted troops in bad going. Artillery destroys Heroes on a minor win. Behemoths destroy Warbands on a minor melee win. Knights destroy Warbands on a minor win in good going. Lurkers flee to reserve on a minor loss rather than recoiling; a double still destroys them. A lurker can still recoil if another unit's recoil pushes it.
 
 ## Turn sequence
 
@@ -202,14 +209,14 @@ In game mode, after the last move is spent:
 
 1. Form-up runs automatically.
 2. Shooting: declare shots, then resolve them.
-3. Melee: detect and resolve all current combats.
+3. Melee: detect combats, then the resolve-melee step lets each side pick the unit attacking a base and decide whether aerial Flyers enter combat. Then resolve all current combats.
 4. Victory is checked once, after melee, before the turn would pass. Losses from shooting and melee in the same turn are totaled first.
 
 Unused Magician moves carry into shooting. Magicians who cannot afford the 2 leftover moves to declare a shot do not count as able to shoot.
 
 ## Victory
 
-A side loses when it has lost at least half of its starting army value **and** has lost more AP than the opponent. Starting army value is captured when deployment finishes. The defender also loses immediately if its base loses a conflict.
+A side loses when it has lost at least half of its starting army value **and** has lost more AP than the opponent. A side also loses if it has lost its general **and** has lost more AP than the opponent, even below half. Starting army value is captured when deployment finishes. The defender also loses immediately if its base loses a conflict.
 
 Victory is checked once per turn, after melee, not after individual shooting or melee resolutions. Reserve and ensorcelled units count toward losses while they remain off the board. Returning a unit from reserve clears its loss entry.
 
@@ -226,10 +233,6 @@ Hills and hill crests exist as terrain. Features may be obstructing or non-obstr
 ### Rivers
 
 Rivers are a distinct feature from the current water blobs. They need movement, crossing, and a decision on whether roads or bridges change terrain precedence.
-
-### Roads
-
-Implemented roads are one full-board horizontal or vertical strip. Crooked routes and forks are legal road shapes in the design, but they need geometry and sampling rules that the current strip model does not provide.
 
 ### Retreat
 

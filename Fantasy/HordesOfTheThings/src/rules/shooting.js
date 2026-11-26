@@ -20,13 +20,15 @@
         sideMidpoint,
         cloneUnit,
         isEnsorcellableType,
-        buildEnsorcelledUnit
+        buildEnsorcelledUnit,
+        rotateUnitInPlace
     } = core;
 
     const {
         ROUGH_TERRAIN_TYPES,
         getTerrainTypeAt,
-        isUnitInBadGoing
+        isUnitInBadGoing,
+        getUnitLurkFeatureKey
     } = terrain;
 
     const {
@@ -66,11 +68,91 @@
     }
 
 
-    function getDraftMoveCost(unitIds, units) {
-        return unitIds.some((unitId) => {
-            const unit = units.find((entry) => entry.id === unitId);
-            return getMoveCost(unit) > 1;
-        }) ? data.MAGICIAN_MOVE_COST : 1;
+    function findOnBoardGeneral(units, playerId) {
+        return (units || []).find((unit) => (
+            unit
+            && unit.isGeneral
+            && !unit.inReserve
+            && unit.type !== 'Base'
+            && getPlayerId(unit) === playerId
+        )) || null;
+    }
+
+
+    function woodIntervenes(from, to, terrainContext) {
+        if (!from || !to || !terrainContext) {
+            return false;
+        }
+        const fromKey = getUnitLurkFeatureKey(from, terrainContext);
+        const toKey = getUnitLurkFeatureKey(to, terrainContext);
+        if (fromKey && fromKey === toKey && fromKey.includes(':forest:')) {
+            return false;
+        }
+        const start = geometry.getUnitCenter(from);
+        const end = geometry.getUnitCenter(to);
+        return sampleSegmentTerrain(start, end, terrainContext).some((sample) => sample.kind === 'forest');
+    }
+
+
+    function isUnitOutOfCommand(unit, general, terrainContext) {
+        if (!unit || !general || unit.id === general.id) {
+            return false;
+        }
+        const distance = geometry.distance(geometry.getUnitCenter(unit), geometry.getUnitCenter(general));
+        if (distance > data.pacesToMm(data.GENERAL_COMMAND_PACES)) {
+            return true;
+        }
+        return distance > data.pacesToMm(data.GENERAL_WOOD_COMMAND_PACES)
+            && woodIntervenes(general, unit, terrainContext);
+    }
+
+
+    function isArmyUnitOutOfCommand(unit, units, terrainContext) {
+        if (!unit || unit.inReserve || unit.type === 'Base' || unit.isGeneral) {
+            return false;
+        }
+        const general = findOnBoardGeneral(units, getPlayerId(unit));
+        return isUnitOutOfCommand(unit, general, terrainContext);
+    }
+
+
+    function getCommandExtraPips(unitIds, units, terrainContext) {
+        const selected = (unitIds || [])
+            .map((unitId) => (units || []).find((entry) => entry.id === unitId))
+            .filter(Boolean);
+        if (!selected.length) {
+            return 0;
+        }
+        const playerId = getPlayerId(selected[0]);
+        const general = findOnBoardGeneral(units, playerId);
+        if (!general) {
+            return 0;
+        }
+        if (selected.some((unit) => unit.id === general.id)) {
+            return 0;
+        }
+        let nearest = selected[0];
+        let nearestDist = Infinity;
+        selected.forEach((unit) => {
+            const dist = geometry.distance(geometry.getUnitCenter(unit), geometry.getUnitCenter(general));
+            if (dist < nearestDist) {
+                nearest = unit;
+                nearestDist = dist;
+            }
+        });
+        return isUnitOutOfCommand(nearest, general, terrainContext) ? 1 : 0;
+    }
+
+
+    function getDraftMoveCost(unitIds, units, terrainContext) {
+        const selected = (unitIds || [])
+            .map((unitId) => (units || []).find((entry) => entry.id === unitId))
+            .filter(Boolean);
+        if (selected.some((unit) => !Number.isFinite(getMoveCost(unit)))) {
+            return Infinity;
+        }
+        const base = selected.some((unit) => getMoveCost(unit) > 1) ? data.MAGICIAN_MOVE_COST : 1;
+        return base + getCommandExtraPips(unitIds, units, terrainContext);
     }
 
 
@@ -413,6 +495,23 @@
     }
 
 
+    function isShotFromBehind(attacker, target) {
+        const nearest = getNearestTargetSide(attacker, target);
+        return Boolean(nearest && (nearest.name === 'back' || nearest.name === 'rear'));
+    }
+
+
+    function turnUnitAround(units, unitId) {
+        const index = units.findIndex((unit) => unit.id === unitId);
+        if (index < 0) {
+            return units;
+        }
+        const next = units.slice();
+        next[index] = rotateUnitInPlace(next[index], geometry.normalizeAngle(next[index].rotation + Math.PI));
+        return next;
+    }
+
+
     function resolveShooting(units, declarations, terrain, rollDie, activePlayerId) {
         const baseUnits = units.map(cloneUnit);
         const attacksByTarget = new Map();
@@ -570,6 +669,23 @@
         let mutableUnits = units.map(cloneUnit).filter((unit) => (
             !destroyedIds.has(unit.id) && !ensorcelledIds.has(unit.id) && !lurkerReturnedIds.has(unit.id)
         ));
+        results.forEach((result) => {
+            const originalAttacker = units.find((unit) => unit.id === result.primaryAttackerId);
+            const originalDefender = units.find((unit) => unit.id === result.defenderId);
+            if (originalAttacker && originalDefender && isShotFromBehind(originalAttacker, originalDefender)) {
+                mutableUnits = turnUnitAround(mutableUnits, originalDefender.id);
+                result.turnedToFace = true;
+            }
+            if (!result.mutual) {
+                return;
+            }
+            const originalReturnShooter = units.find((unit) => unit.id === result.defenderId);
+            const originalReturnTarget = units.find((unit) => unit.id === result.returnTargetId);
+            if (originalReturnShooter && originalReturnTarget && isShotFromBehind(originalReturnShooter, originalReturnTarget)) {
+                mutableUnits = turnUnitAround(mutableUnits, originalReturnTarget.id);
+                result.returnTurnedToFace = true;
+            }
+        });
         recoils.forEach((entry) => {
             const unitId = entry.unitId;
             if (destroyedIds.has(unitId)) {
@@ -638,6 +754,10 @@
         isEnsorcellableType,
         getMoveCost,
         getAttackDeclareCost,
+        findOnBoardGeneral,
+        isUnitOutOfCommand,
+        isArmyUnitOutOfCommand,
+        getCommandExtraPips,
         getDraftMoveCost,
         canUnitShoot,
         getRangedArea,

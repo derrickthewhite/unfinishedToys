@@ -89,7 +89,8 @@
             },
 
             isReserveDeployDraft() {
-                return this.state.draft?.kind === 'reserve-deploy' || this.state.draft?.kind === 'ensorcelled-return';
+                const kind = this.state.draft?.kind;
+                return kind === 'reserve-deploy' || kind === 'ensorcelled-return' || kind === 'lurker-ambush';
             },
 
             isEnsorcelledLocalReturnDraft() {
@@ -247,7 +248,7 @@
             },
 
             applyReserveDraftPose(unit, playerId, worldX) {
-                if (this.isEnsorcelledLocalReturnDraft()) {
+                if (this.isFreeReservePlacementDraft?.() || this.isEnsorcelledLocalReturnDraft()) {
                     return unit;
                 }
                 if (this.state.draft?.kind === 'ensorcelled-return') {

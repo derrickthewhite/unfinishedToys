@@ -213,7 +213,14 @@
             findRankSegments(bucket).forEach((segment) => {
                 for (let start = 0; start < segment.length; start += 1) {
                     for (let end = start; end < segment.length; end += 1) {
-                        addGroup(segment.slice(start, end + 1).map((entry) => entry.id));
+                        const front = segment.slice(start, end + 1);
+                        addGroup(front.map((entry) => entry.id));
+                        const stacked = typeof rules.collectStackedSupports === 'function'
+                            ? rules.collectStackedSupports(front, unmoved)
+                            : [];
+                        if (stacked.length > 0) {
+                            addGroup(front.concat(stacked).map((entry) => entry.id));
+                        }
                     }
                 }
             });

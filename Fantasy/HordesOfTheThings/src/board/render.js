@@ -78,6 +78,8 @@
             this.drawBoard(ctx);
             this.drawReserveZones(ctx);
             this.drawTerrain(ctx);
+            this.drawGeneralReachOverlays(ctx);
+            this.drawDraftLandingZones(ctx);
             this.drawGhostUnits(ctx);
             this.drawShootingOverlays(ctx);
             this.drawUnits(ctx);
@@ -132,26 +134,19 @@
                 ctx.textAlign = 'center';
                 ctx.textBaseline = 'middle';
                 const label = `${this.getPlayerLabel(playerId)} Reserve`;
+                const labelX = rect.left + rect.width / 2;
                 const labelY = rect.homeEdge === 'bottom'
                     ? rect.top + 10 / this.state.camera.scale
                     : rect.top + rect.height - (10 / this.state.camera.scale);
-                ctx.fillText(label, rect.left + rect.width / 2, labelY);
-            });
-            if (this.isEnsorcelledLocalReturnDraft()) {
-                const unit = this.getUnitById(this.state.draft.unitIds[0]);
-                const origin = unit?.ensorcelledFrom;
-                if (origin) {
-                    const colors = this.getPlayerColors(this.state.activePlayerId);
-                    const radius = data.pacesToMm(data.MAGICIAN_ENSORCELLED_RETURN_PACES);
-                    ctx.fillStyle = colors.glow;
-                    ctx.strokeStyle = colors.stroke;
-                    ctx.lineWidth = 2 / this.state.camera.scale;
-                    ctx.beginPath();
-                    ctx.arc(origin.x, origin.y, radius, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.stroke();
+                ctx.save();
+                ctx.translate(labelX, labelY);
+                if (typeof this.isBoardViewFlipped === 'function' && this.isBoardViewFlipped()) {
+                    ctx.rotate(Math.PI);
                 }
-            } else if (this.isReserveDeployDraft()) {
+                ctx.fillText(label, 0, 0);
+                ctx.restore();
+            });
+            if (this.isReserveDeployDraft() && !this.isFreeReservePlacementDraft?.() && !this.isEnsorcelledLocalReturnDraft()) {
                 const playerId = this.state.activePlayerId;
                 const draftKind = this.state.draft.kind;
                 const edge = draftKind === 'ensorcelled-return'
@@ -175,14 +170,13 @@
             ctx.rect(0, 0, data.BOARD_SIZE, data.BOARD_SIZE);
             ctx.clip();
             this.state.terrain.roads.forEach((road) => {
-                ctx.fillStyle = road.fill;
                 ctx.beginPath();
-                if (road.orientation === 'horizontal') {
-                    ctx.roundRect(0, road.position - road.width / 2, data.BOARD_SIZE, road.width, 8);
-                } else {
-                    ctx.roundRect(road.position - road.width / 2, 0, road.width, data.BOARD_SIZE, 8);
-                }
-                ctx.fill();
+                ctx.strokeStyle = road.fill || data.TERRAIN_STYLE.road.fill;
+                ctx.lineWidth = road.width || 20;
+                ctx.lineCap = road.shape ? 'round' : 'butt';
+                ctx.lineJoin = 'round';
+                geometry.traceRoad(ctx, road);
+                ctx.stroke();
             });
             this.state.terrain.features.forEach((feature) => {
                 ctx.fillStyle = data.TERRAIN_STYLE[feature.kind].fill;
@@ -193,6 +187,58 @@
                 ctx.lineWidth = 2 / this.state.camera.scale;
                 ctx.stroke();
             });
+            ctx.restore();
+        }
+
+        drawDraftLandingZones(ctx) {
+            if (this.isEnsorcelledLocalReturnDraft()) {
+                const unit = this.getUnitById(this.state.draft.unitIds[0]);
+                const origin = unit?.ensorcelledFrom;
+                if (!origin) {
+                    return;
+                }
+                const colors = this.getPlayerColors(this.state.activePlayerId);
+                const radius = data.pacesToMm(data.MAGICIAN_ENSORCELLED_RETURN_PACES);
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(0, 0, data.BOARD_SIZE, data.BOARD_SIZE);
+                ctx.clip();
+                ctx.fillStyle = colors.glow;
+                ctx.strokeStyle = colors.stroke;
+                ctx.lineWidth = 2 / this.state.camera.scale;
+                ctx.beginPath();
+                ctx.arc(origin.x, origin.y, radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+                return;
+            }
+            if (typeof this.getLurkerLandingBoxes !== 'function') {
+                return;
+            }
+            const boxes = this.getLurkerLandingBoxes();
+            if (!boxes.length) {
+                return;
+            }
+            const colors = this.getPlayerColors(this.state.activePlayerId);
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(0, 0, data.BOARD_SIZE, data.BOARD_SIZE);
+            ctx.clip();
+            ctx.beginPath();
+            boxes.forEach((box) => {
+                const corners = box.corners;
+                ctx.moveTo(corners.frontLeft.x, corners.frontLeft.y);
+                ctx.lineTo(corners.frontRight.x, corners.frontRight.y);
+                ctx.lineTo(corners.backRight.x, corners.backRight.y);
+                ctx.lineTo(corners.backLeft.x, corners.backLeft.y);
+                ctx.closePath();
+            });
+            ctx.fillStyle = colors.glow;
+            ctx.strokeStyle = colors.stroke;
+            ctx.lineWidth = 2 / this.state.camera.scale;
+            ctx.fill();
+            ctx.stroke();
             ctx.restore();
         }
 
@@ -220,6 +266,36 @@
                     needsShootingDeclaration: false,
                     ghost: false
                 });
+            });
+        }
+
+        getGeneralReachRadii() {
+            return [
+                data.pacesToMm(data.GENERAL_WOOD_COMMAND_PACES),
+                data.pacesToMm(data.GENERAL_COMMAND_PACES)
+            ];
+        }
+
+        drawGeneralReachOverlays(ctx) {
+            if (!this.state.showGeneralReach) {
+                return;
+            }
+            const radii = this.getGeneralReachRadii();
+            (this.state.units || []).forEach((unit) => {
+                if (!unit?.isGeneral || unit.inReserve || unit.type === 'Base') {
+                    return;
+                }
+                const center = geometry.getUnitCenter(unit);
+                ctx.save();
+                ctx.strokeStyle = '#000000';
+                ctx.fillStyle = 'rgba(0, 0, 0, 0)';
+                ctx.lineWidth = 1.5 / Math.max(this.state.camera?.scale || 1, 0.001);
+                radii.forEach((radius) => {
+                    ctx.beginPath();
+                    ctx.arc(center.x, center.y, radius, 0, Math.PI * 2);
+                    ctx.stroke();
+                });
+                ctx.restore();
             });
         }
 
@@ -847,7 +923,10 @@
             if (!this.state.showBattleStats || this.state.combatResolution) {
                 return [];
             }
-            const previews = rules.previewMeleeCombats(this.getBattlePreviewUnits(), this.state.terrain);
+            const meleeOptions = this.state.phase === 'melee' && typeof this.getMeleeActionOptions === 'function'
+                ? this.getMeleeActionOptions()
+                : undefined;
+            const previews = rules.previewMeleeCombats(this.getBattlePreviewUnits(), this.state.terrain, meleeOptions);
             const activePlayerId = this.state.activePlayerId;
             return previews.map((preview) => {
                 const activeFirst = preview.left.playerId === activePlayerId || preview.right.playerId !== activePlayerId;
@@ -1155,22 +1234,14 @@
                 pushSnapshot(this.state.combatResolution.ghostSnapshot, this.state.combatResolution.movedUnitIds);
             }
             if (this.state.draft) {
-                pushSnapshot(this.state.draft.initialOrigin, this.state.draft.unitIds);
+                if (!this.isReserveDeployDraft()) {
+                    pushSnapshot(this.state.draft.initialOrigin, this.state.draft.unitIds);
+                }
                 this.state.draft.history.forEach((snapshot) => pushSnapshot(snapshot, this.state.draft.unitIds));
                 pushSnapshot(this.state.draft.origin, this.state.draft.unitIds);
             }
             if (this.state.autoMoveGhost) {
                 pushSnapshot(this.state.autoMoveGhost.ghostSnapshot, this.state.autoMoveGhost.unitIds);
-            }
-            if (typeof this.getLurkerAmbushGhosts === 'function') {
-                this.getLurkerAmbushGhosts().forEach((ghost) => {
-                    const key = `${ghost.id}:${ghost.x.toFixed(2)}:${ghost.y.toFixed(2)}:${ghost.rotation.toFixed(3)}`;
-                    if (seen.has(key)) {
-                        return;
-                    }
-                    seen.add(key);
-                    ghosts.push({ ...ghost });
-                });
             }
             (this.state.computerMoveReview?.entries || []).forEach((entry) => {
                 pushSnapshot(entry.ghostSnapshot, entry.unitIds);
@@ -1231,7 +1302,11 @@
                 this.drawNoMoveMark(ctx, unit);
             }
             if (!options.ghost) {
+                this.drawGeneralStars(ctx, unit);
+                this.drawOutOfCommandMarks(ctx, unit);
                 this.drawLurkerDeployCount(ctx, unit);
+                this.drawFlyerStatusMark(ctx, unit);
+                this.drawStrongholdFighterMark(ctx, unit);
             }
             ctx.restore();
         }
@@ -1416,7 +1491,7 @@
             if (unit.inReserve) {
                 return 1;
             }
-            return rules.getMoveCost(unit);
+            return rules.getDraftMoveCost([unit.id], this.state.units, this.state.terrain);
         }
 
         shouldMarkUnaffordableUnit(unit) {
@@ -1610,9 +1685,19 @@
             ctx.stroke();
         }
 
+        uprightOnFlippedBoard(rotation) {
+            if (typeof this.isBoardViewFlipped === 'function' && this.isBoardViewFlipped()) {
+                return geometry.normalizeAngle(rotation + Math.PI);
+            }
+            return rotation;
+        }
+
         drawUnitText(ctx, unit) {
             const center = geometry.getUnitCenter(unit);
-            const displayRotation = this.getUnitPlayerId(unit) === 'player-1' ? unit.rotation : geometry.normalizeAngle(unit.rotation + Math.PI);
+            let displayRotation = this.getUnitPlayerId(unit) === 'player-1' ? unit.rotation : geometry.normalizeAngle(unit.rotation + Math.PI);
+            if (unit.inReserve) {
+                displayRotation = this.uprightOnFlippedBoard(displayRotation);
+            }
             ctx.save();
             ctx.translate(center.x, center.y);
             ctx.rotate(displayRotation);
@@ -1736,6 +1821,166 @@
             ctx.restore();
         }
 
+        isFlyerEnteringMelee(unit) {
+            if (!unit || unit.type !== 'Flyers') {
+                return false;
+            }
+            if (unit.grounded) {
+                return true;
+            }
+            const melee = this.state.melee;
+            if (this.state.phase !== 'melee' || this.state.combatResolution || !melee) {
+                return false;
+            }
+            return (melee.enteringFlyerIds || []).includes(unit.id);
+        }
+
+        drawFlyerStatusMark(ctx, unit) {
+            if (unit?.type !== 'Flyers' || unit.inReserve) {
+                return;
+            }
+            const grounded = this.isFlyerEnteringMelee(unit);
+            const center = geometry.getUnitCenter(unit);
+            const right = geometry.getRightVector(unit.rotation);
+            const forward = geometry.getForwardVector(unit.rotation);
+            const position = geometry.add(
+                geometry.add(center, geometry.scaleVector(right, unit.width * 0.28)),
+                geometry.scaleVector(forward, -(unit.depth * 0.18))
+            );
+            const size = data.HANDLE_RADIUS;
+            ctx.save();
+            ctx.translate(position.x, position.y);
+            ctx.rotate(Math.atan2(forward.y, forward.x));
+            ctx.beginPath();
+            ctx.rect(-size, -size, size * 2, size * 2);
+            ctx.fillStyle = grounded ? '#d9efe0' : '#e8f2ff';
+            ctx.fill();
+            ctx.lineWidth = 1.4 / this.state.camera.scale;
+            ctx.strokeStyle = grounded ? '#2f6f45' : '#2a5d9f';
+            ctx.stroke();
+            ctx.strokeStyle = grounded ? '#1f4d30' : '#1d4e89';
+            ctx.fillStyle = ctx.strokeStyle;
+            ctx.lineWidth = 1.6 / this.state.camera.scale;
+            ctx.beginPath();
+            if (grounded) {
+                ctx.moveTo(0, size * 0.55);
+                ctx.lineTo(-size * 0.55, -size * 0.15);
+                ctx.lineTo(size * 0.55, -size * 0.15);
+                ctx.closePath();
+                ctx.fill();
+            } else {
+                ctx.moveTo(-size * 0.55, size * 0.1);
+                ctx.quadraticCurveTo(-size * 0.15, -size * 0.55, 0, size * 0.05);
+                ctx.quadraticCurveTo(size * 0.15, -size * 0.55, size * 0.55, size * 0.1);
+                ctx.stroke();
+            }
+            ctx.restore();
+        }
+
+        drawStrongholdFighterMark(ctx, unit) {
+            if (this.state.phase !== 'melee' || this.state.combatResolution || !unit) {
+                return;
+            }
+            const chosen = this.state.melee?.strongholdFighterByBaseId || {};
+            if (!Object.values(chosen).includes(unit.id)) {
+                return;
+            }
+            const center = geometry.getUnitCenter(unit);
+            const forward = geometry.getForwardVector(unit.rotation);
+            const position = geometry.add(center, geometry.scaleVector(forward, unit.depth * 0.08));
+            const size = data.HANDLE_RADIUS * 0.85;
+            ctx.save();
+            ctx.translate(position.x, position.y);
+            ctx.beginPath();
+            ctx.arc(0, 0, size, 0, Math.PI * 2);
+            ctx.fillStyle = '#f3d36a';
+            ctx.fill();
+            ctx.lineWidth = 1.4 / this.state.camera.scale;
+            ctx.strokeStyle = '#7e6420';
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        drawStarIcon(ctx, radius) {
+            ctx.beginPath();
+            for (let point = 0; point < 5; point += 1) {
+                const outer = -Math.PI / 2 + (point * (Math.PI * 2) / 5);
+                const inner = outer + Math.PI / 5;
+                const commands = point === 0 ? 'moveTo' : 'lineTo';
+                ctx[commands](Math.cos(outer) * radius, Math.sin(outer) * radius);
+                ctx.lineTo(Math.cos(inner) * (radius * 0.42), Math.sin(inner) * (radius * 0.42));
+            }
+            ctx.closePath();
+        }
+
+        getCornerMarkPositions(unit) {
+            const center = geometry.getUnitCenter(unit);
+            const corners = geometry.getUnitCorners(unit);
+            return ['frontLeft', 'frontRight', 'backLeft', 'backRight'].map((name) => {
+                const corner = corners[name];
+                const inward = geometry.scaleVector(geometry.subtract(center, corner), 0.16);
+                return geometry.add(corner, inward);
+            });
+        }
+
+        drawGeneralStars(ctx, unit) {
+            if (!unit?.isGeneral || unit.type === 'Base') {
+                return;
+            }
+            const radius = Math.min(2.15, Math.min(unit.width, unit.depth) * 0.09);
+            ctx.save();
+            ctx.fillStyle = '#f4d35e';
+            ctx.strokeStyle = '#6b5314';
+            ctx.lineWidth = 0.4;
+            this.getCornerMarkPositions(unit).forEach((position) => {
+                ctx.save();
+                ctx.translate(position.x, position.y);
+                this.drawStarIcon(ctx, radius);
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
+            });
+            ctx.restore();
+        }
+
+        isUnitOutOfCommand(unit) {
+            return typeof rules.isArmyUnitOutOfCommand === 'function'
+                && rules.isArmyUnitOutOfCommand(unit, this.state.units, this.state.terrain);
+        }
+
+        getOutOfCommandMarkRadius(unit) {
+            return Math.min(1.7, Math.min(unit.width, unit.depth) * 0.075);
+        }
+
+        getOutOfCommandMarkPositions(unit) {
+            const corners = geometry.getUnitCorners(unit);
+            const forward = geometry.getForwardVector(unit.rotation);
+            const right = geometry.getRightVector(unit.rotation);
+            const radius = this.getOutOfCommandMarkRadius(unit);
+            const inset = radius + Math.min(0.95, Math.max(0.7, radius * 0.5));
+            return [
+                geometry.add(corners.frontLeft, geometry.add(geometry.scaleVector(right, inset), geometry.scaleVector(forward, -inset))),
+                geometry.add(corners.frontRight, geometry.add(geometry.scaleVector(right, -inset), geometry.scaleVector(forward, -inset))),
+                geometry.add(corners.backLeft, geometry.add(geometry.scaleVector(right, inset), geometry.scaleVector(forward, inset))),
+                geometry.add(corners.backRight, geometry.add(geometry.scaleVector(right, -inset), geometry.scaleVector(forward, inset)))
+            ];
+        }
+
+        drawOutOfCommandMarks(ctx, unit) {
+            if (!this.isUnitOutOfCommand(unit)) {
+                return;
+            }
+            const radius = this.getOutOfCommandMarkRadius(unit);
+            ctx.save();
+            ctx.fillStyle = '#111111';
+            this.getOutOfCommandMarkPositions(unit).forEach((position) => {
+                ctx.beginPath();
+                ctx.arc(position.x, position.y, radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+            ctx.restore();
+        }
+
         drawLurkerDeployCount(ctx, unit) {
             if (!data.isLurkerType(unit?.type)) {
                 return;
@@ -1767,6 +2012,9 @@
             ctx.textAlign = 'center';
             ctx.textBaseline = 'middle';
             ctx.rotate(-Math.atan2(forward.y, forward.x));
+            if (unit.inReserve) {
+                ctx.rotate(this.uprightOnFlippedBoard(0));
+            }
             ctx.fillText(String(count), 0, 0);
             ctx.restore();
         }

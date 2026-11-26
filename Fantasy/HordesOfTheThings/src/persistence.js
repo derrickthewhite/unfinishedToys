@@ -45,6 +45,15 @@
         }
 
         getSetupStageLabel(setupStage) {
+            if (setupStage === 'mode-select') {
+                return 'Games';
+            }
+            if (setupStage === 'mode-stub') {
+                return 'Stub';
+            }
+            if (setupStage === 'sandbox') {
+                return 'Campaign';
+            }
             if (setupStage === 'army-builder') {
                 return 'Army';
             }
@@ -85,7 +94,12 @@
                 deployment,
                 defenderChoice: setup.defenderChoice === 'player-1' || setup.defenderChoice === 'player-2'
                     ? setup.defenderChoice
-                    : 'coin-flip'
+                    : 'coin-flip',
+                gameMode: setup.gameMode || null,
+                gauntlet: this.cloneJson(setup.gauntlet, null),
+                sandbox: this.cloneJson(setup.sandbox, null),
+                sandboxBattle: this.cloneJson(setup.sandboxBattle, null),
+                stub: this.cloneJson(setup.stub, null)
             };
         }
 
@@ -95,7 +109,8 @@
             data.PLAYER_IDS.forEach((playerId) => {
                 armies[playerId] = {
                     counts: { ...(source.armies?.[playerId]?.counts || {}) },
-                    random: Boolean(source.armies?.[playerId]?.random)
+                    random: Boolean(source.armies?.[playerId]?.random),
+                    generalType: source.armies?.[playerId]?.generalType || null
                 };
             });
             const confirmation = source.confirmation === 'armies' || source.confirmation === 'terrain'
@@ -110,7 +125,12 @@
                     confirmation: null,
                     terrain: null,
                     deployment: null,
-                    defenderChoice
+                    defenderChoice,
+                    gameMode: source.gameMode || null,
+                    gauntlet: this.cloneJson(source.gauntlet, null),
+                    sandbox: this.cloneJson(source.sandbox, null),
+                    sandboxBattle: this.cloneJson(source.sandboxBattle, null),
+                    stub: this.cloneJson(source.stub, null)
                 };
             }
             const deployment = source.deployment
@@ -140,12 +160,25 @@
                 confirmation,
                 terrain,
                 deployment,
-                defenderChoice
+                defenderChoice,
+                gameMode: source.gameMode || null,
+                gauntlet: this.cloneJson(source.gauntlet, null),
+                sandbox: this.cloneJson(source.sandbox, null),
+                sandboxBattle: this.cloneJson(source.sandboxBattle, null),
+                stub: this.cloneJson(source.stub, null)
             };
         }
 
         normalizeSetupStage(setupStage) {
-            if (setupStage === 'army-builder' || setupStage === 'terrain-placement' || setupStage === 'unit-deployment' || setupStage === 'game') {
+            if (
+                setupStage === 'mode-select'
+                || setupStage === 'mode-stub'
+                || setupStage === 'sandbox'
+                || setupStage === 'army-builder'
+                || setupStage === 'terrain-placement'
+                || setupStage === 'unit-deployment'
+                || setupStage === 'game'
+            ) {
                 return setupStage;
             }
             return 'game';
@@ -183,6 +216,7 @@
                     snapEnabled: this.state.snapEnabled,
                     singleRotationMode: this.state.singleRotationMode,
                     showRangedArea: this.state.showRangedArea,
+                    showGeneralReach: this.state.showGeneralReach,
                     showMoveErrors: this.state.showMoveErrors,
                     showBattleStats: this.state.showBattleStats,
                     showStatus: this.state.showStatus !== false,
@@ -448,9 +482,10 @@
             this.state.showFormUpPreview = Boolean(snapshot.showFormUpPreview);
             this.state.singleRotationMode = snapshot.singleRotationMode === 'front-corner' ? 'front-corner' : 'center';
             this.state.showRangedArea = Boolean(snapshot.showRangedArea);
+            this.state.showGeneralReach = Boolean(snapshot.showGeneralReach);
             this.state.showMoveErrors = Boolean(snapshot.showMoveErrors);
             this.state.showBattleStats = Boolean(snapshot.showBattleStats);
-            this.state.showStatus = snapshot.showStatus !== false;
+            this.state.showStatus = Boolean(snapshot.showStatus);
             this.state.aiEvaluationMode = Boolean(snapshot.aiEvaluationMode);
             this.state.moveEvaluation = null;
             this.state.selectedBattleId = null;

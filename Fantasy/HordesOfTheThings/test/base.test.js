@@ -221,6 +221,19 @@ function attackerSide(preview) {
     return preview.left.primaryType === 'Base' ? preview.right : preview.left;
 }
 
+test('a base assault can use a chosen fighter instead of the default strongest', () => {
+    const terrain = { roads: [], features: [] };
+    const base = data.createUnit('Base', 'player-1', 'Panda', { x: 100, y: 300, rotation: 0 }, () => 'panda-base');
+    const blade = placeAgainstBase('Blade', 'blade', 140);
+    const hero = placeAgainstBase('Hero', 'hero', 190);
+    const chosen = rules.previewMeleeCombats([base, blade, hero], terrain, {
+        strongholdFighterByBaseId: { 'panda-base': 'hero' }
+    });
+    assert.equal(attackerSide(chosen[0]).primaryId, 'hero');
+    const support = baseSide(chosen[0]).modifiers.find((modifier) => modifier.id === 'stronghold-support');
+    assert.match(support.detail, /Blade/);
+});
+
 test('a base assault uses the strongest foot factor, then the cheapest unit', () => {
     const terrain = { roads: [], features: [] };
     const base = data.createUnit('Base', 'player-1', 'Panda', { x: 100, y: 300, rotation: 0 }, () => 'panda-base');

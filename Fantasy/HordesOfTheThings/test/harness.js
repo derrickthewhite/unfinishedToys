@@ -95,6 +95,7 @@ function createAppHarness(overrides) {
         showFormUpPreview: false,
         singleRotationMode: 'center',
         showRangedArea: false,
+        showGeneralReach: false,
         showMoveErrors: false,
         showBattleStats: false,
         showStatus: true,

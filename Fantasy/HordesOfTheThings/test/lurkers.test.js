@@ -187,15 +187,22 @@ test('Lurkers skip the deployment tray, start in reserve, and count toward start
     assert.equal(app.state.startingArmyValueByPlayerId['player-1'], 6);
 });
 
-test('ambush ghosts sit in front of enemies that entered the feature this turn', () => {
+function withLiveDraftValidation(app) {
+    delete app.evaluateDraft;
+    return app;
+}
+
+test('ambush landing zones are oversized boxes in front of enemies that entered this turn', () => {
     const lurker = createUnit('Lurkers', 'player-1', 0, 0, 0);
     lurker.inReserve = true;
     const entered = createUnit('Blade', 'player-2', 100, 110, Math.PI);
     const stayed = createUnit('Spear', 'player-2', 140, 110, Math.PI);
+    const neighbor = createUnit('Blade', 'player-2', 60, 110, Math.PI);
     const terrain = swampTerrain();
     const app = createAppHarness({
         state: {
-            units: [entered, stayed],
+            remainingMoves: 3,
+            units: [entered, stayed, neighbor],
             reserveUnits: [lurker],
             terrain,
             selectedIds: [lurker.id],
@@ -205,11 +212,71 @@ test('ambush ghosts sit in front of enemies that entered the feature this turn',
         }
     });
     const targets = app.getEligibleLurkerAmbushTargets(lurker);
-    assert.deepEqual(targets.map((unit) => unit.id), [entered.id]);
-    const ghosts = app.getLurkerAmbushGhosts();
-    assert.equal(ghosts.length, 1);
-    assert.ok(rules.isUnitInBadGoing(ghosts[0], terrain));
-    assert.ok(app.isLegalLurkerAmbushPose(ghosts[0], entered, [entered, stayed], terrain));
+    assert.deepEqual(targets.map((unit) => unit.id).sort(), [entered.id, neighbor.id].sort());
+    const boxes = app.getLurkerLandingBoxes(lurker);
+    assert.equal(boxes.length, 2);
+    boxes.forEach((box) => {
+        assert.ok(Math.abs(box.width - lurker.width * 1.2) < 0.001);
+        assert.ok(Math.abs(box.depth - lurker.depth * 1.2) < 0.001);
+    });
+    const overlapPoint = {
+        x: (boxes[0].cx + boxes[1].cx) / 2,
+        y: (boxes[0].cy + boxes[1].cy) / 2
+    };
+    assert.equal(app.isPointInLurkerLandingZone(overlapPoint, lurker), true);
+
+    const placed = {
+        ...lurker,
+        ...geometry.buildUnitFromCenter(lurker, { x: boxes[0].cx, y: boxes[0].cy }, 0)
+    };
+    delete placed.inReserve;
+    assert.equal(app.validateLurkerAmbush(placed, [entered, stayed, neighbor, placed], terrain).invalid, false);
+
+    const inSwamp = {
+        ...lurker,
+        ...geometry.buildUnitFromCenter(lurker, { x: 80, y: 80 }, 0)
+    };
+    delete inSwamp.inReserve;
+    assert.equal(app.validateLurkerAmbush(inSwamp, [entered, stayed, neighbor, inSwamp], terrain).invalid, true);
+});
+
+test('lurker ambush uses free landing-zone placement and undo returns to reserve', () => {
+    const lurker = createUnit('Lurkers', 'player-1', 0, 0, 0);
+    lurker.inReserve = true;
+    const entered = createUnit('Blade', 'player-2', 100, 110, Math.PI);
+    const terrain = swampTerrain();
+    const app = withLiveDraftValidation(createAppHarness({
+        state: {
+            remainingMoves: 3,
+            units: [entered],
+            reserveUnits: [lurker],
+            terrain,
+            lurkerLastOccupancy: {}
+        }
+    }));
+    assert.equal(app.beginLurkerAmbush(lurker), true);
+    assert.equal(app.state.draft.kind, 'lurker-ambush');
+    assert.equal(app.isReserveDeployDraft(), true);
+    assert.equal(app.isFreeReservePlacementDraft(), true);
+    assert.equal(app.getReserveUnits().some((unit) => unit.id === lurker.id), false);
+
+    const live = app.getUnitById(lurker.id);
+    assert.ok(live);
+    assert.equal(app.state.draft.invalidIds.has(lurker.id), false);
+    const start = { x: live.x, y: live.y, rotation: live.rotation };
+
+    live.x += 12;
+    live.y += 8;
+    app.evaluateDraft();
+    app.undoDraftStep();
+    assert.equal(app.state.draft?.kind, 'lurker-ambush');
+    assert.equal(app.getUnitById(lurker.id).x, start.x);
+    assert.equal(app.getUnitById(lurker.id).y, start.y);
+
+    app.undoDraftStep();
+    assert.equal(app.state.draft, null);
+    assert.equal(app.isUnitInReserve(lurker.id), true);
+    assert.equal(app.state.units.some((unit) => unit.id === lurker.id), false);
 });
 
 test('a reserve lurker with no ambush is unmovable and does not keep the move phase open', () => {

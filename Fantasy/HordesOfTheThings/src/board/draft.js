@@ -22,7 +22,7 @@
                     return false;
                 }
                 const unit = this.getUnitById(selectedUnits[0].id);
-                if (this.isEnsorcelledLocalReturnDraft()) {
+                if (this.isFreeReservePlacementDraft?.() || this.isEnsorcelledLocalReturnDraft()) {
                     unit.x += delta.x;
                     unit.y += delta.y;
                 } else {
@@ -32,7 +32,7 @@
                 this.requestRender();
                 return true;
             }
-            if (this.isEnsorcelledLocalReturnDraft()) {
+            if (this.isFreeReservePlacementDraft?.() || this.isEnsorcelledLocalReturnDraft()) {
                 const unit = selectedUnits[0];
                 unit.x += delta.x;
                 unit.y += delta.y;
@@ -102,10 +102,6 @@
             if (movingUnits.length === 0) {
                 return;
             }
-            if (this.state.draft?.kind === 'lurker-ambush' && typeof this.snapLurkerAmbush === 'function') {
-                this.snapLurkerAmbush(movingUnits[0]);
-                return;
-            }
             const movingIdSet = new Set(unitIds);
             const stationaryUnits = this.state.units.filter((unit) => !movingIdSet.has(unit.id));
             const snapOffset = geometry.findFriendlySnapOffset(movingUnits, stationaryUnits);
@@ -113,8 +109,7 @@
                 return;
             }
             movingUnits.forEach((unit) => {
-                unit.x += snapOffset.x;
-                unit.y += snapOffset.y;
+                Object.assign(unit, geometry.applyFriendlySnap(unit, snapOffset));
             });
         }
 
@@ -129,11 +124,7 @@
             if (!snapOffset) {
                 return projectedUnits;
             }
-            return projectedUnits.map((unit) => ({
-                ...unit,
-                x: unit.x + snapOffset.x,
-                y: unit.y + snapOffset.y
-            }));
+            return projectedUnits.map((unit) => geometry.applyFriendlySnap(unit, snapOffset));
         }
 
 
@@ -173,7 +164,7 @@
                 this.updateStatus('No moves remain for this side.');
                 return false;
             }
-            const moveCost = rules.getDraftMoveCost(unitIds, this.state.units);
+            const moveCost = rules.getDraftMoveCost(unitIds, this.state.units, this.state.terrain);
             if (this.state.remainingMoves < moveCost) {
                 this.updateStatus(`This move requires ${moveCost} moves.`);
                 return false;
@@ -210,6 +201,20 @@
         undoDraftStep() {
             const draft = this.state.draft;
             if (!draft) {
+                return;
+            }
+            if (this.isReserveDeployDraft() && this.state.selectionAnalysis.type === 'single') {
+                const currentSnapshot = geometry.snapshotPositions(draft.unitIds, this.state.units);
+                const unitId = draft.unitIds[0];
+                if (geometry.sameFootprint(currentSnapshot[unitId], draft.origin[unitId])) {
+                    this.cancelDraft(true);
+                    return;
+                }
+                geometry.restoreSnapshot(draft.origin, this.state.units);
+                this.evaluateDraft();
+                this.updateSelectionAnalysis();
+                this.syncUiFromState();
+                this.updateStatus('Draft step undone.');
                 return;
             }
             if (this.state.selectionAnalysis.type === 'single') {
@@ -346,7 +351,7 @@
                 this.syncUiFromState();
                 return;
             }
-            if (this.isReserveDeployDraft() || this.state.draft.kind === 'lurker-ambush') {
+            if (this.isReserveDeployDraft()) {
                 const draftKind = this.state.draft.kind;
                 this.restoreReserveDeploy(this.state.draft);
                 this.state.draft = null;

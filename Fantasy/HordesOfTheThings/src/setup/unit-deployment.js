@@ -52,6 +52,10 @@
                 data.PLAYER_IDS.forEach((playerId) => {
                     const draft = this.getArmyDraft(playerId);
                     const faction = this.getPlayer(playerId)?.faction;
+                    if (typeof this.ensureArmyGeneral === 'function') {
+                        this.ensureArmyGeneral(playerId);
+                    }
+                    const generalType = draft?.generalType;
                     Object.entries(draft?.counts || {}).forEach(([type, count]) => {
                         if (data.isLurkerType(type)) {
                             return;
@@ -61,7 +65,8 @@
                                 draftId: `${playerId}-${type}-${index + 1}`,
                                 playerId,
                                 type,
-                                faction
+                                faction,
+                                isGeneral: generalType === type && index === 0
                             });
                         }
                     });
@@ -222,8 +227,7 @@
                     return;
                 }
                 units.forEach((unit) => {
-                    unit.x += snapOffset.x;
-                    unit.y += snapOffset.y;
+                    Object.assign(unit, geometry.applyFriendlySnap(unit, snapOffset));
                 });
             },
 
@@ -240,6 +244,7 @@
                     allocateUnitId
                 );
                 unit.draftId = trayEntry.draftId;
+                unit.isGeneral = Boolean(trayEntry.isGeneral);
                 return unit;
             },
 
@@ -284,7 +289,8 @@
                     draftId: unit.draftId || `${unit.playerId}-${unit.type}-${unit.id}`,
                     playerId: this.getUnitPlayerId(unit),
                     type: unit.type,
-                    faction: unit.faction
+                    faction: unit.faction,
+                    isGeneral: Boolean(unit.isGeneral)
                 };
             },
 
@@ -418,6 +424,13 @@
                     token.style.setProperty('--player-fill', colors.fill);
                     token.style.setProperty('--player-stroke', colors.stroke);
                     token.style.setProperty('--unit-depth', String(depth));
+                }
+                const preview = typeof token.querySelector === 'function' ? token.querySelector('.deployment-unit-preview') : null;
+                if (preview?.classList) {
+                    preview.classList.toggle('is-general', Boolean(trayEntry.isGeneral));
+                    if (trayEntry.isGeneral && !preview.querySelector('.general-star-marks')) {
+                        preview.insertAdjacentHTML('beforeend', '<span class="general-star-marks" aria-hidden="true"><span></span><span></span><span></span><span></span></span>');
+                    }
                 }
                 const img = typeof token.querySelector === 'function' ? token.querySelector('img') : null;
                 if (img) {
@@ -793,9 +806,12 @@
                         const assetPath = this.getUnitAssetPath(entry);
                         const depth = data.UNIT_TYPES[entry.type]?.depth || data.UNIT_WIDTH;
                         return (`
-                            <button type="button" class="deployment-tray-item${deployment.selectedTrayId === entry.draftId ? ' is-selected' : ''}" data-deploy-draft="${entry.draftId}" draggable="false" style="--player-fill: ${colors.fill}; --player-stroke: ${colors.stroke}; --unit-depth: ${depth};">
-                                <span class="deployment-unit-preview"><img src="${assetPath}" alt="" aria-hidden="true" draggable="false"></span>
-                                <span class="deployment-tray-name">${entry.type}</span>
+                            <button type="button" class="deployment-tray-item${deployment.selectedTrayId === entry.draftId ? ' is-selected' : ''}${entry.isGeneral ? ' is-general' : ''}" data-deploy-draft="${entry.draftId}" draggable="false" style="--player-fill: ${colors.fill}; --player-stroke: ${colors.stroke}; --unit-depth: ${depth};">
+                                <span class="deployment-unit-preview${entry.isGeneral ? ' is-general' : ''}">
+                                    <img src="${assetPath}" alt="" aria-hidden="true" draggable="false">
+                                    ${entry.isGeneral ? '<span class="general-star-marks" aria-hidden="true"><span></span><span></span><span></span><span></span></span>' : ''}
+                                </span>
+                                <span class="deployment-tray-name">${entry.type}${entry.isGeneral ? ' ★' : ''}</span>
                             </button>
                         `);
                     }).join('');

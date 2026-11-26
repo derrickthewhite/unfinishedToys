@@ -434,6 +434,9 @@
                 }
                 if (decision.kind === 'resolve-melee') {
                     this.setComputerThinking(decision.playerId, `${label} resolves melee.`);
+                    if (typeof this.applyComputerMeleeActions === 'function') {
+                        this.applyComputerMeleeActions();
+                    }
                     if (!this.isControllerActionCurrent(await this.waitForComputerDelay(startedAt))) {
                         return;
                     }

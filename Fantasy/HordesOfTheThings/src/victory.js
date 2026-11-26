@@ -19,6 +19,13 @@
                 const winnerArmy = app.getArmyIdentity(victory.winnerPlayerId).label;
                 return `${loserArmy}'s base has fallen. ${winnerArmy} wins the battle.`;
             }
+        },
+        'general-lost': {
+            buildMessage(app, victory) {
+                const loserArmy = app.getArmyIdentity(victory.loserPlayerId).label;
+                const winnerArmy = app.getArmyIdentity(victory.winnerPlayerId).label;
+                return `${loserArmy} has lost its general and more army points (${victory.loserLostPoints} AP) than ${winnerArmy} (${victory.winnerLostPoints} AP lost).`;
+            }
         }
     });
 
@@ -134,6 +141,29 @@
             return true;
         }
 
+        hasLivingGeneral(playerId) {
+            return (this.state.units || []).some((unit) => (
+                unit.isGeneral
+                && !unit.inReserve
+                && this.getUnitPlayerId(unit) === playerId
+            ));
+        }
+
+        armyHadGeneral(playerId) {
+            if (this.hasLivingGeneral(playerId)) {
+                return true;
+            }
+            const reserve = typeof this.getReserveUnits === 'function' ? this.getReserveUnits() : [];
+            if (reserve.some((unit) => unit.isGeneral && this.getUnitPlayerId(unit) === playerId)) {
+                return true;
+            }
+            return (this.state.losses[playerId] || []).some((entry) => entry.isGeneral);
+        }
+
+        isGeneralLost(playerId) {
+            return this.armyHadGeneral(playerId) && !this.hasLivingGeneral(playerId);
+        }
+
         checkVictoryAtTurnEnd() {
             if (this.state.mode !== 'game' || this.state.victory) {
                 return false;
@@ -149,6 +179,14 @@
                 }
                 if (lostPoints >= startingValue / 2 && lostPoints > opponentLostPoints) {
                     return this.declareVictory(playerId);
+                }
+            }
+            for (const playerId of data.PLAYER_IDS) {
+                const opponentId = this.getOpponentPlayerId(playerId);
+                const lostPoints = this.getLossSummary(playerId).points;
+                const opponentLostPoints = this.getLossSummary(opponentId).points;
+                if (this.isGeneralLost(playerId) && lostPoints > opponentLostPoints) {
+                    return this.declareVictory(playerId, 'general-lost');
                 }
             }
             return false;
@@ -225,6 +263,19 @@
             }
             const showModal = Boolean(victory) && !this.state.victoryModalDismissed;
             this.ui.victoryModal.hidden = !showModal;
+            const gauntletMode = typeof this.isGauntletMode === 'function' && this.isGauntletMode();
+            const sandboxReturn = Boolean(this.state.setup?.sandboxBattle);
+            if (this.ui.victoryContinueButton) {
+                this.ui.victoryContinueButton.hidden = !showModal || (!gauntletMode && !sandboxReturn);
+                this.ui.victoryContinueButton.textContent = sandboxReturn
+                    ? 'Return to Map'
+                    : (typeof this.hasGauntletBattlesRemaining === 'function' && this.hasGauntletBattlesRemaining()
+                        ? 'Next Battle'
+                        : 'See Results');
+            }
+            if (this.ui.victoryNewGameButton) {
+                this.ui.victoryNewGameButton.textContent = (gauntletMode || sandboxReturn) ? 'Abandon' : 'New Game';
+            }
             if (!victory) {
                 return;
             }

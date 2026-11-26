@@ -106,22 +106,12 @@
 
             terrainPiecesOverlap(left, right) {
                 if (left.kind === 'road' && right.kind === 'road') {
-                    return true;
+                    return geometry.roadsOverlap(left, right);
                 }
                 const road = left.kind === 'road' ? left : right.kind === 'road' ? right : null;
                 const feature = road === left ? right : road === right ? left : null;
                 if (road) {
-                    const points = geometry.getTerrainFeaturePoints(feature);
-                    return points.some((point) => (
-                        road.orientation === 'horizontal'
-                            ? Math.abs(point.y - road.position) <= road.width / 2
-                            : Math.abs(point.x - road.position) <= road.width / 2
-                    )) || geometry.pointInBlob(
-                        road.orientation === 'horizontal'
-                            ? { x: feature.cx, y: road.position }
-                            : { x: road.position, y: feature.cy },
-                        feature
-                    );
+                    return geometry.roadHitsFeature(road, feature);
                 }
                 const leftPoints = geometry.getTerrainFeaturePoints(left);
                 const rightPoints = geometry.getTerrainFeaturePoints(right);
@@ -192,11 +182,7 @@
                 }
                 const points = geometry.getUnitFootprintPoints(unit);
                 if (piece.kind === 'road') {
-                    return points.some((point) => (
-                        piece.orientation === 'horizontal'
-                            ? Math.abs(point.y - piece.position) <= piece.width / 2
-                            : Math.abs(point.x - piece.position) <= piece.width / 2
-                    ));
+                    return geometry.roadHitsPolygon(piece, points);
                 }
                 if (points.some((point) => geometry.pointInBlob(point, piece))) {
                     return true;
@@ -249,7 +235,13 @@
                 const piece = this.createConfiguredTerrainOffer(kind, `terrain-${terrain.nextTerrainId}`, random);
                 terrain.nextTerrainId += 1;
                 if (piece.kind === 'road') {
-                    piece.position = random() * data.BOARD_SIZE;
+                    if (piece.shape) {
+                        piece.x = random() * data.BOARD_SIZE;
+                        piece.y = random() * data.BOARD_SIZE;
+                        piece.rotation = random() * Math.PI * 2;
+                    } else {
+                        piece.position = random() * data.BOARD_SIZE;
+                    }
                 } else {
                     piece.cx = random() * data.BOARD_SIZE;
                     piece.cy = random() * data.BOARD_SIZE;
@@ -302,11 +294,7 @@
                 if (feature) {
                     return feature;
                 }
-                return [...this.state.terrain.roads].reverse().find((road) => (
-                    road.orientation === 'horizontal'
-                        ? Math.abs(point.y - road.position) <= road.width / 2
-                        : Math.abs(point.x - road.position) <= road.width / 2
-                )) || null;
+                return [...this.state.terrain.roads].reverse().find((road) => geometry.pointOnRoad(point, road)) || null;
             },
 
             terrainScreenToWorld(event) {
@@ -454,17 +442,19 @@
                 if (interaction.type === 'rotate') {
                     const currentAngle = geometry.angleBetween(interaction.center, point);
                     const delta = geometry.normalizeAngle(currentAngle - interaction.startAngle);
-                    if (piece.kind === 'road') {
+                    piece.rotation = geometry.normalizeAngle((interaction.base.rotation || 0) + delta);
+                    if (piece.kind === 'road' && !piece.shape) {
                         const rotation = geometry.normalizeAngle((interaction.base.orientation === 'horizontal' ? 0 : Math.PI / 2) + delta);
                         piece.orientation = Math.abs(Math.cos(rotation)) >= Math.abs(Math.sin(rotation)) ? 'horizontal' : 'vertical';
-                    } else {
-                        piece.rotation = geometry.normalizeAngle((interaction.base.rotation || 0) + delta);
                     }
                     this.renderTerrainPlacement();
                     return;
                 }
                 const delta = geometry.subtract(point, interaction.start);
-                if (piece.kind === 'road') {
+                if (piece.kind === 'road' && piece.shape) {
+                    piece.x = geometry.clamp(interaction.base.x + delta.x, 0, data.BOARD_SIZE);
+                    piece.y = geometry.clamp(interaction.base.y + delta.y, 0, data.BOARD_SIZE);
+                } else if (piece.kind === 'road') {
                     piece.position = geometry.clamp(interaction.base.position + (piece.orientation === 'horizontal' ? delta.y : delta.x), 0, data.BOARD_SIZE);
                 } else {
                     piece.cx = geometry.clamp(interaction.base.cx + delta.x, 0, data.BOARD_SIZE);
@@ -492,17 +482,22 @@
             },
 
             getTerrainPieceCenter(piece) {
-                if (piece.kind !== 'road') {
-                    return { x: piece.cx, y: piece.cy };
+                if (piece.kind === 'road') {
+                    return piece.shape
+                        ? { x: piece.x, y: piece.y }
+                        : piece.orientation === 'horizontal'
+                            ? { x: data.BOARD_SIZE / 2, y: piece.position }
+                            : { x: piece.position, y: data.BOARD_SIZE / 2 };
                 }
-                return piece.orientation === 'horizontal'
-                    ? { x: data.BOARD_SIZE / 2, y: piece.position }
-                    : { x: piece.position, y: data.BOARD_SIZE / 2 };
+                return { x: piece.cx, y: piece.cy };
             },
 
             getTerrainRotationHandle(piece) {
                 const center = this.getTerrainPieceCenter(piece);
                 if (piece.kind === 'road') {
+                    if (piece.shape) {
+                        return geometry.roadRotationHandle(piece);
+                    }
                     return piece.orientation === 'horizontal' ? { x: center.x, y: center.y - 34 } : { x: center.x + 34, y: center.y };
                 }
                 const distance = Math.max(piece.rx, piece.ry) + 28;
@@ -547,12 +542,18 @@
                         return;
                     }
                     ctx.save();
+                    ctx.beginPath();
+                    ctx.rect(0, 0, data.BOARD_SIZE, data.BOARD_SIZE);
+                    ctx.clip();
                     ctx.strokeStyle = '#f6dc73';
                     ctx.lineWidth = 3 / scale;
                     ctx.beginPath();
                     if (selected.kind === 'road') {
-                        if (selected.orientation === 'horizontal') ctx.strokeRect(0, selected.position - selected.width / 2, data.BOARD_SIZE, selected.width);
-                        else ctx.strokeRect(selected.position - selected.width / 2, 0, selected.width, data.BOARD_SIZE);
+                        ctx.lineCap = selected.shape ? 'round' : 'butt';
+                        ctx.lineJoin = 'round';
+                        ctx.lineWidth = (selected.width || 20) + 6;
+                        geometry.traceRoad(ctx, selected);
+                        ctx.stroke();
                     } else {
                         geometry.drawBlob(ctx, selected);
                         ctx.stroke();
@@ -606,7 +607,11 @@
             },
 
             getTerrainOfferDescription(offer) {
-                if (offer.kind === 'road') return 'Road · full board';
+                if (offer.kind === 'road') {
+                    if (offer.shape === 'bend') return `Road · ${offer.angle}° bend`;
+                    if (offer.shape === 'fork') return `Road · ${offer.angle}° fork`;
+                    return offer.shape ? 'Road · straight' : 'Road · full board';
+                }
                 const sizeNames = { 0.5: 'Tiny', 0.75: 'Small', 1: 'Medium', 1.5: 'Large' };
                 return `${data.TERRAIN_SHAPE_LABELS[offer.shape] || 'Blob'} · ${sizeNames[offer.sizeMultiplier] || 'Medium'}`;
             },
@@ -621,9 +626,24 @@
                 ctx.scale(1.2, 1.2);
                 ctx.translate(-100, -100);
                 if (offer.kind === 'road') {
-                    ctx.fillStyle = offer.fill || data.TERRAIN_STYLE.road.fill;
-                    if (offer.orientation === 'horizontal') ctx.fillRect(0, 90, canvas.width, 20);
-                    else ctx.fillRect(90, 0, 20, canvas.height);
+                    ctx.strokeStyle = offer.fill || data.TERRAIN_STYLE.road.fill;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.lineWidth = 16;
+                    ctx.beginPath();
+                    if (offer.shape) {
+                        geometry.roadArmAngles(offer).forEach((angle) => {
+                            ctx.moveTo(100, 100);
+                            ctx.lineTo(100 + (Math.cos(angle) * 78), 100 + (Math.sin(angle) * 78));
+                        });
+                    } else if (offer.orientation === 'horizontal') {
+                        ctx.moveTo(0, 100);
+                        ctx.lineTo(canvas.width, 100);
+                    } else {
+                        ctx.moveTo(100, 0);
+                        ctx.lineTo(100, canvas.height);
+                    }
+                    ctx.stroke();
                 } else {
                     const preview = { ...offer, cx: 100, cy: 100 };
                     ctx.fillStyle = data.TERRAIN_STYLE[offer.kind].fill;

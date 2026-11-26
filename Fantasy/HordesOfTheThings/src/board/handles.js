@@ -72,7 +72,7 @@
             if (!this.canManipulateSelection()) {
                 return [];
             }
-            if (this.isReserveDeployDraft() && !this.isEnsorcelledLocalReturnDraft()) {
+            if (this.isReserveDeployDraft() && !(this.isFreeReservePlacementDraft?.() || this.isEnsorcelledLocalReturnDraft())) {
                 return [];
             }
             if (this.state.mode === 'game' && this.state.phase !== 'move' && this.state.setupStage !== 'unit-deployment') {
@@ -353,7 +353,7 @@
             if (typeof this.canLocallyControl === 'function' && !this.canLocallyControl(this.state.activePlayerId)) {
                 return false;
             }
-            if (draft.kind === 'reserve-deploy' || draft.kind === 'lurker-ambush' || this.isReserveDeployDraft()) {
+            if (this.isReserveDeployDraft()) {
                 return false;
             }
             if (this.state.selectionAnalysis.type !== 'single' || draft.invalidIds.size > 0) {

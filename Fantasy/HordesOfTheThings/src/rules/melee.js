@@ -38,8 +38,23 @@
     } = recoil;
     const STACKABLE_TYPES = new Set(['Spear', 'Warband']);
 
+    function getGeneralCombatBonus(unit) {
+        return unit?.isGeneral ? 1 : 0;
+    }
+
+
+    function getUnitCombatFactors(unit) {
+        const bonus = getGeneralCombatBonus(unit);
+        return {
+            infantry: (unit?.strength?.infantry || 0) + bonus,
+            mounted: (unit?.strength?.mounted || 0) + bonus
+        };
+    }
+
+
     function getUnitStrengthAgainst(unit, opponent) {
-        return unit.strength[opponent.troopClass === 'mounted' ? 'mounted' : 'infantry'];
+        const factors = getUnitCombatFactors(unit);
+        return factors[opponent.troopClass === 'mounted' ? 'mounted' : 'infantry'];
     }
 
 
@@ -284,14 +299,36 @@
     }
 
 
+    function coveredFlankSides(anchorUnit, friendlyUnits) {
+        const covered = new Set();
+        if (!anchorUnit) {
+            return covered;
+        }
+        rankMates([anchorUnit], friendlyUnits || []).forEach((mate) => {
+            const side = getSideContactDirection(anchorUnit, mate) || frontageExtensionSide(anchorUnit, mate);
+            if (side) {
+                covered.add(side);
+            }
+        });
+        return covered;
+    }
+
+
     function overlapSources(context) {
         const sources = [];
         const usedSides = new Set();
         const ignoredUnitIds = context.unit?.type === 'Base'
             ? new Set((context.strongholdSupporters || []).map((unit) => unit.id))
             : null;
+        const flankedSides = new Set(
+            (context.incomingEdges || []).filter((edgeName) => edgeName === 'left' || edgeName === 'right')
+        );
+        const friendlyUnits = (context.combatants || [])
+            .filter((combatant) => combatant.playerId === context.combatant?.playerId)
+            .flatMap((combatant) => combatant.units || []);
+        const coveredSides = coveredFlankSides(context.unit, friendlyUnits);
         const record = (unitId, side) => {
-            if (!side || usedSides.has(side)) {
+            if (!side || usedSides.has(side) || flankedSides.has(side) || coveredSides.has(side)) {
                 return;
             }
             usedSides.add(side);
@@ -452,8 +489,13 @@
         if (loser.type === 'Beasts' && phase === 'melee' && winner.troopClass === 'mounted' && !loserInBadGoing) {
             return { outcome: 'destroy', destructionRule: 'Mounted troops destroy Beasts when the Beasts lose melee in good going.' };
         }
-        if ((loser.type === 'Warband' || loser.type === 'Heavy-Warband') && winner.type === 'Behemoth' && phase === 'melee') {
-            return { outcome: 'destroy', destructionRule: 'Behemoths destroy Warbands on a minor melee win.' };
+        if (loser.type === 'Warband' || loser.type === 'Heavy-Warband') {
+            if (winner.type === 'Behemoth' && phase === 'melee') {
+                return { outcome: 'destroy', destructionRule: 'Behemoths destroy Warbands on a minor melee win.' };
+            }
+            if (winner.type === 'Knights' && !loserInBadGoing) {
+                return { outcome: 'destroy', destructionRule: 'Knights destroy Warbands in good going.' };
+            }
         }
         if (loser.type === 'Artillery' && phase === 'melee') {
             return { outcome: 'destroy', destructionRule: 'Artillery is destroyed when it loses melee.' };
@@ -814,6 +856,33 @@
     }
 
 
+    function collectStackedSupports(frontUnits, units) {
+        const accepted = new Map((frontUnits || []).map((unit) => [unit.id, unit]));
+        if (accepted.size === 0) {
+            return [];
+        }
+        let changed = true;
+        while (changed) {
+            changed = false;
+            (units || []).forEach((unit) => {
+                if (!unit || accepted.has(unit.id) || !isStackEligible(unit)) {
+                    return;
+                }
+                const partner = [...accepted.values()].find((entry) => (
+                    entry.type === unit.type && hasFileSupportContact(entry, unit)
+                ));
+                if (!partner) {
+                    return;
+                }
+                accepted.set(unit.id, unit);
+                changed = true;
+            });
+        }
+        const frontIds = new Set((frontUnits || []).map((unit) => unit.id));
+        return [...accepted.values()].filter((unit) => !frontIds.has(unit.id));
+    }
+
+
     function buildStackGroups(units) {
         const parent = new Map();
         units.forEach((unit) => parent.set(unit.id, unit.id));
@@ -993,8 +1062,22 @@
     }
 
 
-    function detectMeleeCombats(units) {
-        const combatants = buildMeleeCombatants(units);
+    function readMeleeOptions(options) {
+        if (!options || typeof options !== 'object' || Array.isArray(options)) {
+            return {};
+        }
+        if (Array.isArray(options.roads) || Array.isArray(options.features)) {
+            return {};
+        }
+        return options;
+    }
+
+
+    function detectMeleeCombats(units, options) {
+        const meleeOptions = readMeleeOptions(options);
+        const skipFlyerIds = new Set(meleeOptions.skipFlyerIds || []);
+        const liveUnits = (units || []).filter((unit) => !skipFlyerIds.has(unit.id));
+        const combatants = buildMeleeCombatants(liveUnits);
         const combats = [];
         const participantIds = new Set();
         const engagedCombatantIds = new Set();
@@ -1420,7 +1503,8 @@
     }
 
 
-    function collapseStrongholdAssaults(setup, random) {
+    function collapseStrongholdAssaults(setup, random, options) {
+        const meleeOptions = readMeleeOptions(options);
         const baseCombatants = setup.combatants.filter((combatant) => combatant.units.some((unit) => unit.type === 'Base'));
         if (baseCombatants.length === 0) {
             return {
@@ -1436,7 +1520,9 @@
             if (attackers.length === 0) {
                 return;
             }
-            const fighter = chooseStrongholdAttacker(attackers, base, random);
+            const chosenId = meleeOptions.strongholdFighterByBaseId?.[base.id];
+            const chosen = attackers.find((unit) => unit.id === chosenId);
+            const fighter = chosen || chooseStrongholdAttacker(attackers, base, random);
             const fighterCombatant = setup.combatants.find((combatant) => combatant.unitIds.includes(fighter.id));
             const contact = assaultContact(fighter, base);
             if (!fighterCombatant || !contact) {
@@ -1596,11 +1682,12 @@
     }
 
 
-    function buildPostFacingCombatSetup(units, random) {
-        const combatSetup = detectMeleeCombats(units);
+    function buildPostFacingCombatSetup(units, random, options) {
+        const meleeOptions = readMeleeOptions(options);
+        const combatSetup = detectMeleeCombats(units, meleeOptions);
         const facingPlans = buildCombatFacingPlans(combatSetup);
         const facedUnits = applyCombatFacing(units, combatSetup, facingPlans);
-        const postFacingSetup = detectMeleeCombats(facedUnits);
+        const postFacingSetup = detectMeleeCombats(facedUnits, meleeOptions);
         const combatantsById = new Map(postFacingSetup.combatants.map((combatant) => [combatant.id, combatant]));
         const shared = collapseSharedAssaults({
             facedUnits,
@@ -1609,12 +1696,33 @@
             combatantsById,
             participantIds: postFacingSetup.participantIds
         });
-        return collapseStrongholdAssaults(shared, random);
+        return collapseStrongholdAssaults(shared, random, meleeOptions);
     }
 
 
-    function previewMeleeCombats(units, terrain) {
-        const { combats, combatants, combatantsById, fightingCombatantIds } = buildPostFacingCombatSetup(units);
+    function getMeleeDeclareInfo(units) {
+        const setup = detectMeleeCombats(units);
+        const optionalFlyerIds = (units || [])
+            .filter((unit) => (
+                unit.type === 'Flyers'
+                && !unit.grounded
+                && setup.participantIds.has(unit.id)
+            ))
+            .map((unit) => unit.id);
+        const bases = (units || []).filter((unit) => unit.type === 'Base');
+        const baseAssaults = bases.map((base) => {
+            const attackers = unitsTouching(base, units);
+            return {
+                baseId: base.id,
+                attackerIds: attackers.map((unit) => unit.id)
+            };
+        }).filter((entry) => entry.attackerIds.length > 0);
+        return { optionalFlyerIds, baseAssaults };
+    }
+
+
+    function previewMeleeCombats(units, terrain, options) {
+        const { combats, combatants, combatantsById, fightingCombatantIds } = buildPostFacingCombatSetup(units, undefined, options);
         return combats.map((combat) => {
             const leftCombatant = combatantsById.get(combat.leftCombatantId);
             const rightCombatant = combatantsById.get(combat.rightCombatantId);
@@ -1650,8 +1758,8 @@
     }
 
 
-    function resolveMelee(units, terrain, rollDie, random = Math.random) {
-        const { facedUnits: mutableStartingUnits, combats: adjustedCombats, combatantsById, fightingCombatantIds, participantIds } = buildPostFacingCombatSetup(units, random);
+    function resolveMelee(units, terrain, rollDie, random = Math.random, options) {
+        const { facedUnits: mutableStartingUnits, combats: adjustedCombats, combatantsById, fightingCombatantIds, participantIds } = buildPostFacingCombatSetup(units, random, options);
         const results = [];
         const recoilDestructions = [];
         const combatants = [...combatantsById.values()];
@@ -1885,6 +1993,8 @@
         detectMeleeCombats,
         previewMeleeCombats,
         getCombatModifiers,
+        getGeneralCombatBonus,
+        getUnitCombatFactors,
         describeCombatModifier,
         formatSignedModifier,
         getExtraShooterPenalty,
@@ -1893,6 +2003,11 @@
         resolveCombatLoss,
         getUnitStrengthAgainst,
         choosePrimaryAttacker,
+        chooseStrongholdAttacker,
+        collectStackedSupports,
+        hasFileSupportContact,
+        isStackEligible,
+        getMeleeDeclareInfo,
         sumModifiers,
         resolveMelee
     };

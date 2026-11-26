@@ -29,6 +29,8 @@
     const SNAP_DISTANCE = 6;
     const SNAP_COLLISION_DISTANCE = 18;
     const SNAP_PARALLEL_ANGLE = Math.PI / 24;
+    const SNAP_ANGLE_LIMIT_DEGREES = 10;
+    const SNAP_ANGLE_LIMIT = SNAP_ANGLE_LIMIT_DEGREES * (Math.PI / 180);
     const SHOOTING_RANGE_PACES = 200;
     const SHOOTING_BOX_WIDTH = 120;
     const ROUGH_LOS_ALLOWANCE_PACES = 50;
@@ -42,9 +44,9 @@
     const RESERVE_RECYCLE_TYPES = Object.freeze(['Horde']);
     const LURKER_TYPES = Object.freeze(['Lurkers']);
     const LURKER_ISOLATION_PACES = 600;
-    const LURKER_AMBUSH_GAP = 10;
-    const LURKER_AMBUSH_LATERAL = 12;
-    const LURKER_AMBUSH_FACING = Math.PI / 8;
+    const LURKER_AMBUSH_ZONE_SCALE = 1.2;
+    const GENERAL_COMMAND_PACES = 1200;
+    const GENERAL_WOOD_COMMAND_PACES = 600;
     const RESERVE_ENEMY_CLEARANCE_PACES = 200;
     const MAGICIAN_MAX_RANGE_PACES = 600;
     const MAGICIAN_MOVE_COST = 2;
@@ -90,6 +92,7 @@
         lightbulb: 'Lightbulb'
     });
     const TERRAIN_SIZE_MULTIPLIERS = Object.freeze([0.5, 0.75, 1, 1.5]);
+    const ROAD_ANGLES = Object.freeze([30, 45, 60, 90, 120, 135, 150]);
     const TERRAIN_ASSET_ROOT = 'assets/terrain';
     const TERRAIN_ASSET_WOBBLE = 0.24;
 
@@ -323,11 +326,19 @@
             throw new Error('Unknown terrain offer kind: ' + kind);
         }
         if (kind === 'road') {
+            const roll = random();
+            const shape = roll < 1 / 3 ? 'straight' : roll < 2 / 3 ? 'bend' : 'fork';
+            const angle = shape === 'straight'
+                ? 0
+                : ROAD_ANGLES[Math.floor(random() * ROAD_ANGLES.length)];
             return {
                 id,
                 kind,
-                orientation: random() < 0.5 ? 'horizontal' : 'vertical',
-                position: BOARD_SIZE / 2,
+                shape,
+                angle,
+                x: BOARD_SIZE / 2,
+                y: BOARD_SIZE / 2,
+                rotation: random() * Math.PI * 2,
                 width: 20,
                 fill: '#d7c28f'
             };
@@ -391,6 +402,15 @@
         return LURKER_TYPES.includes(type);
     }
 
+    function isGeneralEligibleType(type) {
+        return Boolean(type)
+            && Boolean(UNIT_TYPES[type])
+            && !UNIT_TYPES[type].combat?.unpurchasable
+            && type !== 'Horde'
+            && !isLurkerType(type)
+            && type !== 'Base';
+    }
+
     function getLurkerDeployCost(unit) {
         return 1 + Math.max(0, Number(unit?.lurkerDeployments) || 0);
     }
@@ -423,7 +443,9 @@
             value: template.value,
             strength: { ...template.strength },
             combat: { ...(template.combat || {}) },
-            ...(isLurkerType(type) ? { lurkerDeployments: 0 } : {})
+            ...(isLurkerType(type) ? { lurkerDeployments: 0 } : {}),
+            ...(type === 'Flyers' ? { grounded: false } : {}),
+            isGeneral: Boolean(pose?.isGeneral)
         };
     }
 
@@ -473,6 +495,8 @@
         SNAP_DISTANCE,
         SNAP_COLLISION_DISTANCE,
         SNAP_PARALLEL_ANGLE,
+        SNAP_ANGLE_LIMIT_DEGREES,
+        SNAP_ANGLE_LIMIT,
         SHOOTING_RANGE_PACES,
         SHOOTING_BOX_WIDTH,
         ROUGH_LOS_ALLOWANCE_PACES,
@@ -486,9 +510,9 @@
         RESERVE_RECYCLE_TYPES,
         LURKER_TYPES,
         LURKER_ISOLATION_PACES,
-        LURKER_AMBUSH_GAP,
-        LURKER_AMBUSH_LATERAL,
-        LURKER_AMBUSH_FACING,
+        LURKER_AMBUSH_ZONE_SCALE,
+        GENERAL_COMMAND_PACES,
+        GENERAL_WOOD_COMMAND_PACES,
         RESERVE_ENEMY_CLEARANCE_PACES,
         MAGICIAN_MAX_RANGE_PACES,
         MAGICIAN_MOVE_COST,
@@ -511,6 +535,7 @@
         TERRAIN_SHAPES,
         TERRAIN_SHAPE_LABELS,
         TERRAIN_SIZE_MULTIPLIERS,
+        ROAD_ANGLES,
         TERRAIN_ASSET_ROOT,
         TERRAIN_ASSET_WOBBLE,
         PLAYER_IDS,
@@ -535,6 +560,7 @@
         convertRangedToMm,
         createUnit,
         isLurkerType,
+        isGeneralEligibleType,
         getLurkerDeployCost,
         createDefaultTerrain,
         createDefaultUnits

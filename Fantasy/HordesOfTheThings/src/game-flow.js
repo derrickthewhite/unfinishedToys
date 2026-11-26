@@ -136,7 +136,7 @@
             } else if (draft.kind === 'ensorcelled-return') {
                 moveCost = draft.returnCost || 0;
             } else {
-                moveCost = rules.getDraftMoveCost(draft.unitIds, this.state.units);
+                moveCost = rules.getDraftMoveCost(draft.unitIds, this.state.units, this.state.terrain);
             }
             const movedThisTurnBefore = {};
             draft.unitIds.forEach((unitId) => {
@@ -228,8 +228,12 @@
                 this.getUnitPlayerId(unit) === playerId
                 && !unit.movedThisTurn
                 && !unit.inReserve
+                && !unit.combat?.stationary
             ));
-            if (boardUnits.some((unit) => rules.getMoveCost(unit) <= moves)) {
+            if (boardUnits.some((unit) => {
+                const cost = rules.getDraftMoveCost([unit.id], this.state.units, this.state.terrain);
+                return Number.isFinite(cost) && cost <= moves;
+            })) {
                 return true;
             }
             const reserveUnits = typeof this.getReserveUnits === 'function' ? this.getReserveUnits() : [];
@@ -241,8 +245,16 @@
                     return false;
                 }
                 const cost = typeof this.unitMoveCost === 'function' ? this.unitMoveCost(unit) : 1;
-                return cost <= moves;
+                return Number.isFinite(cost) && cost <= moves;
             });
+        }
+
+        shouldShowEndMovePrompt() {
+            return this.state.mode === 'game'
+                && this.state.phase === 'move'
+                && !this.state.victory
+                && !this.state.computerMoveReview?.awaitingAck
+                && !this.hasLegalMoveRemaining();
         }
 
         finishComputerMovePhase() {
@@ -476,13 +488,148 @@
             return this.state.shooting;
         }
 
-        initializeMeleePhase() {
-            const melee = rules.detectMeleeCombats(this.state.units, this.state.terrain);
-            this.state.melee = {
-                combats: melee.combats,
-                combatants: melee.combatants,
-                participantIds: melee.participantIds
+        getMeleeActionOptions() {
+            const melee = this.state.melee;
+            if (!melee) {
+                return {};
+            }
+            const entering = new Set(melee.enteringFlyerIds || []);
+            return {
+                skipFlyerIds: (melee.optionalFlyerIds || []).filter((unitId) => !entering.has(unitId)),
+                strongholdFighterByBaseId: melee.strongholdFighterByBaseId || {}
             };
+        }
+
+        refreshMeleePhase() {
+            const previous = this.state.melee || {};
+            const declare = typeof rules.getMeleeDeclareInfo === 'function'
+                ? rules.getMeleeDeclareInfo(this.state.units)
+                : { optionalFlyerIds: [], baseAssaults: [] };
+            const entering = new Set(previous.enteringFlyerIds || []);
+            const strongholdFighterByBaseId = { ...(previous.strongholdFighterByBaseId || {}) };
+            (declare.baseAssaults || []).forEach((assault) => {
+                if (strongholdFighterByBaseId[assault.baseId] && assault.attackerIds.includes(strongholdFighterByBaseId[assault.baseId])) {
+                    return;
+                }
+                const base = this.getUnitById(assault.baseId);
+                const attackers = assault.attackerIds.map((unitId) => this.getUnitById(unitId)).filter(Boolean);
+                const fighter = base && attackers.length && typeof rules.chooseStrongholdAttacker === 'function'
+                    ? rules.chooseStrongholdAttacker(attackers, base)
+                    : attackers[0];
+                strongholdFighterByBaseId[assault.baseId] = fighter?.id || assault.attackerIds[0];
+            });
+            this.state.melee = {
+                optionalFlyerIds: declare.optionalFlyerIds,
+                enteringFlyerIds: declare.optionalFlyerIds.filter((unitId) => entering.has(unitId)),
+                strongholdFighterByBaseId,
+                baseAssaults: declare.baseAssaults,
+                combats: [],
+                combatants: [],
+                participantIds: new Set()
+            };
+            const detected = rules.detectMeleeCombats(this.state.units, this.getMeleeActionOptions());
+            this.state.melee.combats = detected.combats;
+            this.state.melee.combatants = detected.combatants;
+            this.state.melee.participantIds = detected.participantIds;
+        }
+
+        initializeMeleePhase() {
+            this.state.melee = null;
+            this.refreshMeleePhase();
+        }
+
+        toggleFlyerMeleeEntry(unitId) {
+            if (this.state.mode !== 'game' || this.state.phase !== 'melee' || this.state.combatResolution) {
+                return false;
+            }
+            const unit = this.getUnitById(unitId);
+            if (!unit) {
+                return false;
+            }
+            if (typeof this.canLocallyControl === 'function' && !this.canLocallyControl(this.getUnitPlayerId(unit))) {
+                return false;
+            }
+            const melee = this.getMeleeState();
+            if (!(melee.optionalFlyerIds || []).includes(unitId)) {
+                return false;
+            }
+            const entering = new Set(melee.enteringFlyerIds || []);
+            if (entering.has(unitId)) {
+                entering.delete(unitId);
+            } else {
+                entering.add(unitId);
+            }
+            melee.enteringFlyerIds = [...entering];
+            this.refreshMeleePhase();
+            this.updateSelectionAnalysis();
+            this.syncUiFromState();
+            this.requestRender();
+            const joined = (this.state.melee?.enteringFlyerIds || []).includes(unitId);
+            this.updateStatus(joined ? 'Flyer will enter melee.' : 'Flyer stays aerial and out of melee.');
+            return true;
+        }
+
+        chooseStrongholdFighter(unitId) {
+            if (this.state.mode !== 'game' || this.state.phase !== 'melee' || this.state.combatResolution) {
+                return false;
+            }
+            const unit = this.getUnitById(unitId);
+            if (!unit) {
+                return false;
+            }
+            if (typeof this.canLocallyControl === 'function' && !this.canLocallyControl(this.getUnitPlayerId(unit))) {
+                return false;
+            }
+            const melee = this.getMeleeState();
+            const assault = (melee.baseAssaults || []).find((entry) => entry.attackerIds.includes(unitId));
+            if (!assault) {
+                return false;
+            }
+            melee.strongholdFighterByBaseId = {
+                ...(melee.strongholdFighterByBaseId || {}),
+                [assault.baseId]: unitId
+            };
+            this.refreshMeleePhase();
+            this.updateSelectionAnalysis();
+            this.syncUiFromState();
+            this.requestRender();
+            this.updateStatus(`${unit?.type || 'Unit'} will fight the base.`);
+            return true;
+        }
+
+        applyComputerMeleeActions() {
+            const melee = this.getMeleeState();
+            const isComputerOwned = (unit) => (
+                unit && typeof this.isComputerPlayer === 'function' && this.isComputerPlayer(this.getUnitPlayerId(unit))
+            );
+            const entering = new Set(melee.enteringFlyerIds || []);
+            (melee.optionalFlyerIds || []).forEach((unitId) => {
+                if (isComputerOwned(this.getUnitById(unitId))) {
+                    entering.add(unitId);
+                }
+            });
+            melee.enteringFlyerIds = [...entering];
+            (melee.baseAssaults || []).forEach((assault) => {
+                const current = this.getUnitById((melee.strongholdFighterByBaseId || {})[assault.baseId]);
+                if (current && typeof this.canLocallyControl === 'function' && this.canLocallyControl(this.getUnitPlayerId(current))) {
+                    return;
+                }
+                const base = this.getUnitById(assault.baseId);
+                const attackers = assault.attackerIds
+                    .map((unitId) => this.getUnitById(unitId))
+                    .filter((unit) => isComputerOwned(unit));
+                if (!base || attackers.length === 0) {
+                    return;
+                }
+                const fighter = typeof rules.chooseStrongholdAttacker === 'function'
+                    ? rules.chooseStrongholdAttacker(attackers, base, () => Math.random())
+                    : attackers[0];
+                melee.strongholdFighterByBaseId = {
+                    ...(melee.strongholdFighterByBaseId || {}),
+                    [assault.baseId]: fighter.id
+                };
+            });
+            this.refreshMeleePhase();
         }
 
         canDeclareShootingAttack(unit) {
@@ -735,7 +882,15 @@
 
         recordLosses(destroyedUnits) {
             destroyedUnits.forEach((unit) => {
-                this.state.losses[this.getUnitPlayerId(unit)].push({ id: unit.id, type: unit.type, value: unit.value });
+                const loss = {
+                    id: unit.id,
+                    type: unit.type,
+                    value: unit.value
+                };
+                if (unit.isGeneral) {
+                    loss.isGeneral = true;
+                }
+                this.state.losses[this.getUnitPlayerId(unit)].push(loss);
             });
         }
 
@@ -969,7 +1124,26 @@
                 return;
             }
             const snapshot = geometry.snapshotPositions(this.state.units.map((unit) => unit.id), this.state.units);
-            const result = rules.resolveMelee(this.state.units, this.state.terrain, () => this.rollDie());
+            if (typeof this.applyComputerMeleeActions === 'function') {
+                this.applyComputerMeleeActions();
+            }
+            const meleeOptions = this.getMeleeActionOptions();
+            const committedFlyerIds = new Set(this.state.melee?.enteringFlyerIds || []);
+            const result = rules.resolveMelee(
+                this.state.units,
+                this.state.terrain,
+                () => this.rollDie(),
+                Math.random,
+                meleeOptions
+            );
+            const postMelee = rules.detectMeleeCombats(result.units);
+            (result.units || []).forEach((unit) => {
+                if (unit.type !== 'Flyers') {
+                    return;
+                }
+                const committed = committedFlyerIds.has(unit.id) || Boolean(unit.grounded);
+                unit.grounded = committed && postMelee.participantIds.has(unit.id);
+            });
             this.state.units = result.units;
             this.recordLosses(result.destroyedUnits);
             this.state.combatResolution = this.buildCombatResolution(snapshot, result, 'melee');

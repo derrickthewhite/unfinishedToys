@@ -22,10 +22,7 @@
 
     function getTerrainTypeAt(point, terrain) {
         for (const road of terrain.roads) {
-            if (road.orientation === 'horizontal' && Math.abs(point.y - road.position) <= road.width / 2) {
-                return 'road';
-            }
-            if (road.orientation === 'vertical' && Math.abs(point.x - road.position) <= road.width / 2) {
+            if (geometry.pointOnRoad(point, road)) {
                 return 'road';
             }
         }
@@ -98,6 +95,14 @@
     }
 
 
+    function getLurkFeatureKey(feature, index) {
+        if (!feature || (feature.kind !== 'forest' && feature.kind !== 'swamp')) {
+            return null;
+        }
+        return `${index}:${feature.kind}:${Math.round(feature.cx)}:${Math.round(feature.cy)}`;
+    }
+
+
     function getUnitLurkFeatureKey(unit, terrain) {
         if (!unit || !terrain) {
             return null;
@@ -116,11 +121,12 @@
         const features = terrain.features || [];
         for (let index = 0; index < features.length; index += 1) {
             const feature = features[index];
-            if (feature.kind !== 'forest' && feature.kind !== 'swamp') {
+            const key = getLurkFeatureKey(feature, index);
+            if (!key) {
                 continue;
             }
             if (samplePoints.some((point) => geometry.pointInBlob(point, feature))) {
-                return `${index}:${feature.kind}:${Math.round(feature.cx)}:${Math.round(feature.cy)}`;
+                return key;
             }
         }
         return null;
@@ -186,6 +192,7 @@
         combineMoveSeverity,
         movementAllowanceForSeverity,
         isUnitInBadGoing,
+        getLurkFeatureKey,
         getUnitLurkFeatureKey,
         collectLurkerOccupancy,
         distanceToNearestBadGoing,

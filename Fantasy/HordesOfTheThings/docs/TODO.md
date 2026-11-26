@@ -6,7 +6,7 @@ Project work. Intended rules that are not in the prototype yet are specified in 
 
 - [ ] Hills, hill crests, and obstructing vs non-obstructing features — data, movement, combat, and crest line-of-sight
 - [ ] Rivers as a distinct feature, including crossing and road/bridge precedence
-- [ ] Crooked and forked roads — check the current strip sampling before adding either shape
+- [x] Crooked and forked roads
 - [ ] Retreat as a combat result (backward a specified distance, limited maneuver)
 - [x] Lurkers as a reserve type
 

@@ -1506,6 +1506,7 @@ test('saveCurrentGame stores named snapshots in local storage', () => {
                 showFormUpPreview: true,
                 singleRotationMode: 'front-corner',
                 showRangedArea: true,
+                showGeneralReach: true,
                 showStatus: false
             },
             nextUnitId: 12,
@@ -1523,6 +1524,7 @@ test('saveCurrentGame stores named snapshots in local storage', () => {
         assert.equal(records[0].snapshot.losses.blue[0].type, 'Blade');
         assert.equal(records[0].snapshot.snapEnabled, false);
         assert.equal(records[0].snapshot.showFormUpPreview, true);
+        assert.equal(records[0].snapshot.showGeneralReach, true);
         assert.equal(records[0].snapshot.showStatus, false);
         assert.equal(records[0].snapshot.singleRotationMode, 'front-corner');
         assert.equal(records[0].snapshot.nextUnitId, 12);
@@ -1589,6 +1591,7 @@ test('loadGame restores saved state from local storage', () => {
             showFormUpPreview: true,
             singleRotationMode: 'front-corner',
             showRangedArea: true,
+            showGeneralReach: true,
             nextUnitId: 9
         }
     };
@@ -1608,7 +1611,8 @@ test('loadGame restores saved state from local storage', () => {
         assert.equal(app.state.showFormUpPreview, true);
         assert.equal(app.state.singleRotationMode, 'front-corner');
         assert.equal(app.state.showRangedArea, true);
-        assert.equal(app.state.showStatus, true);
+        assert.equal(app.state.showGeneralReach, true);
+        assert.equal(app.state.showStatus, false);
         assert.equal(app.nextUnitId, 9);
         assert.ok(app.state.shooting);
         assert.equal(app.state.storageModalOpen, false);
@@ -2318,6 +2322,7 @@ test('render draws combat summaries after units', () => {
     app.drawBoard = () => order.push('board');
     app.drawReserveZones = () => order.push('reserve');
     app.drawTerrain = () => order.push('terrain');
+    app.drawDraftLandingZones = () => order.push('landing');
     app.drawGhostUnits = () => order.push('ghosts');
     app.drawShootingOverlays = () => order.push('shooting');
     app.drawUnits = () => order.push('units');
@@ -2784,14 +2789,37 @@ test('end move prompt appears when nothing legal can still be spent', () => {
     });
 
     assert.equal(app.hasLegalMoveRemaining(), true);
+    assert.equal(app.shouldShowEndMovePrompt(), false);
     blade.movedThisTurn = true;
     assert.equal(app.hasLegalMoveRemaining(), true);
     app.state.reserveUnits = [];
     assert.equal(app.hasLegalMoveRemaining(), false);
+    assert.equal(app.shouldShowEndMovePrompt(), true);
+    app.state.draft = { unitIds: ['mage'] };
+    assert.equal(app.shouldShowEndMovePrompt(), true);
     app.state.remainingMoves = 2;
     assert.equal(app.hasLegalMoveRemaining(), true);
+    assert.equal(app.shouldShowEndMovePrompt(), false);
     app.state.remainingMoves = 0;
     assert.equal(app.hasLegalMoveRemaining(), false);
+    assert.equal(app.shouldShowEndMovePrompt(), true);
+});
+
+test('end move prompt still appears when leftover PIPs cannot move stationary units', () => {
+    const gun = createBlade('gun', 100, 220);
+    gun.type = 'Artillery';
+    gun.combat = { stationary: true };
+    const app = createAppHarness({
+        state: {
+            mode: 'game',
+            phase: 'move',
+            setupStage: 'game',
+            remainingMoves: 3,
+            units: [gun]
+        }
+    });
+    assert.equal(app.hasLegalMoveRemaining(), false);
+    assert.equal(app.shouldShowEndMovePrompt(), true);
 });
 
 test('unaffordable move mark covers blades, magicians, deployments, and ensorcelled returns', () => {

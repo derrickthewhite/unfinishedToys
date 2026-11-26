@@ -14,6 +14,62 @@ function createHorde(id, playerId, x, y, rotation = 0) {
     return data.createUnit('Horde', playerId, 'Undead', { x, y, rotation }, () => id);
 }
 
+function recordingContext() {
+    const rotates = [];
+    const texts = [];
+    return {
+        rotates,
+        texts,
+        save() {},
+        restore() {},
+        fillRect() {},
+        strokeRect() {},
+        translate(x, y) {
+            this.x = x;
+            this.y = y;
+        },
+        rotate(angle) {
+            rotates.push(angle);
+        },
+        fillText(text, x, y) {
+            texts.push({ text, x, y });
+        },
+        set fillStyle(value) {},
+        set strokeStyle(value) {},
+        set lineWidth(value) {},
+        set font(value) {},
+        set textAlign(value) {},
+        set textBaseline(value) {}
+    };
+}
+
+test('reserve labels stay right side up when the board is flipped', () => {
+    const app = createAppHarness();
+    const upright = recordingContext();
+    app.drawReserveZones(upright);
+    assert.equal(upright.rotates.length, 0);
+    assert.equal(upright.texts.length, 2);
+    assert.ok(upright.texts.every((entry) => entry.text.endsWith('Reserve')));
+
+    app.state.boardViewFlipLocked = true;
+    app.state.boardViewFlipped = true;
+    const flipped = recordingContext();
+    app.drawReserveZones(flipped);
+    assert.equal(flipped.rotates.length, 2);
+    assert.ok(flipped.rotates.every((angle) => Math.abs(angle - Math.PI) < 1e-6));
+    assert.ok(flipped.texts.every((entry) => entry.x === 0 && entry.y === 0));
+
+    const reserve = createHorde('h1', 'player-1', 300, 700);
+    reserve.inReserve = true;
+    const onBoard = createHorde('h2', 'player-1', 300, 300);
+    const reserveText = recordingContext();
+    const boardText = recordingContext();
+    app.drawUnitText(reserveText, reserve);
+    app.drawUnitText(boardText, onBoard);
+    assert.ok(Math.abs(reserveText.rotates[0] - Math.PI) < 1e-6);
+    assert.ok(Math.abs(boardText.rotates[0]) < 1e-6);
+});
+
 test('reserve lots sit above and below the board and can hold 24 hordes', () => {
     const app = createAppHarness();
     const size = app.getReserveRectSize();

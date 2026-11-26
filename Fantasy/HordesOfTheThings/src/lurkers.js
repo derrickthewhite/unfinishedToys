@@ -20,29 +20,41 @@
         };
     }
 
-    function frontMidpoint(unit) {
-        const corners = geometry.getUnitCorners(unit);
-        return geometry.midpoint(corners.frontLeft, corners.frontRight);
-    }
-
-    function facingDeltaFromOpposite(lurker, enemy) {
-        const lurkerForward = geometry.getForwardVector(lurker.rotation);
-        const enemyForward = geometry.getForwardVector(enemy.rotation);
-        const opposite = { x: -enemyForward.x, y: -enemyForward.y };
-        const dot = (lurkerForward.x * opposite.x) + (lurkerForward.y * opposite.y);
-        return Math.acos(Math.max(-1, Math.min(1, dot)));
-    }
-
-    function buildFrontContactPose(lurker, enemy) {
-        const rotation = geometry.normalizeAngle(enemy.rotation + Math.PI);
-        const enemyCorners = geometry.getUnitCorners(enemy);
+    function getLandingBoxCorners(box) {
+        const right = geometry.getRightVector(box.rotation);
+        const forward = geometry.getForwardVector(box.rotation);
+        const center = { x: box.cx, y: box.cy };
+        const alongFront = geometry.scaleVector(right, box.width / 2);
+        const alongFacing = geometry.scaleVector(forward, box.depth / 2);
         return {
-            ...cloneLurker(lurker),
-            x: enemyCorners.frontRight.x,
-            y: enemyCorners.frontRight.y,
-            rotation,
-            inReserve: false
+            frontLeft: geometry.add(center, geometry.add(geometry.scaleVector(alongFront, -1), alongFacing)),
+            frontRight: geometry.add(center, geometry.add(alongFront, alongFacing)),
+            backRight: geometry.add(center, geometry.add(alongFront, geometry.scaleVector(alongFacing, -1))),
+            backLeft: geometry.add(center, geometry.add(geometry.scaleVector(alongFront, -1), geometry.scaleVector(alongFacing, -1)))
         };
+    }
+
+    function buildLurkerLandingBox(lurker, enemy) {
+        const width = lurker.width * data.LURKER_AMBUSH_ZONE_SCALE;
+        const depth = lurker.depth * data.LURKER_AMBUSH_ZONE_SCALE;
+        const corners = geometry.getUnitCorners(enemy);
+        const frontMid = geometry.midpoint(corners.frontLeft, corners.frontRight);
+        const center = geometry.add(
+            frontMid,
+            geometry.scaleVector(geometry.getForwardVector(enemy.rotation), depth / 2)
+        );
+        return {
+            enemyId: enemy.id,
+            cx: center.x,
+            cy: center.y,
+            width,
+            depth,
+            rotation: enemy.rotation
+        };
+    }
+
+    function pointInLandingBox(point, box) {
+        return geometry.pointInPolygon(point, getLandingBoxCorners(box));
     }
 
     function install(Prototype) {
@@ -53,6 +65,14 @@
 
             getLurkerDeployCost(unit) {
                 return data.getLurkerDeployCost(unit);
+            },
+
+            isLurkerAmbushDraft() {
+                return this.state.draft?.kind === 'lurker-ambush';
+            },
+
+            isFreeReservePlacementDraft() {
+                return this.isEnsorcelledLocalReturnDraft() || this.isLurkerAmbushDraft();
             },
 
             captureLurkerOccupancy(options = {}) {
@@ -81,63 +101,9 @@
                 if ((occupancy || {})[enemy.id] === featureKey) {
                     return false;
                 }
-                const melee = rules.detectMeleeCombats(units || this.state.units, terrain);
-                if (melee.participantIds?.has(enemy.id)) {
-                    return false;
-                }
-                const pose = this.buildLurkerAmbushPose(lurker, enemy, units, terrain);
-                return Boolean(pose);
-            },
-
-            buildLurkerAmbushPose(lurker, enemy, units, terrain) {
-                const candidate = buildFrontContactPose(lurker, enemy);
                 const others = (units || this.state.units || []).filter((unit) => unit.id !== lurker.id);
-                if (this.isLegalLurkerAmbushPose(candidate, enemy, others, terrain)) {
-                    return candidate;
-                }
-                const right = geometry.getRightVector(candidate.rotation);
-                const offsets = [-8, 8, -16, 16, -4, 4];
-                for (let index = 0; index < offsets.length; index += 1) {
-                    const shifted = {
-                        ...candidate,
-                        x: candidate.x + (right.x * offsets[index]),
-                        y: candidate.y + (right.y * offsets[index])
-                    };
-                    if (this.isLegalLurkerAmbushPose(shifted, enemy, others, terrain)) {
-                        return shifted;
-                    }
-                }
-                return null;
-            },
-
-            isLegalLurkerAmbushPose(lurker, enemy, others, terrain) {
-                if (!lurker || !enemy) {
-                    return false;
-                }
-                if (!geometry.footprintInsideBoard(lurker, data.BOARD_SIZE)) {
-                    return false;
-                }
-                if (!rules.isUnitInBadGoing(lurker, terrain)) {
-                    return false;
-                }
-                const lurkerFeature = rules.getUnitLurkFeatureKey(lurker, terrain);
-                const enemyFeature = rules.getUnitLurkFeatureKey(enemy, terrain);
-                if (!lurkerFeature || lurkerFeature !== enemyFeature) {
-                    return false;
-                }
-                if ((others || []).some((other) => geometry.unitsOverlap(lurker, other))) {
-                    return false;
-                }
-                if (facingDeltaFromOpposite(lurker, enemy) > data.LURKER_AMBUSH_FACING) {
-                    return false;
-                }
-                if (geometry.distance(frontMidpoint(lurker), frontMidpoint(enemy)) > data.LURKER_AMBUSH_GAP) {
-                    return false;
-                }
-                const enemyRight = geometry.getRightVector(enemy.rotation);
-                const centerDelta = geometry.subtract(geometry.getUnitCenter(lurker), geometry.getUnitCenter(enemy));
-                const lateral = Math.abs(geometry.dot(centerDelta, enemyRight));
-                return lateral <= ((lurker.width + enemy.width) / 2) + data.LURKER_AMBUSH_LATERAL;
+                const melee = rules.detectMeleeCombats(others, terrain);
+                return !melee.participantIds?.has(enemy.id);
             },
 
             getEligibleLurkerAmbushTargets(lurker) {
@@ -150,6 +116,24 @@
                 return units.filter((enemy) => this.isEligibleLurkerAmbushTarget(enemy, lurker, units, terrain, occupancy));
             },
 
+            getLurkerLandingBoxes(lurker) {
+                const focus = lurker || this.getLurkerAmbushFocusUnit();
+                if (!focus) {
+                    return [];
+                }
+                return this.getEligibleLurkerAmbushTargets(focus).map((enemy) => {
+                    const box = buildLurkerLandingBox(focus, enemy);
+                    return { ...box, corners: getLandingBoxCorners(box) };
+                });
+            },
+
+            isPointInLurkerLandingZone(point, lurker) {
+                if (!point) {
+                    return false;
+                }
+                return this.getLurkerLandingBoxes(lurker).some((box) => pointInLandingBox(point, box));
+            },
+
             hasLurkerAmbushPlacement(unit) {
                 return this.getEligibleLurkerAmbushTargets(unit).length > 0;
             },
@@ -160,17 +144,6 @@
                 }
                 const inReserve = Boolean(unit.inReserve) || this.isUnitInReserve(unit.id);
                 return inReserve && !this.hasLurkerAmbushPlacement(unit);
-            },
-
-            getLurkerAmbushGhosts() {
-                const lurker = this.getLurkerAmbushFocusUnit();
-                if (!lurker) {
-                    return [];
-                }
-                return this.getEligibleLurkerAmbushTargets(lurker)
-                    .map((enemy) => this.buildLurkerAmbushPose(lurker, enemy, this.state.units, this.state.terrain))
-                    .filter(Boolean)
-                    .map((pose) => ({ ...pose, id: lurker.id, ghostAmbush: true }));
             },
 
             getLurkerAmbushFocusUnit() {
@@ -190,47 +163,42 @@
                 return selected[0];
             },
 
-            pickLurkerAmbushGhost(world) {
-                return this.getLurkerAmbushGhosts().find((ghost) => geometry.pointInPolygon(world, geometry.getUnitCorners(ghost))) || null;
-            },
-
-            snapLurkerAmbush(unit) {
-                if (!unit || this.state.draft?.kind !== 'lurker-ambush') {
-                    return;
+            getLurkerAmbushStartPose(lurker) {
+                const box = this.getLurkerLandingBoxes(lurker)[0];
+                if (!box) {
+                    return null;
                 }
-                const ghosts = this.getLurkerAmbushGhosts();
-                let best = null;
-                ghosts.forEach((ghost) => {
-                    const distance = geometry.distance(geometry.getUnitCenter(unit), geometry.getUnitCenter(ghost));
-                    if (distance <= data.LURKER_AMBUSH_GAP + data.LURKER_AMBUSH_LATERAL && (!best || distance < best.distance)) {
-                        best = { ghost, distance };
-                    }
-                });
-                if (!best) {
-                    return;
-                }
-                unit.x = best.ghost.x;
-                unit.y = best.ghost.y;
-                unit.rotation = best.ghost.rotation;
+                const posed = geometry.buildUnitFromCenter(
+                    lurker,
+                    { x: box.cx, y: box.cy },
+                    geometry.normalizeAngle(box.rotation + Math.PI)
+                );
+                delete posed.inReserve;
+                delete posed.reserveSlot;
+                return posed;
             },
 
             validateLurkerAmbush(unit, units, terrain) {
                 if (!unit) {
                     return { invalid: true, reason: 'No lurker to place.' };
                 }
-                const occupancy = this.getLurkerLastOccupancy();
+                if (!geometry.footprintInsideBoard(unit, data.BOARD_SIZE)) {
+                    return { invalid: true, reason: 'Lurker ambush must stay on the board.' };
+                }
                 const boardUnits = units || this.state.units;
-                const match = (boardUnits || []).find((enemy) => (
-                    this.isEligibleLurkerAmbushTarget(enemy, unit, boardUnits, terrain, occupancy)
-                    && this.isLegalLurkerAmbushPose(
-                        unit,
-                        enemy,
-                        boardUnits.filter((other) => other.id !== unit.id),
-                        terrain
-                    )
-                ));
-                if (!match) {
-                    return { invalid: true, reason: 'Place the Lurkers in front of an enemy that entered forest or swamp this turn.' };
+                const others = (boardUnits || []).filter((other) => other.id !== unit.id);
+                if (others.some((other) => geometry.unitsOverlap(unit, other))) {
+                    return { invalid: true, reason: 'Lurker ambush overlaps another unit.' };
+                }
+                const terrainTypes = rules.sampleUnitTerrain(unit, terrain || this.state.terrain);
+                if (terrainTypes.has('impassable')) {
+                    return { invalid: true, reason: 'Lurker ambush cannot occupy impassable terrain.' };
+                }
+                if (!rules.isUnitInBadGoing(unit, terrain || this.state.terrain)) {
+                    return { invalid: true, reason: 'Lurker ambush must stay in forest or swamp.' };
+                }
+                if (!this.isPointInLurkerLandingZone(geometry.getUnitCenter(unit), unit)) {
+                    return { invalid: true, reason: 'Place the Lurkers in a highlighted zone in front of an enemy that entered forest or swamp this turn.' };
                 }
                 return { invalid: false, reason: '' };
             },
@@ -252,14 +220,11 @@
                     this.updateStatus(`Deploying these Lurkers requires ${cost} moves.`);
                     return false;
                 }
-                const ghosts = this.getEligibleLurkerAmbushTargets(unit)
-                    .map((enemy) => this.buildLurkerAmbushPose(unit, enemy, this.state.units, this.state.terrain))
-                    .filter(Boolean);
-                if (ghosts.length === 0) {
+                if (!this.hasLurkerAmbushPlacement(unit)) {
                     this.updateStatus('No eligible ambush. An enemy must have entered forest or swamp since last turn.');
                     return false;
                 }
-                if (this.state.draft && this.state.draft.kind !== 'lurker-ambush' && this.state.draft.kind !== 'reserve-deploy') {
+                if (this.state.draft) {
                     this.cancelDraft(false);
                 }
                 const reserved = this.getReserveUnits().find((entry) => entry.id === unit.id);
@@ -273,10 +238,12 @@
                 delete live.reserveSlot;
                 const startPose = pose && Number.isFinite(pose.x)
                     ? pose
-                    : ghosts[0];
-                live.x = startPose.x;
-                live.y = startPose.y;
-                live.rotation = startPose.rotation;
+                    : this.getLurkerAmbushStartPose(live);
+                if (startPose) {
+                    live.x = startPose.x;
+                    live.y = startPose.y;
+                    live.rotation = startPose.rotation;
+                }
                 this.state.units = [...(this.state.units || []).filter((entry) => entry.id !== live.id), live];
                 this.state.selectedIds = [live.id];
                 this.state.draft = {
@@ -293,30 +260,7 @@
                 };
                 this.updateSelectionAnalysis();
                 this.evaluateDraft();
-                this.updateStatus(`Ambush with ${live.type}. Placement costs ${cost} move${cost === 1 ? '' : 's'}.`);
-                return true;
-            },
-
-            applyLurkerAmbushGhost(ghost) {
-                if (!ghost) {
-                    return false;
-                }
-                const focus = this.getLurkerAmbushFocusUnit() || this.getUnitById(ghost.id);
-                if (!focus) {
-                    return false;
-                }
-                if (this.isUnitInReserve(focus.id)) {
-                    return this.beginLurkerAmbush(focus, ghost);
-                }
-                if (this.state.draft?.kind !== 'lurker-ambush') {
-                    return false;
-                }
-                const unit = this.getUnitById(focus.id);
-                unit.x = ghost.x;
-                unit.y = ghost.y;
-                unit.rotation = ghost.rotation;
-                this.evaluateDraft();
-                this.requestRender();
+                this.updateStatus(`Ambush with ${live.type}. Place them in a highlighted zone in front of an eligible enemy. Placement costs ${cost} move${cost === 1 ? '' : 's'}.`);
                 return true;
             },
 

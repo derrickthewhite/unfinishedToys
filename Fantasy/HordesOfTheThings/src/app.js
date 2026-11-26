@@ -7,6 +7,7 @@
             require('./history.js'),
             require('./setup/terrain-placement.js'),
             require('./setup/army-builder.js'),
+            require('./setup/modes.js'),
             require('./persistence.js'),
             require('./setup/game-settings.js'),
             require('./board/input.js'),
@@ -27,8 +28,8 @@
         );
         return;
     }
-    root.HordesPrototypeApp = factory(root.HordesData, root.HordesGeometry, root.HordesRules, root.HordesHistory, root.HordesTerrainPlacement, root.HordesArmyBuilder, root.HordesPersistence, root.HordesGameSettings, root.HordesBoardInput, root.HordesBoardInteraction, root.HordesBoardRender, root.HordesGameFlow, root.HordesReserve, root.HordesLurkers, root.HordesSetupCamera, root.HordesUnitDeployment, root.HordesAi, root.HordesMoveAi, root.HordesShootingAi, root.HordesAiEvaluation, root.HordesController, root.HordesSelectionPanel, root.HordesVictory);
-}(typeof globalThis !== 'undefined' ? globalThis : this, function (data, geometry, rules, history, terrainPlacement, armyBuilder, persistence, gameSettings, boardInput, boardInteraction, boardRender, gameFlow, reserve, lurkers, setupCamera, unitDeployment, ai, moveAi, shootingAi, aiEvaluation, controller, selectionPanel, victory) {
+    root.HordesPrototypeApp = factory(root.HordesData, root.HordesGeometry, root.HordesRules, root.HordesHistory, root.HordesTerrainPlacement, root.HordesArmyBuilder, root.HordesGameModes, root.HordesPersistence, root.HordesGameSettings, root.HordesBoardInput, root.HordesBoardInteraction, root.HordesBoardRender, root.HordesGameFlow, root.HordesReserve, root.HordesLurkers, root.HordesSetupCamera, root.HordesUnitDeployment, root.HordesAi, root.HordesMoveAi, root.HordesShootingAi, root.HordesAiEvaluation, root.HordesController, root.HordesSelectionPanel, root.HordesVictory);
+}(typeof globalThis !== 'undefined' ? globalThis : this, function (data, geometry, rules, history, terrainPlacement, armyBuilder, gameModes, persistence, gameSettings, boardInput, boardInteraction, boardRender, gameFlow, reserve, lurkers, setupCamera, unitDeployment, ai, moveAi, shootingAi, aiEvaluation, controller, selectionPanel, victory) {
     class HordesPrototype {
         constructor() {
             this.canvas = document.getElementById('boardCanvas');
@@ -73,7 +74,21 @@
                 boardShell: document.querySelector('.board-shell'),
                 helpBar: document.querySelector('.help-bar'),
                 setupShell: document.getElementById('setupShell'),
+                modeSelect: document.getElementById('modeSelect'),
+                modeTileGrid: document.getElementById('modeTileGrid'),
+                modeStub: document.getElementById('modeStub'),
+                modeStubTitle: document.getElementById('modeStubTitle'),
+                modeStubBody: document.getElementById('modeStubBody'),
+                modeStubBackButton: document.getElementById('modeStubBackButton'),
+                sandboxCampaign: document.getElementById('sandboxCampaign'),
+                sandboxCanvas: document.getElementById('sandboxCanvas'),
+                sandboxSeasonLabel: document.getElementById('sandboxSeasonLabel'),
+                sandboxStatus: document.getElementById('sandboxStatus'),
+                sandboxRecruit: document.getElementById('sandboxRecruit'),
+                sandboxEndSeasonButton: document.getElementById('sandboxEndSeasonButton'),
+                sandboxBackButton: document.getElementById('sandboxBackButton'),
                 armyBuilder: document.getElementById('armyBuilder'),
+                backToModeSelectButton: document.getElementById('backToModeSelectButton'),
                 armyColumns: document.getElementById('armyColumns'),
                 armyIdentityHint: document.getElementById('armyIdentityHint'),
                 defenderChoiceSelect: document.getElementById('defenderChoiceSelect'),
@@ -140,6 +155,8 @@
                 cornerRotationLabel: document.getElementById('cornerRotationLabel'),
                 rangedAreaCheckbox: document.getElementById('rangedAreaCheckbox'),
                 rangedAreaLabel: document.getElementById('rangedAreaLabel'),
+                generalReachCheckbox: document.getElementById('generalReachCheckbox'),
+                generalReachLabel: document.getElementById('generalReachLabel'),
                 moveErrorsCheckbox: document.getElementById('moveErrorsCheckbox'),
                 moveErrorsLabel: document.getElementById('moveErrorsLabel'),
                 battleStatsCheckbox: document.getElementById('battleStatsCheckbox'),
@@ -180,6 +197,7 @@
                 selectionPanel: document.getElementById('selectionPanel'),
                 selectionPanelPortrait: document.getElementById('selectionPanelPortrait'),
                 selectionPanelAsset: document.getElementById('selectionPanelAsset'),
+                selectionPanelGraphic: document.getElementById('selectionPanelGraphic'),
                 selectionPanelEyebrow: document.getElementById('selectionPanelEyebrow'),
                 selectionPanelTitle: document.getElementById('selectionPanelTitle'),
                 selectionPanelAp: document.getElementById('selectionPanelAp'),
@@ -193,6 +211,7 @@
                 victoryWinnerSide: document.getElementById('victoryWinnerSide'),
                 victoryLoserSide: document.getElementById('victoryLoserSide'),
                 reviewVictoryButton: document.getElementById('reviewVictoryButton'),
+                victoryContinueButton: document.getElementById('victoryContinueButton'),
                 victoryNewGameButton: document.getElementById('victoryNewGameButton'),
                 aiMoveOverlay: document.getElementById('aiMoveOverlay'),
                 aiMoveOverlayTitle: document.getElementById('aiMoveOverlayTitle'),
@@ -205,13 +224,18 @@
 
         createInitialState() {
             return {
-                setupStage: 'army-builder',
+                setupStage: 'mode-select',
                 setup: {
                     armies: this.createArmyDrafts(),
                     confirmation: null,
                     terrain: null,
                     deployment: null,
-                    defenderChoice: 'coin-flip'
+                    defenderChoice: 'coin-flip',
+                    gameMode: null,
+                    gauntlet: null,
+                    sandbox: null,
+                    sandboxBattle: null,
+                    stub: null
                 },
                 setupCameras: {},
                 mode: 'edit',
@@ -238,9 +262,10 @@
                 showFormUpPreview: false,
                 singleRotationMode: 'center',
                 showRangedArea: false,
+                showGeneralReach: false,
                 showMoveErrors: false,
                 showBattleStats: false,
-                showStatus: true,
+                showStatus: false,
                 aiEvaluationMode: false,
                 moveEvaluation: null,
                 selectedBattleId: null,
@@ -273,7 +298,7 @@
                     minScale: 0.6,
                     maxScale: 10
                 },
-                status: 'Build both 24 AP armies to begin setup.'
+                status: 'Choose a kind of game.'
             };
         }
 
@@ -288,7 +313,7 @@
         }
 
         createArmyDrafts() {
-            return Object.fromEntries(data.PLAYER_IDS.map((playerId) => [playerId, { counts: {}, random: false }]));
+            return Object.fromEntries(data.PLAYER_IDS.map((playerId) => [playerId, { counts: {}, random: false, generalType: null }]));
         }
 
         isSetupActive() {
@@ -340,6 +365,9 @@
                 return;
             }
             this.resolveRandomArmySetup();
+            if (typeof this.snapshotGauntletPlayer === 'function') {
+                this.snapshotGauntletPlayer();
+            }
             this.state.setup.confirmation = null;
             this.initializeTerrainPlacement();
             this.state.setupStage = 'terrain-placement';
@@ -470,6 +498,21 @@
                 });
             }
             this.ui.acceptArmiesButton.addEventListener('click', () => this.openArmyConfirmation());
+            if (this.ui.backToModeSelectButton) {
+                this.ui.backToModeSelectButton.addEventListener('click', () => this.returnToModeSelect());
+            }
+            if (this.ui.modeStubBackButton) {
+                this.ui.modeStubBackButton.addEventListener('click', () => this.returnToModeSelect());
+            }
+            if (this.ui.sandboxBackButton) {
+                this.ui.sandboxBackButton.addEventListener('click', () => this.returnToModeSelect());
+            }
+            if (this.ui.sandboxEndSeasonButton) {
+                this.ui.sandboxEndSeasonButton.addEventListener('click', () => this.endSandboxSeason());
+            }
+            if (this.ui.sandboxCanvas) {
+                this.ui.sandboxCanvas.addEventListener('click', (event) => this.handleSandboxPointer(event));
+            }
             if (this.ui.defenderChoiceSelect) {
                 this.ui.defenderChoiceSelect.addEventListener('change', () => this.setDefenderChoice(this.ui.defenderChoiceSelect.value));
             }
@@ -484,6 +527,15 @@
             }
             if (this.ui.victoryBackdrop) {
                 this.ui.victoryBackdrop.addEventListener('click', () => this.dismissVictoryModal());
+            }
+            if (this.ui.victoryContinueButton) {
+                this.ui.victoryContinueButton.addEventListener('click', () => {
+                    if (this.state.setup?.sandboxBattle) {
+                        this.returnToSandboxFromBattle();
+                        return;
+                    }
+                    this.continueGauntlet();
+                });
             }
             if (this.ui.victoryNewGameButton) {
                 this.ui.victoryNewGameButton.addEventListener('click', () => this.startNewGame());
@@ -573,6 +625,12 @@
                 this.state.showRangedArea = this.ui.rangedAreaCheckbox.checked;
                 this.requestRender();
             });
+            if (this.ui.generalReachCheckbox) {
+                this.ui.generalReachCheckbox.addEventListener('change', () => {
+                    this.state.showGeneralReach = this.ui.generalReachCheckbox.checked;
+                    this.requestRender();
+                });
+            }
             this.ui.moveErrorsCheckbox.addEventListener('change', () => {
                 this.state.showMoveErrors = this.ui.moveErrorsCheckbox.checked;
                 this.requestRender();
@@ -803,6 +861,9 @@
             if (!changed) {
                 this.requestRender();
             }
+            if (this.state.setupStage === 'sandbox' && typeof this.renderSandboxCampaign === 'function') {
+                this.renderSandboxCampaign();
+            }
         }
 
         syncCanvasResolution() {
@@ -851,7 +912,11 @@
             if (this.ui.setupShell) {
                 this.ui.setupShell.hidden = !setupActive;
                 this.ui.setupShell.classList?.toggle('is-board-setup', boardSetup);
+                this.ui.setupShell.classList?.toggle('is-campaign-setup', this.state.setupStage === 'sandbox');
             }
+            if (this.ui.modeSelect) this.ui.modeSelect.hidden = this.state.setupStage !== 'mode-select';
+            if (this.ui.modeStub) this.ui.modeStub.hidden = this.state.setupStage !== 'mode-stub';
+            if (this.ui.sandboxCampaign) this.ui.sandboxCampaign.hidden = this.state.setupStage !== 'sandbox';
             if (this.ui.armyBuilder) this.ui.armyBuilder.hidden = this.state.setupStage !== 'army-builder';
             if (this.ui.terrainPlacement) this.ui.terrainPlacement.hidden = this.state.setupStage !== 'terrain-placement';
             if (this.ui.deploymentScreen) this.ui.deploymentScreen.hidden = this.state.setupStage !== 'unit-deployment';
@@ -878,6 +943,15 @@
                 if (this.ui.confirmationText) this.ui.confirmationText.textContent = 'Both 24 AP armies will be locked and terrain placement will begin.';
                 if (this.ui.confirmSetupButton) this.ui.confirmSetupButton.textContent = 'Continue';
                 if (this.ui.cancelConfirmationButton) this.ui.cancelConfirmationButton.textContent = 'Keep Editing';
+            }
+            if (this.state.setupStage === 'mode-select' && typeof this.renderModeSelect === 'function') {
+                this.renderModeSelect();
+            }
+            if (this.state.setupStage === 'mode-stub' && typeof this.renderModeStub === 'function') {
+                this.renderModeStub();
+            }
+            if (this.state.setupStage === 'sandbox' && typeof this.renderSandboxCampaign === 'function') {
+                this.renderSandboxCampaign();
             }
             if (this.state.setupStage === 'army-builder') {
                 this.renderArmyBuilder();
@@ -948,6 +1022,9 @@
             this.ui.formUpPreviewLabel.hidden = false;
             this.ui.cornerRotationLabel.hidden = false;
             this.ui.rangedAreaLabel.hidden = false;
+            if (this.ui.generalReachLabel) {
+                this.ui.generalReachLabel.hidden = false;
+            }
             this.ui.moveErrorsLabel.hidden = false;
             this.ui.battleStatsLabel.hidden = false;
             this.ui.statusLabel.hidden = false;
@@ -960,14 +1037,8 @@
                 && !this.state.combatResolution
                 && localActive
                 && this.getMeleeState().combats.length > 0;
-            const showEndMovePrompt = this.state.mode === 'game'
-                && this.state.phase === 'move'
-                && localActive
-                && !this.isComputerMatch()
-                && !this.state.draft
-                && !this.hasLegalMoveRemaining();
             if (this.ui.endMovePhasePrompt) {
-                this.ui.endMovePhasePrompt.hidden = !showEndMovePrompt;
+                this.ui.endMovePhasePrompt.hidden = !this.shouldShowEndMovePrompt();
                 this.ui.endMovePhasePrompt.disabled = false;
             }
             this.ui.resolveShootingButton.hidden = !showShootingResolve && !showMeleeResolve;
@@ -1014,6 +1085,9 @@
             this.ui.formUpPreviewCheckbox.checked = this.state.showFormUpPreview;
             this.ui.cornerRotationCheckbox.checked = this.state.singleRotationMode === 'front-corner';
             this.ui.rangedAreaCheckbox.checked = this.state.showRangedArea;
+            if (this.ui.generalReachCheckbox) {
+                this.ui.generalReachCheckbox.checked = this.state.showGeneralReach;
+            }
             this.ui.moveErrorsCheckbox.checked = this.state.showMoveErrors;
             this.ui.battleStatsCheckbox.checked = this.state.showBattleStats;
             this.ui.statusCheckbox.checked = this.state.showStatus !== false;
@@ -1079,6 +1153,7 @@
 
     terrainPlacement.install(HordesPrototype);
     armyBuilder.install(HordesPrototype);
+    gameModes.install(HordesPrototype);
     persistence.install(HordesPrototype);
     gameSettings.install(HordesPrototype);
     boardInput.install(HordesPrototype);

@@ -324,13 +324,17 @@
             buildAutoDeployFormationUnits(formation, frontAnchor, allocateUnitId = () => this.allocateUnitId()) {
                 const playerId = formation.entries[0].playerId;
                 const rotation = this.getDefaultDeploymentRotation(playerId);
-                const placeholders = formation.entries.map((entry) => data.createUnit(
-                    entry.type,
-                    entry.playerId,
-                    entry.faction,
-                    { x: 0, y: 0, rotation },
-                    allocateUnitId
-                ));
+                const placeholders = formation.entries.map((entry) => {
+                    const unit = data.createUnit(
+                        entry.type,
+                        entry.playerId,
+                        entry.faction,
+                        { x: 0, y: 0, rotation },
+                        allocateUnitId
+                    );
+                    unit.isGeneral = Boolean(entry.isGeneral);
+                    return unit;
+                });
                 const ranked = this.buildRankFromLead(placeholders, rotation, frontAnchor);
                 return ranked.map((unit, index) => ({
                     entry: formation.entries[index],
@@ -670,6 +674,7 @@
                             return;
                         }
                         unit.draftId = entry.draftId;
+                        unit.isGeneral = Boolean(entry.isGeneral);
                         this.state.units.push(unit);
                         deployment.tray.splice(trayIndex, 1);
                         deployment.deployedByPlayerId[activePlayerId].push(unit.id);

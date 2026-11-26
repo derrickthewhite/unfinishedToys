@@ -460,6 +460,7 @@ button:disabled {
 }
 
 .selection-panel-graphic {
+    position: relative;
     display: inline-block;
     margin-top: 6px;
     border: 2px solid #222;
@@ -909,7 +910,8 @@ button:disabled {
     padding: clamp(1rem, 3vw, 2.5rem);
 }
 
-.setup-shell.is-board-setup {
+.setup-shell.is-board-setup,
+.setup-shell.is-campaign-setup {
     display: grid;
     overflow: hidden;
     padding: 0.75rem;
@@ -1091,6 +1093,76 @@ button:disabled {
     place-items: center;
     width: 4rem;
     aspect-ratio: 40 / var(--unit-depth);
+    isolation: isolate;
+}
+
+.general-star-marks {
+    display: none;
+    position: absolute;
+    inset: 1px;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.selection-panel-graphic.is-general .general-star-marks,
+.deployment-unit-preview.is-general .general-star-marks {
+    display: block;
+}
+
+.out-of-command-marks {
+    display: none;
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.selection-panel-graphic.is-out-of-command .out-of-command-marks {
+    display: block;
+}
+
+.out-of-command-marks span {
+    --ooc-inset: 0.16rem;
+    position: absolute;
+    width: 0.48rem;
+    height: 0.48rem;
+    border-radius: 50%;
+    background: #111111;
+}
+
+.out-of-command-marks span:nth-child(1) { top: var(--ooc-inset); left: var(--ooc-inset); }
+.out-of-command-marks span:nth-child(2) { top: var(--ooc-inset); right: var(--ooc-inset); }
+.out-of-command-marks span:nth-child(3) { bottom: var(--ooc-inset); left: var(--ooc-inset); }
+.out-of-command-marks span:nth-child(4) { bottom: var(--ooc-inset); right: var(--ooc-inset); }
+
+.selection-panel-graphic .out-of-command-marks span {
+    --ooc-inset: 0.2rem;
+    width: 0.58rem;
+    height: 0.58rem;
+}
+
+.general-star-marks span {
+    position: absolute;
+    width: 0.55rem;
+    height: 0.55rem;
+    background: #f4d35e;
+    clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+    filter: drop-shadow(0 0 1px #6b5314);
+}
+
+.deployment-unit-preview .general-star-marks span {
+    width: 0.62rem;
+    height: 0.62rem;
+}
+
+.general-star-marks span:nth-child(1) { top: 0; left: 0; }
+.general-star-marks span:nth-child(2) { top: 0; right: 0; }
+.general-star-marks span:nth-child(3) { bottom: 0; left: 0; }
+.general-star-marks span:nth-child(4) { bottom: 0; right: 0; }
+
+.selection-panel-graphic .general-star-marks span {
+    width: 0.7rem;
+    height: 0.7rem;
 }
 
 .deployment-unit-preview img {
@@ -1200,6 +1272,28 @@ button:disabled {
 }
 
 .army-unit-name { font-weight: 700; }
+.army-unit-name-row {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+.army-general-star {
+    border: 0;
+    padding: 0 0.15rem;
+    background: transparent;
+    color: #c5b48a;
+    font-size: 1.05rem;
+    line-height: 1;
+    cursor: pointer;
+}
+.army-general-star.is-active {
+    color: #d7ac37;
+    text-shadow: 0 0 0.4rem rgba(215, 172, 55, 0.55);
+}
+.army-general-star:disabled {
+    cursor: default;
+    opacity: 0.55;
+}
 .army-unit-cost { margin-top: 0.15rem; color: var(--muted); font-size: 0.85rem; }
 
 .army-count-control {
@@ -1480,4 +1574,99 @@ button:disabled {
     .army-player-options {
         grid-template-columns: minmax(0, 1fr);
     }
+
+    .mode-tile-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sandbox-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.mode-select,
+.mode-stub {
+    width: min(64rem, 100%);
+    margin: 0 auto;
+}
+
+.mode-tile-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 0.85rem;
+}
+
+.mode-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.45rem;
+    min-height: 8.5rem;
+    padding: 1.1rem 1.15rem;
+    text-align: left;
+    color: var(--text);
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 0.7rem;
+    box-shadow: 0 8px 18px var(--shadow);
+    cursor: pointer;
+}
+
+.mode-tile:hover,
+.mode-tile:focus-visible {
+    border-color: var(--accent);
+    outline: none;
+}
+
+.mode-tile-title {
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.mode-tile-summary {
+    color: var(--muted);
+    line-height: 1.4;
+}
+
+.sandbox-campaign {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+    height: 100%;
+}
+
+.sandbox-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem);
+    gap: 0.75rem;
+    min-height: 0;
+}
+
+.sandbox-board-stage {
+    min-height: min(58vh, 34rem);
+    background: #d8cbb6;
+    border: 1px solid var(--panel-border);
+    border-radius: 0.55rem;
+    overflow: hidden;
+}
+
+.sandbox-board-stage canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+.sandbox-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    padding: 0.75rem;
+    background: var(--panel);
+    border: 1px solid var(--panel-border);
+    border-radius: 0.55rem;
+}
+
+.sandbox-recruit-list {
+    display: grid;
+    gap: 0.35rem;
 }

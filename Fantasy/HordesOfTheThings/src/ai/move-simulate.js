@@ -161,7 +161,7 @@
         }
         return units.map((unit) => (
             movingIdSet.has(unit.id)
-                ? { ...unit, x: unit.x + snapOffset.x, y: unit.y + snapOffset.y }
+                ? geometry.applyFriendlySnap(unit, snapOffset)
                 : unit
         ));
     }
@@ -634,7 +634,7 @@
             };
         }
 
-        const moveCost = rules.getDraftMoveCost(unitIds, units);
+        const moveCost = rules.getDraftMoveCost(unitIds, units, terrain);
         if (moveCost > remainingMoves) {
             return null;
         }

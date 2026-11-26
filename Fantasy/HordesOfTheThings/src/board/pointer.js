@@ -43,30 +43,6 @@
                 return;
             }
 
-            const ambushGhostHit = typeof this.pickLurkerAmbushGhost === 'function'
-                ? this.pickLurkerAmbushGhost(world)
-                : null;
-            if (ambushGhostHit && this.state.mode === 'game' && this.state.phase === 'move') {
-                if (this.applyLurkerAmbushGhost(ambushGhostHit)) {
-                    this.state.interaction = {
-                        type: 'move-single',
-                        pointerId: event.pointerId,
-                        startWorld: world,
-                        startClientX: event.clientX,
-                        startClientY: event.clientY,
-                        shiftKey,
-                        unitHit: ambushGhostHit.id,
-                        handleHit: null,
-                        suppressClick: true,
-                        moved: false,
-                        dragBase: geometry.snapshotPositions([ambushGhostHit.id], this.state.units),
-                        draftIds: [ambushGhostHit.id],
-                        anchorWorld: world
-                    };
-                    return;
-                }
-            }
-
             let handleHit = this.getHandleHit(world);
             const holdKinds = new Set(['finish-move', 'step-move', 'hold-shot', 'release-shot', 'lock-unit', 'unlock-unit']);
             if (handleHit
@@ -323,9 +299,12 @@
                 const unitId = interaction.draftIds[0];
                 const base = interaction.dragBase[unitId];
                 const unit = this.getUnitById(unitId);
-                if (this.isEnsorcelledLocalReturnDraft()) {
+                if (this.isFreeReservePlacementDraft?.() || this.isEnsorcelledLocalReturnDraft()) {
                     unit.x = base.x + delta.x;
                     unit.y = base.y + delta.y;
+                    if (this.isLurkerAmbushDraft?.()) {
+                        this.snapSelection(interaction.draftIds);
+                    }
                     this.evaluateDraft();
                     this.requestRender();
                     return;
@@ -600,6 +579,14 @@
             if (this.state.mode === 'game' && this.state.phase === 'shooting') {
                 this.handleShootingClick(unitHit);
                 return;
+            }
+            if (this.state.mode === 'game' && this.state.phase === 'melee' && !this.state.combatResolution) {
+                if (unitHit && typeof this.toggleFlyerMeleeEntry === 'function' && this.toggleFlyerMeleeEntry(unitHit.id)) {
+                    return;
+                }
+                if (unitHit && typeof this.chooseStrongholdFighter === 'function' && this.chooseStrongholdFighter(unitHit.id)) {
+                    return;
+                }
             }
             if (this.state.mode === 'edit' && this.state.placingUnit && !unitHit) {
                 this.placeUnit(world);

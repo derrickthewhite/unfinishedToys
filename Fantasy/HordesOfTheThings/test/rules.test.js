@@ -39,6 +39,25 @@ test('movement allowance uses the worst terrain rather than always min-by-value'
     assert.equal(rules.movementAllowanceForSeverity(rider, rules.TERRAIN_SEVERITY.swamp), 50);
 });
 
+test('bent roads count along each arm and legacy strips still count', () => {
+    const bend = { shape: 'bend', angle: 90, x: 300, y: 300, rotation: 0, width: 20 };
+    const arm = Math.PI / 4;
+    const onArm = {
+        x: 300 + (Math.cos(arm) * 80),
+        y: 300 + (Math.sin(arm) * 80)
+    };
+    assert.equal(rules.getTerrainTypeAt(onArm, { roads: [bend], features: [] }), 'road');
+    assert.equal(rules.getTerrainTypeAt({ x: 300, y: 460 }, { roads: [bend], features: [] }), 'good');
+    assert.equal(rules.getTerrainTypeAt({ x: 100, y: 40 }, {
+        roads: [{ orientation: 'vertical', position: 100, width: 20 }],
+        features: []
+    }), 'road');
+    assert.equal(rules.getTerrainTypeAt({ x: 140, y: 40 }, {
+        roads: [{ orientation: 'vertical', position: 100, width: 20 }],
+        features: []
+    }), 'good');
+});
+
 test('road presence overrides water and impassable terrain for movement speed sampling', () => {
     const terrainTypes = new Set(['road', 'water', 'impassable']);
     const rider = {
@@ -1706,7 +1725,7 @@ test('resolveShooting destroys a recoiling defender that would recoil into water
 
     assert.equal(result.destroyedUnits.some((unit) => unit.id === 'd1'), true);
     assert.equal(result.units.some((unit) => unit.id === 'd1'), false);
-    assert.deepEqual(result.recoilDestructions, [{ unitId: 'd1', reason: 'recoil path enters water' }]);
+    assert.deepEqual(result.recoilDestructions, [{ unitId: 'd1', kind: 'recoil', reason: 'recoil path enters water' }]);
 });
 
 test('resolveRecoil ignores enemy corner contact on the rear edge', () => {
@@ -2571,6 +2590,177 @@ test('a rank that extends past an enemy overlaps that enemy', () => {
     assert.equal(stepped.value, -1);
 });
 
+test('a rank only overlaps the enemy end units, and only once', () => {
+    function blade(id, playerId, x, rotation) {
+        return {
+            id,
+            type: 'Blade',
+            playerId,
+            troopClass: 'infantry',
+            width: 40,
+            depth: 20,
+            x,
+            y: 220,
+            rotation,
+            moves: { road: 100, good: 50, bad: 50, water: 25 },
+            strength: { infantry: 5, mounted: 3 },
+            combat: {}
+        };
+    }
+    const line = [
+        blade('n1', 'player-2', 140, Math.PI),
+        blade('n2', 'player-2', 180, Math.PI),
+        blade('n3', 'player-2', 220, Math.PI),
+        blade('n4', 'player-2', 260, Math.PI),
+        blade('n5', 'player-2', 300, Math.PI)
+    ];
+    const a = blade('a', 'player-1', 140, 0);
+    const b = blade('b', 'player-1', 180, 0);
+    const c = blade('c', 'player-1', 220, 0);
+    const previews = rules.previewMeleeCombats([...line, a, b, c], { roads: [], features: [] });
+    const sideFor = (unitId) => {
+        const preview = previews.find((entry) => entry.left.primaryId === unitId || entry.right.primaryId === unitId);
+        return preview.left.primaryId === unitId ? preview.left : preview.right;
+    };
+    const overlapOf = (unitId) => sideFor(unitId).modifiers.find((modifier) => modifier.id === 'overlapped');
+    const flankOf = (unitId) => sideFor(unitId).modifiers.find((modifier) => modifier.id === 'flank-attacked');
+
+    assert.equal(overlapOf('a')?.value, -1);
+    assert.equal(overlapOf('c')?.value, -1);
+    assert.equal(overlapOf('b'), undefined);
+    assert.equal(flankOf('a'), undefined);
+    assert.equal(flankOf('b'), undefined);
+    assert.equal(flankOf('c'), undefined);
+});
+
+test('flank and overlap on the same side count as a single -1', () => {
+    const riders = {
+        id: 'riders',
+        type: 'Riders',
+        playerId: 'player-2',
+        troopClass: 'mounted',
+        width: 40,
+        depth: 30,
+        x: 223,
+        y: 313,
+        rotation: Math.PI / 2,
+        moves: { road: 125, good: 125, bad: 50, water: 25 },
+        strength: { infantry: 3, mounted: 3 },
+        combat: {}
+    };
+    const hero = {
+        id: 'hero',
+        type: 'Hero',
+        playerId: 'player-1',
+        troopClass: 'mounted',
+        width: 40,
+        depth: 40,
+        x: 223,
+        y: 313,
+        rotation: Math.PI,
+        moves: { road: 125, good: 125, bad: 50, water: 25 },
+        strength: { infantry: 5, mounted: 5 },
+        combat: {}
+    };
+    const blade = {
+        id: 'blade',
+        type: 'Blade',
+        playerId: 'player-1',
+        troopClass: 'infantry',
+        width: 40,
+        depth: 20,
+        x: 223,
+        y: 353,
+        rotation: -Math.PI / 2,
+        moves: { road: 100, good: 50, bad: 50, water: 25 },
+        strength: { infantry: 5, mounted: 3 },
+        combat: {}
+    };
+    const overlap = {
+        id: 'overlap',
+        type: 'Horde',
+        playerId: 'player-1',
+        troopClass: 'infantry',
+        width: 40,
+        depth: 40,
+        x: 183,
+        y: 313,
+        rotation: Math.PI,
+        moves: { road: 100, good: 50, bad: 50, water: 25 },
+        strength: { infantry: 2, mounted: 2 },
+        combat: {}
+    };
+    const previews = rules.previewMeleeCombats([riders, hero, blade, overlap], { roads: [], features: [] });
+    const ridersSide = previews[0].left.primaryId === 'riders' ? previews[0].left : previews[0].right;
+    const flank = ridersSide.modifiers.find((modifier) => modifier.id === 'flank-attacked');
+    const overlapped = ridersSide.modifiers.find((modifier) => modifier.id === 'overlapped');
+    assert.equal(Boolean(flank), true);
+    assert.equal(flank.value, -1);
+    assert.equal(overlapped, undefined);
+});
+
+test('stacked spears behind a rank still count as a rank formation', () => {
+    const left = createUnit('Spear', 'player-1', 100, 220, 0);
+    const right = createUnit('Spear', 'player-1', 140, 220, 0);
+    const stacked = createUnit('Spear', 'player-1', 100, 240, 0);
+    const analysis = rules.analyzeSelection([left, right, stacked]);
+    assert.equal(analysis.type, 'rank');
+    assert.deepEqual(analysis.orderedIds, [left.id, right.id]);
+    const file = rules.analyzeSelection([left, stacked]);
+    assert.equal(file.type, 'file');
+});
+
+test('a unit shot from behind turns around to face the shooter', () => {
+    const shooter = {
+        id: 's1',
+        type: 'Shooter',
+        playerId: 'player-1',
+        troopClass: 'infantry',
+        width: 40,
+        depth: 20,
+        x: 100,
+        y: 220,
+        rotation: 0,
+        ranged: { phase: 'shooting', range: 50, width: 120 },
+        moves: { road: 100, good: 75, bad: 75, water: 25 },
+        strength: { infantry: 3, mounted: 4 },
+        combat: { ignoresBadGoingPenalty: true }
+    };
+    const target = {
+        id: 't1',
+        type: 'Blade',
+        playerId: 'player-2',
+        troopClass: 'infantry',
+        width: 40,
+        depth: 20,
+        x: 100,
+        y: 170,
+        rotation: 0,
+        moves: { road: 100, good: 50, bad: 50, water: 25 },
+        strength: { infantry: 5, mounted: 3 },
+        combat: {}
+    };
+    assert.equal(rules.isValidShootingAttack(shooter, target, [shooter, target], { roads: [], features: [] }), true);
+    const result = rules.resolveShooting([shooter, target], { s1: 't1' }, { roads: [], features: [] }, () => 3);
+    const faced = result.units.find((unit) => unit.id === 't1') || result.destroyedUnits.find((unit) => unit.id === 't1');
+    assert.equal(result.results[0].turnedToFace, true);
+    if (faced && result.destroyedUnits.every((unit) => unit.id !== 't1')) {
+        assert.ok(Math.abs(geometry.normalizeAngle(faced.rotation - Math.PI)) < 0.001);
+    }
+});
+
+test('aerial flyers can be kept out of a melee they would otherwise join', () => {
+    const flyer = createUnit('Flyers', 'player-1', 100, 220, 0);
+    const enemy = createUnit('Blade', 'player-2', 140, 220, Math.PI);
+    const all = rules.detectMeleeCombats([flyer, enemy]);
+    const declare = rules.getMeleeDeclareInfo([flyer, enemy]);
+    const skipped = rules.detectMeleeCombats([flyer, enemy], { skipFlyerIds: [flyer.id] });
+    assert.equal(all.participantIds.has(flyer.id), true);
+    assert.equal(declare.optionalFlyerIds.includes(flyer.id), true);
+    assert.equal(skipped.participantIds.has(flyer.id), false);
+    assert.equal(skipped.combats.length, 0);
+});
+
 test('new unit templates use the requested stats and special profiles', () => {
     assert.deepEqual(data.UNIT_TYPES.Beasts, {
         value: 2,
@@ -2798,6 +2988,25 @@ test('Behemoths flee only when Artillery wins the combat', () => {
     assert.equal(rules.getMinorLossResolution(createUnit('Blade', 'red', 140, 220, Math.PI), behemoth, 'melee', terrain).outcome, 'recoil');
 });
 
+test('Knights destroy Warbands on a minor win in good going', () => {
+    const open = { roads: [], features: [] };
+    const swamp = { roads: [], features: [{ kind: 'swamp', cx: 100, cy: 220, rx: 30, ry: 30, wobble: 0 }] };
+    const knights = createUnit('Knights', 'red', 140, 220, Math.PI);
+    const warband = createUnit('Warband', 'blue', 100, 220, 0);
+    const heavyWarband = createUnit('Heavy-Warband', 'blue', 100, 220, 0);
+
+    assert.equal(rules.getMinorLossResolution(knights, warband, 'melee', open).outcome, 'destroy');
+    assert.equal(rules.getMinorLossResolution(knights, heavyWarband, 'melee', open).outcome, 'destroy');
+    assert.equal(rules.getMinorLossResolution(knights, warband, 'melee', swamp).outcome, 'recoil');
+    assert.equal(rules.getMinorLossResolution(knights, heavyWarband, 'melee', swamp).outcome, 'recoil');
+
+    const knightKills = rules.getTypeQuickKillInfo('Knights').kills;
+    assert.ok(knightKills.some((entry) => entry.label === 'Warband' && entry.note.includes('good going')));
+    assert.ok(knightKills.some((entry) => entry.label === 'Heavy-Warband' && entry.note.includes('good going')));
+    assert.ok(rules.getTypeQuickKillInfo('Warband').killed.some((entry) => entry.label === 'Knights'));
+    assert.ok(rules.getTypeQuickKillInfo('Heavy-Warband').killed.some((entry) => entry.label === 'Knights'));
+});
+
 test('Behemoths destroy Warbands on a minor melee win', () => {
     const terrain = { roads: [], features: [] };
     const behemoth = createUnit('Behemoth', 'red', 140, 220, Math.PI);
@@ -2808,6 +3017,74 @@ test('Behemoths destroy Warbands on a minor melee win', () => {
     assert.equal(rules.getMinorLossResolution(behemoth, heavyWarband, 'melee', terrain).outcome, 'destroy');
     assert.equal(rules.getMinorLossResolution(behemoth, warband, 'shooting', terrain).outcome, 'recoil');
     assert.equal(rules.getMinorLossResolution(createUnit('Blade', 'red', 140, 220, Math.PI), warband, 'melee', terrain).outcome, 'recoil');
+});
+
+test('a unit overlapping impassable or another unit may only move backward out', () => {
+    const open = { roads: [], features: [] };
+    const rock = {
+        roads: [],
+        features: [{ kind: 'impassable', shape: 'circle', cx: 120, cy: 170, rx: 50, ry: 50, wobble: 0, rotation: 0 }]
+    };
+    const buried = createUnit('Blade', 'blue', 100, 200, 0);
+    const buriedOrigin = { [buried.id]: cloneUnit(buried) };
+    const forward = cloneUnit(buried);
+    forward.y -= 12;
+    const backward = cloneUnit(buried);
+    backward.y += 30;
+    const sideways = cloneUnit(buried);
+    sideways.x += 16;
+
+    const stuck = rules.validateDraftState({ unitIds: [buried.id], origin: buriedOrigin, history: [] }, [buried], rock);
+    const backedOut = rules.validateDraftState({ unitIds: [backward.id], origin: buriedOrigin, history: [] }, [backward], rock);
+    const droveIn = rules.validateDraftState({ unitIds: [forward.id], origin: buriedOrigin, history: [] }, [forward], rock);
+    const slid = rules.validateDraftState({ unitIds: [sideways.id], origin: buriedOrigin, history: [] }, [sideways], rock);
+
+    assert.equal(stuck.invalidIds.has(buried.id), true);
+    assert.equal(backedOut.invalidIds.size, 0);
+    assert.equal(droveIn.reasonById.get(forward.id), 'Overlapping units may only move backward out of the collision.');
+    assert.equal(slid.reasonById.get(sideways.id), 'Overlapping units may only move backward out of the collision.');
+
+    const blocker = createUnit('Spear', 'red', 140, 210, Math.PI);
+    const overlapped = createUnit('Blade', 'blue', 100, 200, 0);
+    const overlapOrigin = { [overlapped.id]: cloneUnit(overlapped) };
+    const clear = cloneUnit(overlapped);
+    clear.y += 20;
+    const deeper = cloneUnit(overlapped);
+    deeper.y -= 8;
+    const overlapBack = rules.validateDraftState({
+        unitIds: [clear.id],
+        origin: overlapOrigin,
+        history: []
+    }, [clear, blocker], open);
+    const overlapForward = rules.validateDraftState({
+        unitIds: [deeper.id],
+        origin: overlapOrigin,
+        history: []
+    }, [deeper, blocker], open);
+
+    assert.equal(geometry.unitsOverlap(overlapOrigin[overlapped.id], blocker), true);
+    assert.equal(overlapBack.invalidIds.size, 0);
+    assert.equal(overlapForward.reasonById.get(deeper.id), 'Overlapping units may only move backward out of the collision.');
+
+    const flyer = createUnit('Flyers', 'blue', 100, 200, 0);
+    const flyerOrigin = { [flyer.id]: cloneUnit(flyer) };
+    flyer.y -= 20;
+    const flyerMove = rules.validateDraftState({ unitIds: [flyer.id], origin: flyerOrigin, history: [] }, [flyer], rock);
+    assert.equal(flyerMove.invalidIds.size, 0);
+});
+
+test('backing further into an overlap stays illegal', () => {
+    const wall = {
+        roads: [],
+        features: [{ kind: 'impassable', shape: 'circle', cx: 120, cy: 700, rx: 80, ry: 600, wobble: 0, rotation: 0 }]
+    };
+    const unit = createUnit('Blade', 'blue', 100, 200, 0);
+    const origin = { [unit.id]: cloneUnit(unit) };
+    unit.y += 20;
+
+    const result = rules.validateDraftState({ unitIds: [unit.id], origin, history: [] }, [unit], wall);
+
+    assert.equal(result.invalidIds.has(unit.id), true);
 });
 
 test('Flyers cost 2 PIPs to move', () => {

@@ -18,7 +18,7 @@ test('new games begin with empty 24 AP army drafts instead of a seeded battle', 
     app.nextUnitId = 1;
     app.state = app.createInitialState();
 
-    assert.equal(app.state.setupStage, 'army-builder');
+    assert.equal(app.state.setupStage, 'mode-select');
     assert.equal(app.state.players['player-1'].controller, 'local');
     assert.equal(app.state.players['player-2'].controller, 'computer');
     assert.deepEqual(app.state.units, []);
@@ -186,6 +186,72 @@ test('terrain offer descriptions include shape and size labels, with a road exce
     assert.equal(app.getTerrainOfferDescription({ kind: 'forest', shape: 'square', sizeMultiplier: 0.5 }), 'Square · Tiny');
     assert.equal(app.getTerrainOfferDescription({ kind: 'forest', shape: 'square', sizeMultiplier: 0.75 }), 'Square · Small');
     assert.equal(app.getTerrainOfferDescription({ kind: 'road' }), 'Road · full board');
+    assert.equal(app.getTerrainOfferDescription({ kind: 'road', shape: 'straight' }), 'Road · straight');
+    assert.equal(app.getTerrainOfferDescription({ kind: 'road', shape: 'bend', angle: 90 }), 'Road · 90° bend');
+    assert.equal(app.getTerrainOfferDescription({ kind: 'road', shape: 'fork', angle: 120 }), 'Road · 120° fork');
+});
+
+test('road offers include straight, bent, and forked shapes at the listed angles', () => {
+    const straight = data.createTerrainOffer('road', 'road-straight', () => 0);
+    assert.equal(straight.shape, 'straight');
+    assert.equal(straight.angle, 0);
+    assert.equal(straight.x, data.BOARD_SIZE / 2);
+    assert.equal(straight.y, data.BOARD_SIZE / 2);
+    assert.equal(straight.rotation, 0);
+
+    let step = 0;
+    const bendValues = [0.5, 0, 0];
+    const bend = data.createTerrainOffer('road', 'road-bend', () => bendValues[step++]);
+    assert.equal(bend.shape, 'bend');
+    assert.equal(bend.angle, data.ROAD_ANGLES[0]);
+
+    step = 0;
+    const forkValues = [0.9, 0.99, 0];
+    const fork = data.createTerrainOffer('road', 'road-fork', () => forkValues[step++]);
+    assert.equal(fork.shape, 'fork');
+    assert.equal(fork.angle, data.ROAD_ANGLES[data.ROAD_ANGLES.length - 1]);
+    assert.deepEqual(data.ROAD_ANGLES, [30, 45, 60, 90, 120, 135, 150]);
+});
+
+test('a placed road rotates freely and translates without bringing its ends onto the board', () => {
+    const app = createAppHarness({
+        state: { setupStage: 'terrain-placement', setup: { armies: {}, confirmation: null } }
+    });
+    const terrain = app.initializeTerrainPlacement(() => 0);
+    const road = data.createTerrainOffer('road', 'road-1', () => 0);
+    app.state.terrain.roads.push(road);
+    terrain.selectedTerrainId = road.id;
+    app.renderTerrainPlacement = () => {};
+
+    const center = { x: road.x, y: road.y };
+    app.state.terrainInteraction = {
+        type: 'rotate',
+        pointerId: 1,
+        pieceId: road.id,
+        center,
+        startAngle: 0,
+        base: { ...road }
+    };
+    const draggedAngle = 0.4;
+    app.terrainScreenToWorld = () => ({
+        x: center.x + Math.cos(draggedAngle),
+        y: center.y + Math.sin(draggedAngle)
+    });
+    app.onTerrainPointerMove({ pointerId: 1 });
+    assert.ok(Math.abs(road.rotation - draggedAngle) < 1e-9);
+    assert.equal(geometry.roadEndsStayOffBoard(road), true);
+
+    app.state.terrainInteraction = {
+        pointerId: 1,
+        pieceId: road.id,
+        start: center,
+        base: { ...road, rotation: road.rotation }
+    };
+    app.terrainScreenToWorld = () => ({ x: -80, y: data.BOARD_SIZE + 40 });
+    app.onTerrainPointerMove({ pointerId: 1 });
+    assert.equal(road.x, 0);
+    assert.equal(road.y, data.BOARD_SIZE);
+    assert.equal(geometry.roadEndsStayOffBoard(road), true);
 });
 
 test('terrain setup rolls a defender and creates a bounded editable terrain target', () => {
@@ -327,7 +393,7 @@ test('new game from the gear menu asks in the confirmation modal before resettin
 
     app.openNewGameConfirmation();
     app.confirmSetupStage();
-    assert.equal(app.state.setupStage, 'army-builder');
+    assert.equal(app.state.setupStage, 'mode-select');
     assert.deepEqual(app.state.units, []);
     assert.deepEqual(app.state.terrain, { roads: [], features: [] });
     assert.equal(app.nextUnitId, 1);
@@ -383,7 +449,7 @@ test('deployment tray selection reuses the battle selection panel stats', () => 
     app.selectDeploymentTrayUnit(app.getDeploymentSetup().tray[0].draftId);
     app.renderSelectionInfo();
 
-    assert.equal(app.ui.selectionPanelTitle.textContent, 'Blade');
+    assert.equal(app.ui.selectionPanelTitle.textContent, 'Blade · General');
     assert.equal(app.ui.selectionPanelStats.hidden, false);
     assert.match(app.ui.selectionPanelAp.innerHTML, /2 AP/);
     assert.match(app.ui.selectionPanelAsset.src, /Blade\.svg$/);

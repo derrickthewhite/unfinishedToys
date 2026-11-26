@@ -23,7 +23,8 @@
         combineMoveSeverity,
         movementAllowanceForSeverity,
         isUnitInBadGoing,
-        distanceToNearestBadGoing
+        distanceToNearestBadGoing,
+        getTerrainTypeAt
     } = terrain;
 
     const {
@@ -89,8 +90,8 @@
         const meanV = geometry.average(localized.map((entry) => entry.v));
         const rankAligned = localized.every((entry) => Math.abs(entry.v - meanV) <= data.RANK_TOLERANCE);
         const fileAligned = localized.every((entry) => Math.abs(entry.u - meanU) <= data.FILE_TOLERANCE);
-        if (rankAligned && geometry.isContiguous(localized, 'u', units[0].width, data.FORMATION_GAP_TOLERANCE)) {
-            const sorted = [...localized].sort((left, rightEntry) => left.u - rightEntry.u);
+        function rankAnalysisFromFront(frontLocalized) {
+            const sorted = [...frontLocalized].sort((left, rightEntry) => left.u - rightEntry.u);
             const leftUnit = sorted[0].unit;
             const rightUnit = sorted[sorted.length - 1].unit;
             const leftPivot = getRankPivot(leftUnit, forward, right, 'left');
@@ -110,6 +111,25 @@
                 rightOutward: right
             };
         }
+
+        if (rankAligned && geometry.isContiguous(localized, 'u', units[0].width, data.FORMATION_GAP_TOLERANCE)) {
+            return rankAnalysisFromFront(localized);
+        }
+        const maxV = Math.max(...localized.map((entry) => entry.v));
+        const frontLocalized = localized.filter((entry) => Math.abs(entry.v - maxV) <= data.RANK_TOLERANCE);
+        if (frontLocalized.length >= 2 && geometry.isContiguous(frontLocalized, 'u', units[0].width, data.FORMATION_GAP_TOLERANCE)) {
+            const frontUnits = frontLocalized.map((entry) => entry.unit);
+            const stacked = typeof melee.collectStackedSupports === 'function'
+                ? melee.collectStackedSupports(frontUnits, units)
+                : [];
+            const accounted = new Set([
+                ...frontUnits.map((unit) => unit.id),
+                ...stacked.map((unit) => unit.id)
+            ]);
+            if (units.every((unit) => accounted.has(unit.id))) {
+                return rankAnalysisFromFront(frontLocalized);
+            }
+        }
         if (fileAligned && geometry.isContiguous(localized, 'v', units[0].depth, data.FORMATION_GAP_TOLERANCE)) {
             const sorted = [...localized].sort((left, rightEntry) => rightEntry.v - left.v);
             return {
@@ -123,6 +143,153 @@
             };
         }
         return { type: 'invalid', invalid: true, reason: 'Selection is not a legal rank or file formation.' };
+    }
+
+
+    const BACKWARD_ESCAPE_LATERAL = 2;
+    const BACKWARD_ESCAPE_ANGLE = 2 * Math.PI / 180;
+    const BACKWARD_ESCAPE_LIMIT = 400;
+
+
+    function footprintSamplePoints(unit) {
+        const corners = geometry.getUnitCorners(unit);
+        const center = geometry.getUnitCenter(unit);
+        if (geometry.hasOutline(unit)) {
+            return geometry.getUnitFootprintPoints(unit).concat([center]);
+        }
+        return [
+            corners.frontLeft,
+            corners.frontRight,
+            corners.backLeft,
+            corners.backRight,
+            center,
+            geometry.midpoint(corners.frontLeft, corners.frontRight),
+            geometry.midpoint(corners.backLeft, corners.backRight)
+        ];
+    }
+
+
+    function impassableFeatureIndexes(unit, board) {
+        const indexes = new Set();
+        const features = board?.features || [];
+        if (!board || features.length === 0) {
+            return indexes;
+        }
+        footprintSamplePoints(unit).forEach((point) => {
+            if (getTerrainTypeAt(point, board) !== 'impassable') {
+                return;
+            }
+            features.forEach((feature, index) => {
+                if (feature.kind === 'impassable' && geometry.pointInBlob(point, feature)) {
+                    indexes.add(index);
+                }
+            });
+        });
+        return indexes;
+    }
+
+
+    function translateBackward(unit, distance) {
+        const backward = geometry.scaleVector(geometry.getForwardVector(unit.rotation), -distance);
+        return {
+            ...unit,
+            x: unit.x + backward.x,
+            y: unit.y + backward.y
+        };
+    }
+
+
+    function sharesOriginalCollision(unit, featureIndexes, blockers, board) {
+        if (featureIndexes.size > 0) {
+            const touched = impassableFeatureIndexes(unit, board);
+            for (const index of touched) {
+                if (featureIndexes.has(index)) {
+                    return true;
+                }
+            }
+        }
+        return blockers.some((blocker) => geometry.unitsOverlap(unit, blocker));
+    }
+
+
+    function backwardClearance(origin, isBlocked) {
+        if (!isBlocked(origin)) {
+            return 0;
+        }
+        if (isBlocked(translateBackward(origin, BACKWARD_ESCAPE_LIMIT))) {
+            return Infinity;
+        }
+        let low = 0;
+        let high = BACKWARD_ESCAPE_LIMIT;
+        for (let step = 0; step < 14; step += 1) {
+            const mid = (low + high) / 2;
+            if (isBlocked(translateBackward(origin, mid))) {
+                low = mid;
+            } else {
+                high = mid;
+            }
+        }
+        return high;
+    }
+
+
+    function backwardMotion(origin, sample) {
+        const forward = geometry.getForwardVector(origin.rotation);
+        const right = geometry.getRightVector(origin.rotation);
+        const delta = geometry.subtract(geometry.getUnitCenter(sample), geometry.getUnitCenter(origin));
+        return {
+            rearward: -geometry.dot(delta, forward),
+            lateral: Math.abs(geometry.dot(delta, right)),
+            angle: Math.abs(geometry.normalizeAngle((sample.rotation || 0) - (origin.rotation || 0)))
+        };
+    }
+
+
+    function isBackwardEscapeSample(origin, sample, minRearward) {
+        const motion = backwardMotion(origin, sample);
+        return motion.rearward >= minRearward
+            && motion.lateral <= BACKWARD_ESCAPE_LATERAL
+            && motion.angle <= BACKWARD_ESCAPE_ANGLE;
+    }
+
+
+    function buildBackwardEscapes(selectedUnits, otherUnits, pathOrigin, board, engagedFlyerIds) {
+        const escapes = new Map();
+        selectedUnits.forEach((unit) => {
+            if (unit.movement?.ignoresTerrain || unit.movement?.ignoresUnitsWhenUnengaged) {
+                return;
+            }
+            const origin = pathOrigin[unit.id] || unit;
+            const featureIndexes = impassableFeatureIndexes(origin, board);
+            const blockers = otherUnits.filter((other) => {
+                const otherIsUnengagedFlyer = other.movement?.ignoresUnitsWhenUnengaged && !engagedFlyerIds.has(other.id);
+                if (otherIsUnengagedFlyer) {
+                    return false;
+                }
+                return geometry.unitsOverlap(origin, other);
+            });
+            if (featureIndexes.size === 0 && blockers.length === 0) {
+                return;
+            }
+            const clearance = backwardClearance(origin, (candidate) => (
+                sharesOriginalCollision(candidate, featureIndexes, blockers, board)
+            ));
+            escapes.set(unit.id, {
+                origin,
+                featureIndexes,
+                blockerIds: new Set(blockers.map((blocker) => blocker.id)),
+                clearance
+            });
+        });
+        return escapes;
+    }
+
+
+    function describeStuckMove(escape, finalUnit) {
+        if (isBackwardEscapeSample(escape.origin, finalUnit, 0.5)) {
+            return 'Moving backward does not leave the collision.';
+        }
+        return 'Overlapping units may only move backward out of the collision.';
     }
 
 
@@ -149,6 +316,17 @@
         const stationaryIds = new Set(selectedUnits
             .filter((unit) => geometry.sameFootprint(pathOrigin[unit.id], unit))
             .map((unit) => unit.id));
+        const escapeById = buildBackwardEscapes(selectedUnits, otherUnits, pathOrigin, terrain, engagedFlyerIds);
+        const escapingIds = new Set();
+        escapeById.forEach((escape, unitId) => {
+            const finalUnit = selectedUnits.find((unit) => unit.id === unitId);
+            if (!finalUnit || !Number.isFinite(escape.clearance)) {
+                return;
+            }
+            if (isBackwardEscapeSample(escape.origin, finalUnit, 0.5)) {
+                escapingIds.add(unitId);
+            }
+        });
         let previousSamples = buildSampleMap(selectedUnits, pathOrigin, 0, stationaryIds);
         let previousTravelSamples = buildSampleMap(selectedUnits, validationOrigin, 0, stationaryIds);
 
@@ -193,12 +371,37 @@
             selectedUnits.forEach((unit) => {
                 const sample = currentSamples.get(unit.id);
                 const ignoresTerrain = Boolean(unit.movement?.ignoresTerrain);
+                const escape = escapeById.get(unit.id);
+                const motion = escape ? backwardMotion(escape.origin, sample) : null;
+                const onEscapePath = Boolean(
+                    escape
+                    && escapingIds.has(unit.id)
+                    && isBackwardEscapeSample(escape.origin, sample, -0.25)
+                    && motion.rearward <= escape.clearance + 1
+                );
                 const sampleTerrain = ignoresTerrain ? new Set(['good']) : sampleUnitTerrain(sample, terrain);
-                const severity = severityFromTerrain(sampleTerrain);
-                worstSeverityById.set(unit.id, combineMoveSeverity(worstSeverityById.get(unit.id), severity));
+                let severity = severityFromTerrain(sampleTerrain);
                 if (!ignoresTerrain && severity === TERRAIN_SEVERITY.impassable) {
-                    setInvalid(invalidIds, reasonById, unit.id, 'Path enters impassable terrain.');
+                    const touched = impassableFeatureIndexes(sample, terrain);
+                    const originalOnly = Boolean(
+                        escape
+                        && touched.size > 0
+                        && [...touched].every((index) => escape.featureIndexes.has(index))
+                    );
+                    if (onEscapePath && originalOnly) {
+                        const reduced = new Set(sampleTerrain);
+                        reduced.delete('impassable');
+                        if (reduced.size === 0) {
+                            reduced.add('good');
+                        }
+                        severity = severityFromTerrain(reduced);
+                    } else if (escape && originalOnly) {
+                        setInvalid(invalidIds, reasonById, unit.id, describeStuckMove(escape, unit));
+                    } else {
+                        setInvalid(invalidIds, reasonById, unit.id, 'Path enters impassable terrain.');
+                    }
                 }
+                worstSeverityById.set(unit.id, combineMoveSeverity(worstSeverityById.get(unit.id), severity));
                 if (data.isLurkerType(unit.type)) {
                     const originUnit = validationOrigin[unit.id] || pathOrigin[unit.id] || unit;
                     if (isUnitInBadGoing(originUnit, terrain) && !sampleTerrain.has('forest') && !sampleTerrain.has('swamp')) {
@@ -223,6 +426,14 @@
                         return;
                     }
                     if (geometry.unitsOverlap(sample, otherUnit)) {
+                        const originalBlocker = Boolean(escape?.blockerIds.has(otherUnit.id));
+                        if (onEscapePath && originalBlocker) {
+                            return;
+                        }
+                        if (escape && originalBlocker && !draft.allowSingleRotationFormationEscape) {
+                            setInvalid(invalidIds, reasonById, unit.id, describeStuckMove(escape, unit));
+                            return;
+                        }
                         setInvalid(invalidIds, reasonById, unit.id, 'Move collides with another unit.');
                     }
                 });

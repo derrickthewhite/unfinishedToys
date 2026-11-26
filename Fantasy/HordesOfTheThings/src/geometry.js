@@ -908,14 +908,30 @@
         return movingUnits.some((movingUnit) => stationaryUnits.some((stationaryUnit) => unitsOverlap(movingUnit, stationaryUnit)));
     }
 
-    function findFriendlySnapOffset(movingUnits, stationaryUnits) {
-        if (!movingUnits || movingUnits.length === 0 || !stationaryUnits || stationaryUnits.length === 0) {
-            return null;
+    function averageAngle(angles) {
+        if (!angles || angles.length === 0) {
+            return 0;
         }
-        const colliding = anyFriendlyCollision(movingUnits, stationaryUnits);
-        const threshold = colliding ? data.SNAP_COLLISION_DISTANCE : data.SNAP_DISTANCE;
-        const candidates = [];
+        const sum = angles.reduce((totals, angle) => ({
+            x: totals.x + Math.cos(angle),
+            y: totals.y + Math.sin(angle)
+        }), { x: 0, y: 0 });
+        return Math.atan2(sum.y, sum.x);
+    }
 
+    function rotateUnitsAboutOwnCenters(units, delta) {
+        if (Math.abs(delta) <= 1e-8) {
+            return units;
+        }
+        return units.map((unit) => buildUnitFromCenter(
+            unit,
+            getUnitCenter(unit),
+            normalizeAngle(unit.rotation + delta)
+        ));
+    }
+
+    function collectSnapCandidates(movingUnits, stationaryUnits, threshold) {
+        const candidates = [];
         movingUnits.forEach((movingUnit) => {
             const movingCorners = getUnitCorners(movingUnit);
             const movingPoints = cornersToPoints(movingCorners);
@@ -975,14 +991,15 @@
                 }
             });
         });
+        return candidates;
+    }
 
+    function pickSnapCandidate(candidates, movingUnits, stationaryUnits, colliding) {
         if (candidates.length === 0) {
             return null;
         }
-
         let bestResolved = null;
         let bestAny = null;
-
         candidates.forEach((candidate) => {
             const shiftedUnits = movingUnits.map((unit) => ({
                 ...unit,
@@ -1005,8 +1022,268 @@
                 bestResolved = scored;
             }
         });
+        if (colliding) {
+            return bestResolved || bestAny;
+        }
+        return bestAny;
+    }
 
-        return colliding ? (bestResolved ? bestResolved.offset : bestAny.offset) : bestAny.offset;
+    function sideGapAligned(movingUnit, stationaryUnit, threshold) {
+        const angleDelta = Math.abs(normalizeAngle(movingUnit.rotation - stationaryUnit.rotation));
+        if (angleDelta > 0.02) {
+            return false;
+        }
+        const right = getRightVector(stationaryUnit.rotation);
+        const forward = getForwardVector(stationaryUnit.rotation);
+        const relative = subtract({ x: movingUnit.x, y: movingUnit.y }, { x: stationaryUnit.x, y: stationaryUnit.y });
+        const movingLeft = dot(relative, right);
+        const movingRight = movingLeft + movingUnit.width;
+        const movingFront = dot(relative, forward);
+        const movingBack = movingFront + movingUnit.depth;
+        const edgeGaps = [];
+        if (intervalsOverlapOrClose(movingFront, movingBack, 0, stationaryUnit.depth, threshold)) {
+            [0, stationaryUnit.width].forEach((stationaryEdge) => {
+                [movingLeft, movingRight].forEach((movingEdge) => {
+                    edgeGaps.push(Math.abs(stationaryEdge - movingEdge));
+                });
+            });
+        }
+        if (intervalsOverlapOrClose(movingLeft, movingRight, 0, stationaryUnit.width, threshold)) {
+            [0, stationaryUnit.depth].forEach((stationaryEdge) => {
+                [movingFront, movingBack].forEach((movingEdge) => {
+                    edgeGaps.push(Math.abs(stationaryEdge - movingEdge));
+                });
+            });
+        }
+        return edgeGaps.some((gap) => gap <= 0.05);
+    }
+
+    function findSnapRotationDelta(movingUnits, stationaryUnits, threshold) {
+        const groupAngle = averageAngle(movingUnits.map((unit) => unit.rotation));
+        let bestDelta = 0;
+        let bestMagnitude = Infinity;
+        movingUnits.forEach((movingUnit) => {
+            stationaryUnits.forEach((stationaryUnit) => {
+                if (hasOutline(stationaryUnit)) {
+                    return;
+                }
+                if (unitsMinDistance(movingUnit, stationaryUnit) > threshold) {
+                    return;
+                }
+                const delta = normalizeAngle(stationaryUnit.rotation - groupAngle);
+                const magnitude = Math.abs(delta);
+                if (magnitude <= 1e-4 || magnitude > data.SNAP_ANGLE_LIMIT) {
+                    return;
+                }
+                if (magnitude < bestMagnitude) {
+                    bestMagnitude = magnitude;
+                    bestDelta = delta;
+                }
+            });
+        });
+        return bestDelta;
+    }
+
+    function snapResult(offset, angle) {
+        return {
+            x: offset.x,
+            y: offset.y,
+            angle: angle || 0
+        };
+    }
+
+    function findFriendlySnapOffset(movingUnits, stationaryUnits) {
+        if (!movingUnits || movingUnits.length === 0 || !stationaryUnits || stationaryUnits.length === 0) {
+            return null;
+        }
+        const colliding = anyFriendlyCollision(movingUnits, stationaryUnits);
+        const threshold = colliding ? data.SNAP_COLLISION_DISTANCE : data.SNAP_DISTANCE;
+        const delta = findSnapRotationDelta(movingUnits, stationaryUnits, threshold);
+        const rotatedUnits = rotateUnitsAboutOwnCenters(movingUnits, delta);
+        const rotatedPick = Math.abs(delta) > 1e-8
+            ? pickSnapCandidate(collectSnapCandidates(rotatedUnits, stationaryUnits, threshold), rotatedUnits, stationaryUnits, colliding)
+            : null;
+        const plainPick = pickSnapCandidate(
+            collectSnapCandidates(movingUnits, stationaryUnits, threshold),
+            movingUnits,
+            stationaryUnits,
+            colliding
+        );
+
+        const rotatedAligned = Math.abs(delta) > 1e-8
+            && !anyFriendlyCollision(rotatedUnits, stationaryUnits)
+            && rotatedUnits.some((unit) => stationaryUnits.some((stationaryUnit) => (
+                !hasOutline(stationaryUnit) && sideGapAligned(unit, stationaryUnit, threshold)
+            )));
+        if (rotatedAligned && !rotatedPick) {
+            return snapResult({ x: 0, y: 0 }, delta);
+        }
+        if (rotatedPick?.resolvesCollision) {
+            return snapResult(rotatedPick.offset, delta);
+        }
+        if (plainPick?.resolvesCollision) {
+            return snapResult(plainPick.offset, 0);
+        }
+        if (rotatedPick) {
+            return snapResult(rotatedPick.offset, delta);
+        }
+        if (plainPick) {
+            return snapResult(plainPick.offset, 0);
+        }
+        return null;
+    }
+
+    const ROAD_ARM_LENGTH = Math.hypot(data.BOARD_SIZE, data.BOARD_SIZE) + 24;
+
+    function roadAnchor(road) {
+        if (road.shape) {
+            return { x: road.x, y: road.y };
+        }
+        if (road.orientation === 'horizontal') {
+            return { x: data.BOARD_SIZE / 2, y: road.position };
+        }
+        return { x: road.position, y: data.BOARD_SIZE / 2 };
+    }
+
+    // Bend `angle` is the turn away from straight, so 90 is a right-angle corner.
+    // Fork `angle` is the split between the two branches. The stem leaves opposite that opening.
+    function roadArmAngles(road) {
+        if (!road.shape) {
+            return road.orientation === 'horizontal' ? [0, Math.PI] : [-Math.PI / 2, Math.PI / 2];
+        }
+        const rotation = road.rotation || 0;
+        if (road.shape === 'bend') {
+            const interior = Math.PI - ((road.angle || 0) * Math.PI / 180);
+            return [rotation - (interior / 2), rotation + (interior / 2)];
+        }
+        if (road.shape === 'fork') {
+            const split = (road.angle || 0) * Math.PI / 180;
+            return [rotation + Math.PI, rotation - (split / 2), rotation + (split / 2)];
+        }
+        return [rotation, rotation + Math.PI];
+    }
+
+    function roadCenterlineSegments(road) {
+        if (!road.shape) {
+            if (road.orientation === 'horizontal') {
+                const y = road.position;
+                return [{ start: { x: 0, y }, end: { x: data.BOARD_SIZE, y } }];
+            }
+            const x = road.position;
+            return [{ start: { x, y: 0 }, end: { x, y: data.BOARD_SIZE } }];
+        }
+        const anchor = roadAnchor(road);
+        return roadArmAngles(road).map((angle) => ({
+            start: anchor,
+            end: {
+                x: anchor.x + (Math.cos(angle) * ROAD_ARM_LENGTH),
+                y: anchor.y + (Math.sin(angle) * ROAD_ARM_LENGTH)
+            }
+        }));
+    }
+
+    function pointOnRoad(point, road) {
+        const halfWidth = (road.width || 20) / 2;
+        return roadCenterlineSegments(road).some((segment) => (
+            distancePointToSegment(point, segment.start, segment.end) <= halfWidth + 1e-6
+        ));
+    }
+
+    function roadCenterlineSamples(road, spacing = 8) {
+        const samples = [];
+        roadCenterlineSegments(road).forEach((segment) => {
+            const length = distance(segment.start, segment.end);
+            const steps = Math.max(1, Math.ceil(length / spacing));
+            for (let step = 0; step <= steps; step += 1) {
+                samples.push(lerpPoint(segment.start, segment.end, step / steps));
+            }
+        });
+        return samples;
+    }
+
+    function roadsOverlap(left, right) {
+        const limit = ((left.width || 20) + (right.width || 20)) / 2;
+        const leftSegments = roadCenterlineSegments(left);
+        const rightSegments = roadCenterlineSegments(right);
+        return leftSegments.some((leftSegment) => rightSegments.some((rightSegment) => (
+            segmentDistance(leftSegment.start, leftSegment.end, rightSegment.start, rightSegment.end) <= limit
+        )));
+    }
+
+    function roadHitsFeature(road, feature) {
+        if (getTerrainFeaturePoints(feature).some((point) => pointOnRoad(point, road))) {
+            return true;
+        }
+        return roadCenterlineSamples(road).some((point) => pointInBlob(point, feature));
+    }
+
+    function roadHitsPolygon(road, polygon) {
+        const points = coercePolygonPoints(polygon);
+        if (points.some((point) => pointOnRoad(point, road))) {
+            return true;
+        }
+        return roadCenterlineSamples(road).some((point) => pointInPolygon(point, points));
+    }
+
+    function traceRoad(ctx, road) {
+        roadCenterlineSegments(road).forEach((segment) => {
+            ctx.moveTo(segment.start.x, segment.start.y);
+            ctx.lineTo(segment.end.x, segment.end.y);
+        });
+    }
+
+    function roadRotationHandle(road) {
+        const anchor = roadAnchor(road);
+        const tau = Math.PI * 2;
+        const arms = roadArmAngles(road).map((angle) => {
+            let value = angle % tau;
+            if (value < 0) {
+                value += tau;
+            }
+            return value;
+        }).sort((left, right) => left - right);
+        let bestGap = -1;
+        let bestAngle = arms[0] || 0;
+        for (let index = 0; index < arms.length; index += 1) {
+            const current = arms[index];
+            const next = index + 1 < arms.length ? arms[index + 1] : arms[0] + tau;
+            const gap = next - current;
+            if (gap > bestGap) {
+                bestGap = gap;
+                bestAngle = current + (gap / 2);
+            }
+        }
+        const reach = 40;
+        return {
+            x: anchor.x + (Math.cos(bestAngle) * reach),
+            y: anchor.y + (Math.sin(bestAngle) * reach)
+        };
+    }
+
+    function pointStrictlyOutsideBoard(point) {
+        return point.x < 0 || point.y < 0 || point.x > data.BOARD_SIZE || point.y > data.BOARD_SIZE;
+    }
+
+    function roadEndsStayOffBoard(road) {
+        if (!road.shape) {
+            return false;
+        }
+        return roadCenterlineSegments(road).every((segment) => pointStrictlyOutsideBoard(segment.end));
+    }
+
+    function applyFriendlySnap(unit, snap) {
+        if (!unit || !snap) {
+            return unit;
+        }
+        const angle = snap.angle || 0;
+        const rotated = Math.abs(angle) > 1e-8
+            ? buildUnitFromCenter(unit, getUnitCenter(unit), normalizeAngle(unit.rotation + angle))
+            : unit;
+        return {
+            ...rotated,
+            x: rotated.x + (snap.x || 0),
+            y: rotated.y + (snap.y || 0)
+        };
     }
 
     return {
@@ -1060,6 +1337,16 @@
         minDistanceBetweenPolygons,
         normalizeRect,
         pointInBlob,
+        roadAnchor,
+        roadArmAngles,
+        roadCenterlineSegments,
+        pointOnRoad,
+        roadsOverlap,
+        roadHitsFeature,
+        roadHitsPolygon,
+        traceRoad,
+        roadRotationHandle,
+        roadEndsStayOffBoard,
         getTerrainShapeLocalPoints,
         applyTerrainOutlineWave,
         getTerrainFeaturePoints,
@@ -1072,6 +1359,7 @@
         sameIdSet,
         average,
         isContiguous,
-        findFriendlySnapOffset
+        findFriendlySnapOffset,
+        applyFriendlySnap
     };
 }));

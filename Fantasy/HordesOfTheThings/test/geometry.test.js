@@ -22,6 +22,65 @@ test('interpolateUnitPose keeps the center fixed during pure rotation', () => {
     assert.equal(halfway.rotation, Math.PI / 4);
 });
 
+function armSeparation(road) {
+    const angles = geometry.roadArmAngles(road);
+    let best = 0;
+    for (let left = 0; left < angles.length; left += 1) {
+        for (let right = left + 1; right < angles.length; right += 1) {
+            best = Math.max(best, Math.abs(geometry.normalizeAngle(angles[left] - angles[right])));
+        }
+    }
+    return best;
+}
+
+test('bent and forked roads use the listed turn and split angles', () => {
+    const bend = { shape: 'bend', angle: 90, x: 300, y: 300, rotation: 0.2, width: 20 };
+    assert.ok(Math.abs(armSeparation(bend) - (Math.PI / 2)) < 1e-9);
+
+    const gentle = { shape: 'bend', angle: 30, x: 300, y: 300, rotation: 1, width: 20 };
+    assert.ok(Math.abs(armSeparation(gentle) - (150 * Math.PI / 180)) < 1e-9);
+
+    const fork = { shape: 'fork', angle: 120, x: 200, y: 400, rotation: -0.4, width: 20 };
+    const forkAngles = geometry.roadArmAngles(fork).slice().sort((left, right) => left - right);
+    for (let index = 0; index < forkAngles.length; index += 1) {
+        const current = forkAngles[index];
+        const next = index + 1 < forkAngles.length ? forkAngles[index + 1] : forkAngles[0] + (Math.PI * 2);
+        assert.ok(Math.abs((next - current) - (2 * Math.PI / 3)) < 1e-9);
+    }
+});
+
+test('road ends stay off the board while the anchor can sit on any edge', () => {
+    const shapes = [
+        { shape: 'straight', angle: 0 },
+        { shape: 'bend', angle: 30 },
+        { shape: 'bend', angle: 150 },
+        { shape: 'fork', angle: 45 },
+        { shape: 'fork', angle: 135 }
+    ];
+    [0, data.BOARD_SIZE / 2, data.BOARD_SIZE].forEach((x) => {
+        [0, data.BOARD_SIZE / 2, data.BOARD_SIZE].forEach((y) => {
+            shapes.forEach((shape) => {
+                for (let step = 0; step < 8; step += 1) {
+                    const road = { ...shape, x, y, rotation: (step * Math.PI) / 4, width: 20 };
+                    assert.equal(geometry.roadEndsStayOffBoard(road), true);
+                    assert.equal(geometry.pointOnRoad(geometry.roadRotationHandle(road), road), false);
+                }
+            });
+        });
+    });
+});
+
+test('parallel roads stay clear and a crossing road overlaps', () => {
+    const horizontal = { shape: 'straight', angle: 0, x: 300, y: 200, rotation: 0, width: 20 };
+    const shifted = { shape: 'straight', angle: 0, x: 300, y: 360, rotation: 0, width: 20 };
+    const crossing = { shape: 'straight', angle: 0, x: 300, y: 300, rotation: Math.PI / 2, width: 20 };
+
+    assert.equal(geometry.roadsOverlap(horizontal, shifted), false);
+    assert.equal(geometry.roadsOverlap(horizontal, crossing), true);
+    assert.equal(geometry.pointOnRoad({ x: 120, y: 200 }, horizontal), true);
+    assert.equal(geometry.pointOnRoad({ x: 120, y: 230 }, horizontal), false);
+});
+
 test('polygonsOverlap treats shared edges as contact, not overlap', () => {
     const left = { id: 'a', width: 40, depth: 20, x: 100, y: 200, rotation: 0 };
     const right = { id: 'b', width: 40, depth: 20, x: 140, y: 200, rotation: 0 };
@@ -51,7 +110,7 @@ test('findFriendlySnapOffset snaps parallel friendly units into side alignment',
 
     const offset = geometry.findFriendlySnapOffset([moving], [stationary]);
 
-    assert.deepEqual(offset, { x: -5, y: 0 });
+    assert.deepEqual(offset, { x: -5, y: 0, angle: 0 });
 });
 
 test('findFriendlySnapOffset snaps colliding friendly units to nearest corner contact more aggressively', () => {
@@ -60,7 +119,31 @@ test('findFriendlySnapOffset snaps colliding friendly units to nearest corner co
 
     const offset = geometry.findFriendlySnapOffset([moving], [stationary]);
 
-    assert.deepEqual(offset, { x: 4, y: -3 });
+    assert.deepEqual(offset, { x: 4, y: -3, angle: 0 });
+});
+
+test('findFriendlySnapOffset squares a nearby friendly by up to 10 degrees', () => {
+    const stationary = { id: 's1', playerId: 'player-1', width: 40, depth: 20, x: 100, y: 200, rotation: 0 };
+    const aligned = { id: 'm1', playerId: 'player-1', width: 40, depth: 20, x: 140, y: 200, rotation: 0 };
+    const moving = geometry.buildUnitFromCenter(aligned, geometry.getUnitCenter(aligned), 8 * Math.PI / 180);
+
+    const snap = geometry.findFriendlySnapOffset([moving], [stationary]);
+    const snapped = geometry.applyFriendlySnap(moving, snap);
+
+    assert.ok(Math.abs(snap.angle + (8 * Math.PI / 180)) < 0.02);
+    assert.ok(Math.abs(geometry.normalizeAngle(snapped.rotation)) < 0.02);
+    assert.equal(geometry.unitsOverlap(snapped, stationary), false);
+    assert.ok(geometry.unitsMinDistance(snapped, stationary) < 0.5);
+});
+
+test('findFriendlySnapOffset does not rotate a friendly more than 10 degrees', () => {
+    const stationary = { id: 's1', playerId: 'player-1', width: 40, depth: 20, x: 100, y: 200, rotation: 0 };
+    const aligned = { id: 'm1', playerId: 'player-1', width: 40, depth: 20, x: 146, y: 200, rotation: 0 };
+    const moving = geometry.buildUnitFromCenter(aligned, geometry.getUnitCenter(aligned), 15 * Math.PI / 180);
+
+    const snap = geometry.findFriendlySnapOffset([moving], [stationary]);
+
+    assert.ok(!snap || Math.abs(snap.angle) < 1e-6);
 });
 
 test('pointInBlob respects the feature rotation', () => {

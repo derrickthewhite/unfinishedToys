@@ -64,7 +64,7 @@
                 <button id="gamePauseControllerButton" type="button" hidden>Pause</button>
                 <button id="flipBoardButton" type="button">Flip Board</button>
             </div>
-            <div class="bar-group status-group" id="statusGroup">
+            <div class="bar-group status-group" id="statusGroup" hidden>
                 <span id="gameThinkingText" class="thinking-pill thinking-pill-status" hidden></span>
                 <div id="statusText">Edit mode: place, drag, marquee-select, or rotate units.</div>
                 <div id="selectionText">No units selected.</div>
@@ -86,6 +86,10 @@
                     <input id="rangedAreaCheckbox" type="checkbox">
                     Ranged Area
                 </label>
+                <label id="generalReachLabel">
+                    <input id="generalReachCheckbox" type="checkbox">
+                    General Reach
+                </label>
                 <label id="moveErrorsLabel">
                     <input id="moveErrorsCheckbox" type="checkbox">
                     Move Errors
@@ -95,7 +99,7 @@
                     Battle Stats
                 </label>
                 <label id="statusLabel">
-                    <input id="statusCheckbox" type="checkbox" checked>
+                    <input id="statusCheckbox" type="checkbox">
                     Status
                 </label>
             </div>
@@ -129,8 +133,14 @@
             <aside id="selectionPanel" class="selection-panel is-empty" aria-live="polite">
                 <div id="selectionPanelPortrait" class="selection-panel-portrait" hidden>
                     <div id="selectionPanelEyebrow" class="selection-panel-eyebrow">Selection</div>
-                    <div class="selection-panel-graphic">
+                    <div id="selectionPanelGraphic" class="selection-panel-graphic">
                         <img id="selectionPanelAsset" alt="" aria-hidden="true">
+                        <span class="general-star-marks" aria-hidden="true">
+                            <span></span><span></span><span></span><span></span>
+                        </span>
+                        <span class="out-of-command-marks" aria-hidden="true">
+                            <span></span><span></span><span></span><span></span>
+                        </span>
                     </div>
                 </div>
                 <div class="selection-panel-title-row">
@@ -149,7 +159,41 @@
             <button id="storageButton" class="icon-button" type="button" aria-label="Open save and load dialog">&#9881;</button>
         </div>
         <main id="setupShell" class="setup-shell" hidden>
-            <section id="armyBuilder" class="army-builder" aria-labelledby="armyBuilderTitle">
+            <section id="modeSelect" class="mode-select" aria-labelledby="modeSelectTitle">
+                <header class="setup-header">
+                    <p class="setup-kicker">Hordes of the Things</p>
+                    <h1 id="modeSelectTitle">Choose a Game</h1>
+                    <p>Pick how this table is used. Battle modes still go through army, terrain, and deployment. Images for these tiles come later.</p>
+                </header>
+                <div id="modeTileGrid" class="mode-tile-grid"></div>
+            </section>
+            <section id="modeStub" class="mode-stub" hidden aria-labelledby="modeStubTitle">
+                <header class="setup-header">
+                    <p class="setup-kicker">Coming later</p>
+                    <h1 id="modeStubTitle">Not ready</h1>
+                    <p id="modeStubBody">This mode is a stub.</p>
+                </header>
+                <footer class="setup-actions">
+                    <button id="modeStubBackButton" type="button">Back to Games</button>
+                </footer>
+            </section>
+            <section id="sandboxCampaign" class="sandbox-campaign" hidden aria-labelledby="sandboxTitle">
+                <header class="setup-header">
+                    <p class="setup-kicker">Sandbox Campaign · stub</p>
+                    <h1 id="sandboxTitle">The Provinces</h1>
+                    <p id="sandboxSeasonLabel">Spring · Year 1</p>
+                </header>
+                <div class="sandbox-layout">
+                    <div class="sandbox-board-stage"><canvas id="sandboxCanvas"></canvas></div>
+                    <aside class="sandbox-sidebar">
+                        <p id="sandboxStatus">Click a capital to command that faction.</p>
+                        <div id="sandboxRecruit" class="sandbox-recruit" hidden></div>
+                        <button id="sandboxEndSeasonButton" type="button" hidden>End Season</button>
+                        <button id="sandboxBackButton" type="button">Back to Games</button>
+                    </aside>
+                </div>
+            </section>
+            <section id="armyBuilder" class="army-builder" hidden aria-labelledby="armyBuilderTitle">
                 <header class="setup-header">
                     <p class="setup-kicker">Battle Setup · 1 of 3</p>
                     <h1 id="armyBuilderTitle">Build the Armies</h1>
@@ -166,6 +210,7 @@
                             <option value="player-2">Red Undead</option>
                         </select>
                     </label>
+                    <button id="backToModeSelectButton" type="button">Back to Games</button>
                     <button id="acceptArmiesButton" class="setup-primary-action" type="button" disabled>Accept Armies</button>
                 </footer>
             </section>
@@ -368,6 +413,7 @@
             <p id="victoryReason" class="victory-reason"></p>
             <div class="confirmation-actions">
                 <button id="reviewVictoryButton" type="button">Review Board</button>
+                <button id="victoryContinueButton" class="setup-primary-action" type="button" hidden>Next Battle</button>
                 <button id="victoryNewGameButton" class="setup-primary-action" type="button">New Game</button>
             </div>
         </section>
@@ -391,6 +437,8 @@
     <script src="src/formation.js"></script>
     <script src="src/setup/terrain-placement.js"></script>
     <script src="src/setup/army-builder.js"></script>
+    <script src="src/setup/blue-noise.js"></script>
+    <script src="src/setup/modes.js"></script>
     <script src="src/persistence.js"></script>
     <script src="src/setup/game-settings.js"></script>
     <script src="src/board/input.js"></script>

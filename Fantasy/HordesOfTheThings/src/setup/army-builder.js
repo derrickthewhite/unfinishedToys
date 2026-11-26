@@ -8,7 +8,50 @@
     function install(ArmyPrototype) {
         Object.assign(ArmyPrototype.prototype, {
             getArmyDraft(playerId) {
-                return this.state.setup?.armies?.[playerId] || { counts: {} };
+                return this.state.setup?.armies?.[playerId] || { counts: {}, random: false, generalType: null };
+            },
+
+            isGeneralEligibleType(type) {
+                return data.isGeneralEligibleType(type);
+            },
+
+            getArmyGeneralType(playerId) {
+                return this.getArmyDraft(playerId).generalType || null;
+            },
+
+            getEligibleGeneralTypes(playerId) {
+                const counts = this.getArmyDraft(playerId).counts || {};
+                return this.getAllowedUnitTypes(playerId).filter((type) => (
+                    this.isGeneralEligibleType(type) && (counts[type] || 0) > 0
+                ));
+            },
+
+            ensureArmyGeneral(playerId) {
+                const draft = this.getArmyDraft(playerId);
+                const eligible = this.getEligibleGeneralTypes(playerId);
+                if (!eligible.length) {
+                    draft.generalType = null;
+                    return null;
+                }
+                if (!eligible.includes(draft.generalType)) {
+                    draft.generalType = eligible[0];
+                }
+                return draft.generalType;
+            },
+
+            setArmyGeneral(playerId, type) {
+                if (this.isArmyCompositionLocked(playerId) || this.isGauntletOpponentLocked(playerId)) {
+                    return;
+                }
+                if (!this.isGeneralEligibleType(type)) {
+                    return;
+                }
+                const draft = this.getArmyDraft(playerId);
+                if ((draft.counts[type] || 0) <= 0) {
+                    return;
+                }
+                draft.generalType = type;
+                this.syncUiFromState();
             },
 
             getArmyValue(playerId) {
@@ -119,6 +162,7 @@
                         delete counts[type];
                     }
                 });
+                this.ensureArmyGeneral(playerId);
             },
 
             pruneArmiesToAllowedTypes() {
@@ -141,10 +185,24 @@
                     return;
                 }
                 draft.counts[type] = next;
+                if (next > 0 && !draft.generalType && this.isGeneralEligibleType(type)) {
+                    draft.generalType = type;
+                } else if (next === 0 && draft.generalType === type) {
+                    this.ensureArmyGeneral(playerId);
+                }
                 this.syncUiFromState();
             },
 
+            isGauntletOpponentLocked(playerId) {
+                return typeof this.isGauntletMode === 'function'
+                    && this.isGauntletMode()
+                    && playerId === 'player-2';
+            },
+
             updateArmyPlayer(playerId, property, value) {
+                if (this.isGauntletOpponentLocked(playerId) && (property === 'controller' || property === 'faction')) {
+                    return;
+                }
                 if (property === 'controller') {
                     this.state.players[playerId].controller = data.normalizeController(value);
                     this.syncUiFromState();
@@ -163,6 +221,9 @@
             },
 
             setArmyRandom(playerId, random) {
+                if (this.isGauntletOpponentLocked(playerId)) {
+                    return;
+                }
                 if (this.isArmyFactionRandom(playerId) && !random) {
                     return;
                 }
@@ -226,6 +287,18 @@
                     }
                 }
                 this.getArmyDraft(playerId).counts = counts;
+                const bag = [];
+                Object.entries(counts).forEach(([type, count]) => {
+                    if (!this.isGeneralEligibleType(type)) {
+                        return;
+                    }
+                    for (let index = 0; index < (count || 0); index += 1) {
+                        bag.push(type);
+                    }
+                });
+                this.getArmyDraft(playerId).generalType = bag.length
+                    ? bag[Math.floor(random() * bag.length)]
+                    : null;
                 this.updateStatus(`${this.getArmyIdentity(playerId).label} received a random 24 AP army.`);
             },
 
@@ -244,6 +317,7 @@
                 }
                 this.getArmyDraft(playerId).counts = {};
                 this.getArmyDraft(playerId).random = false;
+                this.getArmyDraft(playerId).generalType = null;
                 this.updateStatus(`${this.getArmyIdentity(playerId).label}'s army was cleared.`);
             },
 
@@ -251,18 +325,31 @@
                 if (!this.ui.armyColumns) {
                     return;
                 }
+                if (this.ui.armyBuilder) {
+                    const kicker = this.ui.armyBuilder.querySelector('.setup-kicker');
+                    const title = this.ui.armyBuilder.querySelector('#armyBuilderTitle');
+                    if (kicker) {
+                        kicker.textContent = this.isGauntletMode() ? 'Gauntlet · build once' : 'Battle Setup · 1 of 3';
+                    }
+                    if (title) {
+                        title.textContent = this.isGauntletMode() ? 'Build Your Army' : 'Build the Armies';
+                    }
+                }
                 this.ui.armyColumns.innerHTML = data.PLAYER_IDS.map((playerId, playerIndex) => {
                     const player = this.getPlayer(playerId);
                     const colors = this.getPlayerColors(playerId);
                     const value = this.getArmyValue(playerId);
                     const randomArmy = this.isArmyRandom(playerId);
                     const factionRandom = this.isArmyFactionRandom(playerId);
+                    const gauntletLocked = this.isGauntletOpponentLocked(playerId);
                     const compositionLocked = randomArmy || factionRandom;
                     const valueClass = compositionLocked
                         ? 'is-exact'
                         : (value === data.ARMY_POINT_TARGET ? 'is-exact' : (value > data.ARMY_POINT_TARGET ? 'is-over' : 'is-under'));
                     const opponent = this.getPlayer(this.getOpponentPlayerId(playerId));
                     const controller = data.normalizeController(player.controller);
+                    const controllerDisabled = gauntletLocked ? ' disabled' : '';
+                    const factionDisabled = gauntletLocked ? ' disabled' : '';
                     const controllerOptions = `
                         <option value="local"${controller === 'local' ? ' selected' : ''}>Local</option>
                         <option value="computer"${controller === 'computer' ? ' selected' : ''}>Computer</option>
@@ -280,6 +367,7 @@
                         ))
                     ].join('');
                     const previewFaction = factionRandom ? data.FACTIONS[0] : player.faction;
+                    const generalType = this.getArmyGeneralType(playerId);
                     const rows = factionRandom
                         ? ''
                         : this.getAllowedUnitTypes(playerId).map((type) => {
@@ -287,11 +375,20 @@
                             const count = this.getArmyDraft(playerId).counts[type] || 0;
                             const assetPath = this.getUnitAssetPath({ type, faction: previewFaction });
                             const disabled = randomArmy ? ' disabled' : '';
+                            const canStar = this.isGeneralEligibleType(type);
+                            const isGeneral = generalType === type;
+                            const starDisabled = randomArmy || gauntletLocked || count <= 0 ? ' disabled' : '';
+                            const starButton = canStar
+                                ? `<button type="button" class="army-general-star${isGeneral ? ' is-active' : ''}" data-army-general="${playerId}" data-unit-type="${type}" aria-label="Mark ${type} as general" aria-pressed="${isGeneral}"${starDisabled}>★</button>`
+                                : '';
                             return `
-                            <div class="army-unit-row${randomArmy ? ' is-random' : ''}">
+                            <div class="army-unit-row${randomArmy ? ' is-random' : ''}${isGeneral ? ' is-general' : ''}">
                                 <img class="army-unit-preview" src="${assetPath}" alt="${previewFaction} ${type}">
                                 <div>
-                                    <div class="army-unit-name">${type}</div>
+                                    <div class="army-unit-name-row">
+                                        <div class="army-unit-name">${type}</div>
+                                        ${starButton}
+                                    </div>
                                     <div class="army-unit-cost">${unit.value} AP</div>
                                 </div>
                                 <div class="army-count-control" aria-label="${type} count">
@@ -313,25 +410,25 @@
                                 </div>
                                 <div class="army-player-options">
                                     <label>Controlled by
-                                        <select data-player-setting="controller" data-player-id="${playerId}">${controllerOptions}</select>
+                                        <select data-player-setting="controller" data-player-id="${playerId}"${controllerDisabled}>${controllerOptions}</select>
                                     </label>
                                     <label>Color
                                         <select data-player-setting="colorId" data-player-id="${playerId}">${colorOptions}</select>
                                     </label>
                                     <label>Faction
-                                        <select data-player-setting="faction" data-player-id="${playerId}">${factionOptions}</select>
+                                        <select data-player-setting="faction" data-player-id="${playerId}"${factionDisabled}>${factionOptions}</select>
                                     </label>
                                 </div>
                             </header>
                             <div class="army-unit-list">${unitList}</div>
                             <footer class="army-builder-actions">
                                 <label class="army-random-toggle">
-                                    <input type="checkbox" data-army-random-toggle="${playerId}"${compositionLocked ? ' checked' : ''}${factionRandom ? ' disabled' : ''}>
+                                    <input type="checkbox" data-army-random-toggle="${playerId}"${compositionLocked ? ' checked' : ''}${factionRandom || gauntletLocked ? ' disabled' : ''}>
                                     Random army
                                 </label>
-                                <button type="button" data-army-builder-action="random-army" data-player-id="${playerId}"${compositionLocked ? ' disabled' : ''}>Random Army</button>
-                                <button type="button" data-army-builder-action="random-presentation" data-player-id="${playerId}">Random Color + Faction</button>
-                                <button type="button" data-army-builder-action="clear" data-player-id="${playerId}"${factionRandom ? ' disabled' : ''}>Clear Army</button>
+                                <button type="button" data-army-builder-action="random-army" data-player-id="${playerId}"${compositionLocked || gauntletLocked ? ' disabled' : ''}>Random Army</button>
+                                <button type="button" data-army-builder-action="random-presentation" data-player-id="${playerId}"${gauntletLocked ? ' disabled' : ''}>Random Color + Faction</button>
+                                <button type="button" data-army-builder-action="clear" data-player-id="${playerId}"${factionRandom || gauntletLocked ? ' disabled' : ''}>Clear Army</button>
                             </footer>
                         </section>`;
                 }).join('');
@@ -365,6 +462,12 @@
                         if (button.dataset.armyBuilderAction === 'random-presentation') this.randomizeArmyPresentation(playerId);
                         if (button.dataset.armyBuilderAction === 'clear') this.clearArmy(playerId);
                     });
+                });
+                this.ui.armyColumns.querySelectorAll('[data-army-general]').forEach((button) => {
+                    button.addEventListener('click', () => this.setArmyGeneral(
+                        button.dataset.armyGeneral,
+                        button.dataset.unitType
+                    ));
                 });
                 this.syncDefenderChoiceSelect();
             }

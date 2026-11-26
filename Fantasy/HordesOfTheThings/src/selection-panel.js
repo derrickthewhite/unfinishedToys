@@ -18,13 +18,15 @@
             if (!trayEntry || !data.UNIT_TYPES[trayEntry.type]) {
                 return null;
             }
-            return data.createUnit(
+            const unit = data.createUnit(
                 trayEntry.type,
                 trayEntry.playerId,
                 trayEntry.faction,
                 { x: 0, y: 0, rotation: 0 },
                 () => 'tray-inspect'
             );
+            unit.isGeneral = Boolean(trayEntry.isGeneral);
+            return unit;
         }
 
         getInspectedUnit() {
@@ -142,9 +144,14 @@
                 });
             }
             if (unit.movement?.ignoresUnitsWhenUnengaged) {
+                const grounded = typeof this.isFlyerEnteringMelee === 'function'
+                    ? this.isFlyerEnteringMelee(unit)
+                    : Boolean(unit.grounded);
                 tags.push({
-                    label: 'Non-blocking',
-                    note: 'Unengaged, this Flyer and other units may overlap.'
+                    label: grounded ? 'Grounded' : 'Aerial',
+                    note: grounded
+                        ? 'This Flyer is grounded and fights in melee.'
+                        : 'Aerial Flyers stay out of melee until you send them in. Unengaged, they and other units may overlap.'
                 });
             }
             if (data.RESERVE_RECYCLE_TYPES.includes(unit.type)) {
@@ -175,6 +182,12 @@
                 tags.push({
                     label: 'Loss ends the battle',
                     note: 'If this base loses a conflict, its army loses immediately.'
+                });
+            }
+            if (unit.isGeneral) {
+                tags.push({
+                    label: 'General',
+                    note: '+1 in all combat. Ordering troops more than 1200p away, or more than 600p away across a wood, costs an extra PIP. Losing the general while behind on AP loses the battle.'
                 });
             }
             return tags;
@@ -209,8 +222,11 @@
                 return '';
             }
             const troopClass = this.formatTroopClass(unit.troopClass);
-            const combat = unit.strength
-                ? `${this.statTip(`+${unit.strength.infantry}`, 'vs infantry')} / ${this.statTip(`+${unit.strength.mounted}`, 'vs mounted')}`
+            const factors = typeof rules.getUnitCombatFactors === 'function'
+                ? rules.getUnitCombatFactors(unit)
+                : unit.strength;
+            const combat = factors
+                ? `${this.statTip(`+${factors.infantry}`, 'vs infantry')} / ${this.statTip(`+${factors.mounted}`, 'vs mounted')}`
                 : '';
             let rangeRow = '';
             if (unit.ranged) {
@@ -327,7 +343,17 @@
             if (this.ui.selectionPanelTitle) {
                 this.ui.selectionPanelTitle.textContent = battle
                     ? `${this.getPlayerLabel(battle.active.playerId)} ${battle.label}`
-                    : (unit ? unit.type : 'No unit selected');
+                    : (unit ? (unit.isGeneral ? `${unit.type} · General` : unit.type) : 'No unit selected');
+            }
+            if (this.ui.selectionPanelPortrait) {
+                this.ui.selectionPanelPortrait.classList?.toggle('is-general', Boolean(unit?.isGeneral));
+            }
+            if (this.ui.selectionPanelGraphic) {
+                this.ui.selectionPanelGraphic.classList?.toggle('is-general', Boolean(unit?.isGeneral));
+                this.ui.selectionPanelGraphic.classList?.toggle(
+                    'is-out-of-command',
+                    Boolean(unit && typeof this.isUnitOutOfCommand === 'function' && this.isUnitOutOfCommand(unit))
+                );
             }
             if (this.ui.selectionPanelAp) {
                 this.ui.selectionPanelAp.hidden = !unit;
