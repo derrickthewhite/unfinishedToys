@@ -1,0 +1,187 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="9.0in" height="21.75in" viewBox="0 0 900.0 2175.0">
+  <style>
+    .card-border { fill: #FFFFFF; stroke: #333333; stroke-width: 3; rx: 12; ry: 12; }
+    .card-title { font-family: "Comic Sans MS", "Chalkboard SE", "Trebuchet MS", sans-serif; font-weight: bold; font-size: 24px; text-anchor: middle; fill: #111111; }
+    .card-count { font-family: sans-serif; font-size: 20px; font-weight: bold; fill: #666666; text-anchor: end; }
+    .picture-box { fill: #FFFFFF; stroke: #CCCCCC; stroke-width: 1.5; rx: 6; ry: 6; }
+    .banner-bg { rx: 4; ry: 4; }
+    .points-text { font-family: "Arial Black", "Impact", sans-serif; font-weight: bold; font-size: 13px; text-anchor: middle; fill: #FFFFFF; }
+    .rules-text { font-family: "Helvetica Neue", Arial, sans-serif; font-size: 17px; fill: #222222; text-anchor: middle; }
+  </style>
+  <rect width="900.0" height="2175.0" fill="#F0F2F5" />
+  <g id="card_rat">
+    <rect x="50.0" y="50.0" width="250.0" height="325.0" class="card-border" />
+    <text x="170.0" y="72.0" class="card-title">Rat</text>
+    <text x="290.0" y="72.0" class="card-count">x15</text>
+    <rect x="58.0" y="80.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="58.0" y="281.0" width="234.0" height="24" fill="#8D6E63" class="banner-bg" />
+    <text x="175.0" y="298.0" class="points-text">10 Points</text>
+    <text x="175.0" y="331.0" class="rules-text">No special effect.</text>
+  </g>
+  <g id="card_three_blind_mice">
+    <rect x="325.0" y="50.0" width="250.0" height="325.0" class="card-border" />
+    <text x="445.0" y="72.0" class="card-title">Three Blind Mice</text>
+    <text x="565.0" y="72.0" class="card-count">x1</text>
+    <rect x="333.0" y="80.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="333.0" y="281.0" width="234.0" height="24" fill="#A1887F" class="banner-bg" />
+    <text x="450.0" y="298.0" class="points-text">9 Points</text>
+    <text x="450.0" y="331.0" class="rules-text">Counts as 3 Rats.</text>
+  </g>
+  <g id="card_mousetrap">
+    <rect x="600.0" y="50.0" width="250.0" height="325.0" class="card-border" />
+    <text x="720.0" y="72.0" class="card-title">Mousetrap</text>
+    <text x="840.0" y="72.0" class="card-count">x1</text>
+    <rect x="608.0" y="80.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="608.0" y="281.0" width="234.0" height="24" fill="#D32F2F" class="banner-bg" />
+    <text x="725.0" y="298.0" class="points-text">0 Points</text>
+    <text x="725.0" y="327.0" class="rules-text">Rats in ALL yards are only</text>
+    <text x="725.0" y="342.0" class="rules-text">worth 1 point each.</text>
+  </g>
+  <g id="card_squirrel">
+    <rect x="50.0" y="400.0" width="250.0" height="325.0" class="card-border" />
+    <text x="170.0" y="422.0" class="card-title">Squirrel</text>
+    <text x="290.0" y="422.0" class="card-count">x8</text>
+    <rect x="58.0" y="430.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="58.0" y="631.0" width="234.0" height="24" fill="#E65100" class="banner-bg" />
+    <text x="175.0" y="648.0" class="points-text">10 Points</text>
+    <text x="175.0" y="677.0" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> Draw 2 cards, then</text>
+    <text x="175.0" y="692.0" class="rules-text">discard 2 cards from your</text>
+    <text x="175.0" y="707.0" class="rules-text">hand.</text>
+  </g>
+  <g id="card_bluejay">
+    <rect x="325.0" y="400.0" width="250.0" height="325.0" class="card-border" />
+    <text x="445.0" y="422.0" class="card-title">Bluejay</text>
+    <text x="565.0" y="422.0" class="card-count">x4</text>
+    <rect x="333.0" y="430.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="333.0" y="631.0" width="234.0" height="24" fill="#1976D2" class="banner-bg" />
+    <text x="450.0" y="648.0" class="points-text">10 Points</text>
+    <text x="450.0" y="677.0" class="rules-text"><tspan font-weight="bold">DRAW STEP:</tspan> If you have 2+</text>
+    <text x="450.0" y="692.0" class="rules-text">Bluejays in your yard, draw</text>
+    <text x="450.0" y="707.0" class="rules-text">3 cards &amp; discard 2.</text>
+  </g>
+  <g id="card_crow">
+    <rect x="600.0" y="400.0" width="250.0" height="325.0" class="card-border" />
+    <text x="720.0" y="422.0" class="card-title">Crow</text>
+    <text x="840.0" y="422.0" class="card-count">x4</text>
+    <rect x="608.0" y="430.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="608.0" y="631.0" width="234.0" height="24" fill="#37474F" class="banner-bg" />
+    <text x="725.0" y="648.0" class="points-text">10 Points</text>
+    <text x="725.0" y="677.0" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> Look at another</text>
+    <text x="725.0" y="692.0" class="rules-text">player&#x27;s hand and steal 1</text>
+    <text x="725.0" y="707.0" class="rules-text">card. They draw 1 card.</text>
+  </g>
+  <g id="card_vulture">
+    <rect x="50.0" y="750.0" width="250.0" height="325.0" class="card-border" />
+    <text x="170.0" y="772.0" class="card-title">Vulture</text>
+    <text x="290.0" y="772.0" class="card-count">x4</text>
+    <rect x="58.0" y="780.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="58.0" y="981.0" width="234.0" height="24" fill="#4E342E" class="banner-bg" />
+    <text x="175.0" y="998.0" class="points-text">10 Points</text>
+    <text x="175.0" y="1027.0" class="rules-text"><tspan font-weight="bold">DRAW STEP:</tspan> If you have 2+</text>
+    <text x="175.0" y="1042.0" class="rules-text">Vultures in your yard, take</text>
+    <text x="175.0" y="1057.0" class="rules-text">1 card from discard.</text>
+  </g>
+  <g id="card_mockingbird">
+    <rect x="325.0" y="750.0" width="250.0" height="325.0" class="card-border" />
+    <text x="445.0" y="772.0" class="card-title">Mockingbird</text>
+    <text x="565.0" y="772.0" class="card-count">x4</text>
+    <rect x="333.0" y="780.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="333.0" y="981.0" width="234.0" height="24" fill="#00838F" class="banner-bg" />
+    <text x="450.0" y="998.0" class="points-text">10 Points</text>
+    <text x="450.0" y="1027.0" class="rules-text">Counts as every other type</text>
+    <text x="450.0" y="1042.0" class="rules-text">of bird.</text>
+  </g>
+  <g id="card_raccoon">
+    <rect x="600.0" y="750.0" width="250.0" height="325.0" class="card-border" />
+    <text x="720.0" y="772.0" class="card-title">Raccoon</text>
+    <text x="840.0" y="772.0" class="card-count">x6</text>
+    <rect x="608.0" y="780.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="608.0" y="981.0" width="234.0" height="24" fill="#424242" class="banner-bg" />
+    <text x="725.0" y="998.0" class="points-text">10 Points</text>
+    <text x="725.0" y="1027.0" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> Steal 1 Trash card</text>
+    <text x="725.0" y="1042.0" class="rules-text">from another player&#x27;s yard.</text>
+  </g>
+  <g id="card_cat">
+    <rect x="50.0" y="1100.0" width="250.0" height="325.0" class="card-border" />
+    <text x="170.0" y="1122.0" class="card-title">Cat</text>
+    <text x="290.0" y="1122.0" class="card-count">x6</text>
+    <rect x="58.0" y="1130.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="58.0" y="1331.0" width="234.0" height="24" fill="#F57C00" class="banner-bg" />
+    <text x="175.0" y="1348.0" class="points-text">10 Points</text>
+    <text x="175.0" y="1377.0" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> Steal 1 Rat,</text>
+    <text x="175.0" y="1392.0" class="rules-text">Squirrel, Mockingbird, or</text>
+    <text x="175.0" y="1407.0" class="rules-text">Bluejay from another yard.</text>
+  </g>
+  <g id="card_coyote">
+    <rect x="325.0" y="1100.0" width="250.0" height="325.0" class="card-border" />
+    <text x="445.0" y="1122.0" class="card-title">Coyote</text>
+    <text x="565.0" y="1122.0" class="card-count">x2</text>
+    <rect x="333.0" y="1130.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="333.0" y="1331.0" width="234.0" height="24" fill="#BF360C" class="banner-bg" />
+    <text x="450.0" y="1348.0" class="points-text">0 Points</text>
+    <text x="450.0" y="1377.0" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> Steal ANY 1 animal</text>
+    <text x="450.0" y="1392.0" class="rules-text">card from another player&#x27;s</text>
+    <text x="450.0" y="1407.0" class="rules-text">yard.</text>
+  </g>
+  <g id="card_dog">
+    <rect x="600.0" y="1100.0" width="250.0" height="325.0" class="card-border" />
+    <text x="720.0" y="1122.0" class="card-title">Dog</text>
+    <text x="840.0" y="1122.0" class="card-count">x6</text>
+    <rect x="608.0" y="1130.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="608.0" y="1331.0" width="234.0" height="24" fill="#2E7D32" class="banner-bg" />
+    <text x="725.0" y="1348.0" class="points-text">10 Points</text>
+    <text x="725.0" y="1377.0" class="rules-text"><tspan font-weight="bold">PROTECT:</tspan> Players cannot use</text>
+    <text x="725.0" y="1392.0" class="rules-text">Raccoon, Cat, or Crow to</text>
+    <text x="725.0" y="1407.0" class="rules-text">steal from you.</text>
+  </g>
+  <g id="card_armadillo">
+    <rect x="50.0" y="1450.0" width="250.0" height="325.0" class="card-border" />
+    <text x="170.0" y="1472.0" class="card-title">Armadillo</text>
+    <text x="290.0" y="1472.0" class="card-count">x1</text>
+    <rect x="58.0" y="1480.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="58.0" y="1681.0" width="234.0" height="24" fill="#6D4C41" class="banner-bg" />
+    <text x="175.0" y="1698.0" class="points-text">20 Points</text>
+    <text x="175.0" y="1731.0" class="rules-text">No special effect.</text>
+  </g>
+  <g id="card_bear">
+    <rect x="325.0" y="1450.0" width="250.0" height="325.0" class="card-border" />
+    <text x="445.0" y="1472.0" class="card-title">Bear</text>
+    <text x="565.0" y="1472.0" class="card-count">x1</text>
+    <rect x="333.0" y="1480.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="333.0" y="1681.0" width="234.0" height="24" fill="#B71C1C" class="banner-bg" />
+    <text x="450.0" y="1698.0" class="points-text">0 Points</text>
+    <text x="450.0" y="1727.0" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> End the game</text>
+    <text x="450.0" y="1742.0" class="rules-text">immediately.</text>
+  </g>
+  <g id="card_cheese">
+    <rect x="600.0" y="1450.0" width="250.0" height="325.0" class="card-border" />
+    <text x="720.0" y="1472.0" class="card-title">Cheese</text>
+    <text x="840.0" y="1472.0" class="card-count">x6</text>
+    <rect x="608.0" y="1480.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="608.0" y="1681.0" width="234.0" height="24" fill="#FBC02D" class="banner-bg" />
+    <text x="725.0" y="1698.0" class="points-text">5 Pts / Rat</text>
+    <text x="725.0" y="1727.0" class="rules-text">+5 points for each Rat in</text>
+    <text x="725.0" y="1742.0" class="rules-text">your yard.</text>
+  </g>
+  <g id="card_trash">
+    <rect x="50.0" y="1800.0" width="250.0" height="325.0" class="card-border" />
+    <text x="170.0" y="1822.0" class="card-title">Trash</text>
+    <text x="290.0" y="1822.0" class="card-count">x6</text>
+    <rect x="58.0" y="1830.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="58.0" y="2031.0" width="234.0" height="24" fill="#616161" class="banner-bg" />
+    <text x="175.0" y="2048.0" class="points-text">5 Pts / Rat or Raccoon</text>
+    <text x="175.0" y="2077.0" class="rules-text">+5 points for each Rat or</text>
+    <text x="175.0" y="2092.0" class="rules-text">Raccoon in your yard.</text>
+  </g>
+  <g id="card_bird_seed">
+    <rect x="325.0" y="1800.0" width="250.0" height="325.0" class="card-border" />
+    <text x="445.0" y="1822.0" class="card-title">Bird Seed</text>
+    <text x="565.0" y="1822.0" class="card-count">x6</text>
+    <rect x="333.0" y="1830.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="333.0" y="2031.0" width="234.0" height="24" fill="#F57F17" class="banner-bg" />
+    <text x="450.0" y="2048.0" class="points-text">5 Pts / Match</text>
+    <text x="450.0" y="2077.0" class="rules-text">+5 points for each</text>
+    <text x="450.0" y="2092.0" class="rules-text">Squirrel, Bluejay, or</text>
+    <text x="450.0" y="2107.0" class="rules-text">Mockingbird in your yard.</text>
+  </g>
+</svg>
