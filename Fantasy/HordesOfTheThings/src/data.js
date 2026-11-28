@@ -22,7 +22,7 @@
     const RANK_DRESS_MAX_TRAVEL = 10;
     const RANK_DRESS_ANGLE_TOLERANCE = 0.12;
     const RANK_DRESS_MAJORITY_FRACTION = 0.4;
-    const FORM_UP_DISTANCE = 20;
+    const FORM_UP_DISTANCE = 10;
     const FORM_UP_SIDE_APPROACH_TOLERANCE = 2;
     const FORM_UP_SPLIT_ANGLE_DEGREES = 5; // this is not supposed to be 15 computer!
     const FORM_UP_SPLIT_ANGLE = FORM_UP_SPLIT_ANGLE_DEGREES * (Math.PI / 180);

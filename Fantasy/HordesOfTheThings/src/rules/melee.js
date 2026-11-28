@@ -446,6 +446,11 @@
                     ));
                 }
             }
+            (context.preservedContactModifiers || []).forEach((modifier) => {
+                if (!modifiers.some((existing) => existing.id === modifier.id)) {
+                    modifiers.push(modifier);
+                }
+            });
         }
         return modifiers;
     }
@@ -1010,58 +1015,6 @@
     }
 
 
-    function getSharedEdgeMidpoint(leftSide, rightSide) {
-        const axis = geometry.normalize(geometry.subtract(leftSide.end, leftSide.start));
-        const leftStart = geometry.dot(leftSide.start, axis);
-        const leftEnd = geometry.dot(leftSide.end, axis);
-        const rightStart = geometry.dot(rightSide.start, axis);
-        const rightEnd = geometry.dot(rightSide.end, axis);
-        const overlapStart = Math.max(Math.min(leftStart, leftEnd), Math.min(rightStart, rightEnd));
-        const overlapEnd = Math.min(Math.max(leftStart, leftEnd), Math.max(rightStart, rightEnd));
-        const overlapMid = (overlapStart + overlapEnd) / 2;
-        const offset = overlapMid - leftStart;
-        return geometry.add(leftSide.start, geometry.scaleVector(axis, offset));
-    }
-
-
-    function findCombatantSharedEdge(leftCombatant, rightCombatant) {
-        for (const leftUnit of leftCombatant.units) {
-            const leftSides = getUnitSides(leftUnit);
-            for (const rightUnit of rightCombatant.units) {
-                const rightSides = getUnitSides(rightUnit);
-                for (const leftSide of leftSides) {
-                    for (const rightSide of rightSides) {
-                        if (!hasMeaningfulSharedEdge(leftSide.start, leftSide.end, rightSide.start, rightSide.end)) {
-                            continue;
-                        }
-                        return {
-                            leftUnitId: leftUnit.id,
-                            rightUnitId: rightUnit.id,
-                            leftSideName: leftSide.name,
-                            rightSideName: rightSide.name,
-                            midpoint: getSharedEdgeMidpoint(leftSide, rightSide)
-                        };
-                    }
-                }
-            }
-        }
-        return null;
-    }
-
-
-    function hasSideOnlyContact(contact) {
-        if (!contact) {
-            return false;
-        }
-        const leftTouchesSide = contact.edgesOnLeft.includes('left') || contact.edgesOnLeft.includes('right');
-        const rightTouchesSide = contact.edgesOnRight.includes('left') || contact.edgesOnRight.includes('right');
-        return leftTouchesSide
-            && rightTouchesSide
-            && !contact.edgesOnLeft.includes('front')
-            && !contact.edgesOnRight.includes('front');
-    }
-
-
     function readMeleeOptions(options) {
         if (!options || typeof options !== 'object' || Array.isArray(options)) {
             return {};
@@ -1080,7 +1033,6 @@
         const combatants = buildMeleeCombatants(liveUnits);
         const combats = [];
         const participantIds = new Set();
-        const engagedCombatantIds = new Set();
 
         function addCombat(leftCombatant, rightCombatant, contact) {
             combats.push({
@@ -1094,8 +1046,6 @@
                 edgesOnLeft: contact.edgesOnLeft,
                 edgesOnRight: contact.edgesOnRight
             });
-            engagedCombatantIds.add(leftCombatant.id);
-            engagedCombatantIds.add(rightCombatant.id);
             leftCombatant.unitIds.forEach((unitId) => participantIds.add(unitId));
             rightCombatant.unitIds.forEach((unitId) => participantIds.add(unitId));
         }
@@ -1112,24 +1062,6 @@
                     continue;
                 }
                 addCombat(leftCombatant, rightCombatant, contact);
-            }
-        }
-
-        for (let index = 0; index < combatants.length; index += 1) {
-            for (let inner = index + 1; inner < combatants.length; inner += 1) {
-                const leftCombatant = combatants[index];
-                const rightCombatant = combatants[inner];
-                if (leftCombatant.playerId === rightCombatant.playerId) {
-                    continue;
-                }
-                if (engagedCombatantIds.has(leftCombatant.id) || engagedCombatantIds.has(rightCombatant.id)) {
-                    continue;
-                }
-                const sideContact = collectCombatantEdgeContact(leftCombatant, rightCombatant);
-                if (!hasSideOnlyContact(sideContact)) {
-                    continue;
-                }
-                addCombat(leftCombatant, rightCombatant, sideContact);
             }
         }
 
@@ -1223,22 +1155,46 @@
     }
 
 
-    function getCombatantCenter(combatant) {
-        const centers = combatant.units.map((unit) => geometry.getUnitCenter(unit));
-        return {
-            x: geometry.average(centers.map((center) => center.x)),
-            y: geometry.average(centers.map((center) => center.y))
-        };
+    function isSideOrRearEdge(sideName) {
+        return sideName === 'left' || sideName === 'right' || sideName === 'back';
     }
 
 
-    function getFacingRotationTowardOpponent(combatant, opponentCombatant) {
-        const from = getCombatantCenter(combatant);
-        const to = getCombatantCenter(opponentCombatant);
-        if (geometry.distance(from, to) <= data.COLLISION_EPSILON) {
-            return null;
-        }
-        return geometry.normalizeAngle(Math.atan2(to.x - from.x, from.y - to.y));
+    function frontOnFlankContacts(leftCombatant, rightCombatant) {
+        const found = [];
+        leftCombatant.units.forEach((leftUnit) => {
+            const leftSides = getUnitSides(leftUnit);
+            rightCombatant.units.forEach((rightUnit) => {
+                const rightSides = getUnitSides(rightUnit);
+                leftSides.forEach((leftSide) => {
+                    rightSides.forEach((rightSide) => {
+                        const length = geometry.sharedSegmentLength(leftSide.start, leftSide.end, rightSide.start, rightSide.end);
+                        if (length <= data.COLLISION_EPSILON) {
+                            return;
+                        }
+                        if (leftSide.name === 'front' && isSideOrRearEdge(rightSide.name)) {
+                            found.push({
+                                attackerUnit: leftUnit,
+                                attackerCombatant: leftCombatant,
+                                mover: rightCombatant,
+                                moverUnitId: rightUnit.id,
+                                length
+                            });
+                        }
+                        if (rightSide.name === 'front' && isSideOrRearEdge(leftSide.name)) {
+                            found.push({
+                                attackerUnit: rightUnit,
+                                attackerCombatant: rightCombatant,
+                                mover: leftCombatant,
+                                moverUnitId: leftUnit.id,
+                                length
+                            });
+                        }
+                    });
+                });
+            });
+        });
+        return found;
     }
 
 
@@ -1254,47 +1210,25 @@
         combatSetup.combats.forEach((combat) => {
             const leftCombatant = combatantsById.get(combat.leftCombatantId);
             const rightCombatant = combatantsById.get(combat.rightCombatantId);
-            const sharedEdge = findCombatantSharedEdge(leftCombatant, rightCombatant);
-            const frontToSide = sharedEdge && describeFrontToSideContact(sharedEdge, leftCombatant, rightCombatant);
-            if (frontToSide) {
-                if (canTurnToFace(frontToSide.mover, combatSetup.combats, combatCountByCombatant)) {
-                    const attackerFront = getSideByName(frontToSide.attackerUnit, 'front');
-                    plans.set(frontToSide.mover.id, {
-                        kind: 'match-front',
-                        rotation: geometry.normalizeAngle(frontToSide.attackerUnit.rotation + Math.PI),
-                        anchorUnitId: frontToSide.moverUnitId,
-                        targetFrontMid: sideMidpoint(attackerFront)
-                    });
-                }
+            const contacts = frontOnFlankContacts(leftCombatant, rightCombatant);
+            const attackerIds = new Set(contacts.map((contact) => contact.attackerCombatant.id));
+            // Each front already on the other's side is a right angle. Turning either one would break it.
+            if (attackerIds.size !== 1) {
                 return;
             }
-            if (canTurnToFace(leftCombatant, combatSetup.combats, combatCountByCombatant)) {
-                const rotation = getFacingRotationTowardOpponent(leftCombatant, rightCombatant);
-                if (rotation !== null && sharedEdge) {
-                    plans.set(leftCombatant.id, {
-                        rotation,
-                        anchorUnitId: sharedEdge.leftUnitId,
-                        anchorMidpoint: sharedEdge.midpoint
-                    });
-                }
+            const contact = contacts.slice().sort((left, right) => right.length - left.length)[0];
+            if (!canTurnToFace(contact.mover, combatSetup.combats, combatCountByCombatant)) {
+                return;
             }
-            if (canTurnToFace(rightCombatant, combatSetup.combats, combatCountByCombatant)) {
-                const rotation = getFacingRotationTowardOpponent(rightCombatant, leftCombatant);
-                if (rotation !== null && sharedEdge) {
-                    plans.set(rightCombatant.id, {
-                        rotation,
-                        anchorUnitId: sharedEdge.rightUnitId,
-                        anchorMidpoint: sharedEdge.midpoint
-                    });
-                }
-            }
+            const attackerFront = getSideByName(contact.attackerUnit, 'front');
+            plans.set(contact.mover.id, {
+                kind: 'match-front',
+                rotation: geometry.normalizeAngle(contact.attackerUnit.rotation + Math.PI),
+                anchorUnitId: contact.moverUnitId,
+                targetFrontMid: sideMidpoint(attackerFront)
+            });
         });
         return plans;
-    }
-
-
-    function isSideOrRearEdge(sideName) {
-        return sideName === 'left' || sideName === 'right' || sideName === 'back';
     }
 
 
@@ -1302,30 +1236,6 @@
         return !combatant.units.some((unit) => isStationaryUnit(unit))
             && !hasFrontContactOnCombatant(combatant.id, combats)
             && combatCountByCombatant.get(combatant.id) === 1;
-    }
-
-
-    function describeFrontToSideContact(sharedEdge, leftCombatant, rightCombatant) {
-        const leftUnit = leftCombatant.units.find((unit) => unit.id === sharedEdge.leftUnitId);
-        const rightUnit = rightCombatant.units.find((unit) => unit.id === sharedEdge.rightUnitId);
-        if (!leftUnit || !rightUnit) {
-            return null;
-        }
-        if (sharedEdge.leftSideName === 'front' && isSideOrRearEdge(sharedEdge.rightSideName)) {
-            return {
-                attackerUnit: leftUnit,
-                mover: rightCombatant,
-                moverUnitId: rightUnit.id
-            };
-        }
-        if (sharedEdge.rightSideName === 'front' && isSideOrRearEdge(sharedEdge.leftSideName)) {
-            return {
-                attackerUnit: rightUnit,
-                mover: leftCombatant,
-                moverUnitId: leftUnit.id
-            };
-        }
-        return null;
     }
 
 
@@ -1352,8 +1262,7 @@
 
             const anchorFront = getSideByName(anchorUnit, 'front');
             const anchorFrontMid = sideMidpoint(anchorFront);
-            const targetMid = plan.kind === 'match-front' ? plan.targetFrontMid : plan.anchorMidpoint;
-            const delta = geometry.subtract(targetMid, anchorFrontMid);
+            const delta = geometry.subtract(plan.targetFrontMid, anchorFrontMid);
             rotatedUnits.forEach((unit) => {
                 transformedUnitsById.set(unit.id, {
                     ...unit,
@@ -1543,6 +1452,8 @@
                 rightPrimaryId: fighterFirst ? base.id : fighter.id,
                 edgesOnLeft: fighterFirst ? contact.edgesOnLeft : contact.edgesOnRight,
                 edgesOnRight: fighterFirst ? contact.edgesOnRight : contact.edgesOnLeft,
+                preservedLeft: setup.preservedModifiersByCombatantId?.get(leftCombatant.id) || [],
+                preservedRight: setup.preservedModifiersByCombatantId?.get(rightCombatant.id) || [],
                 strongholdFighterId: fighter.id,
                 strongholdSupportIds: support.map((unit) => unit.id)
             });
@@ -1580,7 +1491,10 @@
             combatants,
             fightingCombatantIds,
             terrain,
-            strongholdSupporters: supporters
+            strongholdSupporters: supporters,
+            preservedContactModifiers: combatant.id === combat?.leftCombatantId
+                ? (combat?.preservedLeft || [])
+                : (combat?.preservedRight || [])
         });
         return {
             combatantId: combatant.id,
@@ -1682,19 +1596,64 @@
     }
 
 
+    function contactModifiersBeforeTurn(combat, combatantId, combatantsById) {
+        const combatant = combatantsById.get(combatantId);
+        const opponentId = combat.leftCombatantId === combatantId ? combat.rightCombatantId : combat.leftCombatantId;
+        const opponent = combatantsById.get(opponentId);
+        if (!combatant || !opponent) {
+            return [];
+        }
+        const incomingEdges = getIncomingEdges(combat, combatantId);
+        const modifiers = getCombatModifiers({
+            phase: 'melee',
+            role: 'attacker',
+            unit: combatant.primaryUnit,
+            opponent: opponent.primaryUnit,
+            combatant,
+            opponentCombatant: opponent,
+            incomingEdges,
+            supportContacts: [],
+            combats: [combat],
+            combatants: [combatant, opponent],
+            fightingCombatantIds: new Set([combatant.id, opponent.id]),
+            terrain: { roads: [], features: [] }
+        });
+        return modifiers.filter((modifier) => modifier.id === 'flank-attacked' || modifier.id === 'rear-attacked');
+    }
+
+
     function buildPostFacingCombatSetup(units, random, options) {
         const meleeOptions = readMeleeOptions(options);
         const combatSetup = detectMeleeCombats(units, meleeOptions);
         const facingPlans = buildCombatFacingPlans(combatSetup);
+        const preTurnCombatantsById = new Map(combatSetup.combatants.map((combatant) => [combatant.id, combatant]));
+        const preservedModifiersByCombatantId = new Map();
+        facingPlans.forEach((plan, combatantId) => {
+            const combat = combatSetup.combats.find((entry) => (
+                entry.leftCombatantId === combatantId || entry.rightCombatantId === combatantId
+            ));
+            if (!combat) {
+                return;
+            }
+            const modifiers = contactModifiersBeforeTurn(combat, combatantId, preTurnCombatantsById);
+            if (modifiers.length > 0) {
+                preservedModifiersByCombatantId.set(combatantId, modifiers);
+            }
+        });
         const facedUnits = applyCombatFacing(units, combatSetup, facingPlans);
         const postFacingSetup = detectMeleeCombats(facedUnits, meleeOptions);
+        postFacingSetup.combats.forEach((combat) => {
+            combat.preservedLeft = preservedModifiersByCombatantId.get(combat.leftCombatantId) || [];
+            combat.preservedRight = preservedModifiersByCombatantId.get(combat.rightCombatantId) || [];
+        });
         const combatantsById = new Map(postFacingSetup.combatants.map((combatant) => [combatant.id, combatant]));
         const shared = collapseSharedAssaults({
             facedUnits,
             combats: postFacingSetup.combats,
             combatants: postFacingSetup.combatants,
             combatantsById,
-            participantIds: postFacingSetup.participantIds
+            participantIds: postFacingSetup.participantIds,
+            preservedModifiersByCombatantId
         });
         return collapseStrongholdAssaults(shared, random, meleeOptions);
     }
@@ -1784,7 +1743,8 @@
                 combatants,
                 fightingCombatantIds,
                 terrain,
-                strongholdSupporters: leftSupporters
+                strongholdSupporters: leftSupporters,
+                preservedContactModifiers: combat.preservedLeft || []
             });
             const rightModifiers = getCombatModifiers({
                 phase: 'melee',
@@ -1799,7 +1759,8 @@
                 combatants,
                 fightingCombatantIds,
                 terrain,
-                strongholdSupporters: rightSupporters
+                strongholdSupporters: rightSupporters,
+                preservedContactModifiers: combat.preservedRight || []
             });
             const leftRoll = rollDie({ role: 'left', combatId: combat.id, leftPrimaryId: leftUnit.id, rightPrimaryId: rightUnit.id });
             const rightRoll = rollDie({ role: 'right', combatId: combat.id, leftPrimaryId: leftUnit.id, rightPrimaryId: rightUnit.id });

@@ -380,8 +380,8 @@ test('movement-time angled rank contact shifts the still-moving element orthogon
             playerId: 'player-1',
             width: 40,
             depth: 20,
-            x: 80,
-            y: 140,
+            x: 60,
+            y: 360,
             rotation: 0,
             moves: { road: 100, good: 50, bad: 50, water: 25 }
         },
@@ -391,15 +391,15 @@ test('movement-time angled rank contact shifts the still-moving element orthogon
             playerId: 'player-1',
             width: 40,
             depth: 20,
-            x: 120,
-            y: 140,
+            x: 100,
+            y: 360,
             rotation: 0,
             moves: { road: 100, good: 50, bad: 50, water: 25 }
         }
     ];
     const projectedUnits = [
-        { ...originUnits[0], x: 80, y: 260 },
-        { ...originUnits[1], x: 120, y: 260 }
+        { ...originUnits[0], x: 60, y: 240 },
+        { ...originUnits[1], x: 100, y: 240 }
     ];
     const enemyUnits = [
         {
@@ -456,8 +456,8 @@ test('movement-time angled rank contact can shove a chain of neighboring units a
             playerId: 'player-1',
             width: 40,
             depth: 20,
-            x: 80,
-            y: 120,
+            x: 60,
+            y: 360,
             rotation: 0,
             moves: { road: 100, good: 50, bad: 50, water: 25 }
         },
@@ -467,8 +467,8 @@ test('movement-time angled rank contact can shove a chain of neighboring units a
             playerId: 'player-1',
             width: 40,
             depth: 20,
-            x: 120,
-            y: 120,
+            x: 100,
+            y: 360,
             rotation: 0,
             moves: { road: 100, good: 50, bad: 50, water: 25 }
         },
@@ -478,16 +478,16 @@ test('movement-time angled rank contact can shove a chain of neighboring units a
             playerId: 'player-1',
             width: 40,
             depth: 20,
-            x: 160,
-            y: 120,
+            x: 140,
+            y: 360,
             rotation: 0,
             moves: { road: 100, good: 50, bad: 50, water: 25 }
         }
     ];
     const projectedUnits = [
-        { ...originUnits[0], x: 80, y: 240 },
-        { ...originUnits[1], x: 120, y: 240 },
-        { ...originUnits[2], x: 160, y: 240 }
+        { ...originUnits[0], x: 60, y: 220 },
+        { ...originUnits[1], x: 100, y: 220 },
+        { ...originUnits[2], x: 140, y: 220 }
     ];
     const enemyUnits = [
         {
@@ -707,7 +707,7 @@ test('automatic form up translates a unit to enemy corner contact within the con
         width: 40,
         depth: 20,
         x: 100,
-        y: 240,
+        y: 228,
         rotation: 0,
         moves: { road: 100, good: 50, bad: 50, water: 25 }
     };
@@ -730,6 +730,38 @@ test('automatic form up translates a unit to enemy corner contact within the con
 
     assert.deepEqual(result.movedUnitIds, ['b1']);
     assert.equal(blueCorners.frontLeft.y, redCorners.frontLeft.y);
+});
+
+test('automatic form up does not close a full blade recoil gap', () => {
+    const blue = {
+        id: 'b1',
+        type: 'Blade',
+        playerId: 'player-1',
+        width: 40,
+        depth: 20,
+        x: 100,
+        y: 240,
+        rotation: 0,
+        moves: { road: 100, good: 50, bad: 50, water: 25 }
+    };
+    const red = {
+        id: 'r1',
+        type: 'Blade',
+        playerId: 'player-2',
+        width: 40,
+        depth: 20,
+        x: 100,
+        y: 220,
+        rotation: Math.PI,
+        moves: { road: 100, good: 50, bad: 50, water: 25 }
+    };
+
+    const result = rules.resolveAutomaticFormUp([blue, red], 'blue', data.createDefaultTerrain());
+    const formedBlue = result.units.find((unit) => unit.id === 'b1');
+
+    assert.deepEqual(result.movedUnitIds, []);
+    assert.equal(formedBlue.y, blue.y);
+    assert.equal(formedBlue.rotation, blue.rotation);
 });
 
 test('describeSelection uses the unit type for a single selection', () => {
@@ -767,8 +799,8 @@ test('automatic form up can rotate to face the enemy within the configured dista
         playerId: 'player-2',
         width: 40,
         depth: 20,
-        x: 190,
-        y: 310,
+        x: 185.66,
+        y: 314.34,
         rotation: Math.PI,
         moves: { road: 100, good: 50, bad: 50, water: 25 }
     };
@@ -823,7 +855,7 @@ test('automatic form up keeps side-facing unavailable when the unit starts ahead
         width: 40,
         depth: 20,
         x: 60,
-        y: 200,
+        y: 211,
         rotation: 0,
         moves: { road: 100, good: 50, bad: 50, water: 25 }
     };
@@ -895,8 +927,8 @@ test('automatic form up prefers the enemy flank when the unit is approaching fro
         playerId: 'player-2',
         width: 40,
         depth: 40,
-        x: 467.45549051227385,
-        y: 270.75161027310935,
+        x: 457.68,
+        y: 275.77,
         rotation: Math.PI,
         moves: { road: 100, good: 50, bad: 50, water: 25 }
     };
@@ -916,7 +948,7 @@ test('automatic form up triggers from a single close front corner even when the 
         playerId: 'player-1',
         width: 40,
         depth: 20,
-        x: 120,
+        x: 132,
         y: 180,
         rotation: -3 * Math.PI / 4,
         moves: { road: 100, good: 50, bad: 50, water: 25 }
@@ -947,7 +979,7 @@ test('automatic form up only moves the angled elements that can individually rea
         playerId: 'player-1',
         width: 40,
         depth: 20,
-        x: 120,
+        x: 132,
         y: 180,
         rotation: -3 * Math.PI / 4,
         moves: { road: 100, good: 50, bad: 50, water: 25 }
@@ -992,7 +1024,7 @@ test('automatic form up slides a non-qualifying angled neighbor sideways to avoi
         width: 40,
         depth: 20,
         x: 100,
-        y: 140,
+        y: 130,
         rotation: -3 * Math.PI / 4,
         moves: { road: 100, good: 50, bad: 50, water: 25 }
     };
@@ -1003,7 +1035,7 @@ test('automatic form up slides a non-qualifying angled neighbor sideways to avoi
         width: 40,
         depth: 20,
         x: 71.7157287525381,
-        y: 111.7157287525381,
+        y: 101.7157287525381,
         rotation: -3 * Math.PI / 4,
         moves: { road: 100, good: 50, bad: 50, water: 25 }
     };
@@ -1163,9 +1195,9 @@ test('automatic form up pairs interleaved opposing lines unit by unit', () => {
             playerId: 'player-2',
             width: 40,
             depth: 20,
-            x: 217.51,
-            y: 363.27,
-            rotation: 3.0609275625181858,
+            x: 218.476,
+            y: 375.234,
+            rotation: 1.4901,
             moves: { road: 100, good: 50, bad: 50, water: 25 }
         }
     ];
@@ -2139,7 +2171,7 @@ test('detectMeleeCombats ignores corner-only contact even when the touched unit 
     assert.equal(result.participantIds.has('b2'), false);
 });
 
-test('detectMeleeCombats pairs idle enemies that are touching side-to-side', () => {
+test('detectMeleeCombats ignores enemies that only touch side-to-side', () => {
     const blue = {
         id: 'b1',
         type: 'Blade',
@@ -2171,11 +2203,9 @@ test('detectMeleeCombats pairs idle enemies that are touching side-to-side', () 
 
     const result = rules.detectMeleeCombats([blue, red]);
 
-    assert.equal(result.combats.length, 1);
-    assert.equal(result.combats[0].edgesOnLeft.includes('right'), true);
-    assert.equal(result.combats[0].edgesOnRight.includes('left'), true);
-    assert.equal(result.participantIds.has('b1'), true);
-    assert.equal(result.participantIds.has('r1'), true);
+    assert.equal(result.combats.length, 0);
+    assert.equal(result.participantIds.has('b1'), false);
+    assert.equal(result.participantIds.has('r1'), false);
 });
 
 test('previewMeleeCombats reports factors and modifier sources without rolling dice', () => {
@@ -2223,7 +2253,7 @@ test('previewMeleeCombats reports factors and modifier sources without rolling d
     assert.match(rules.describeCombatModifier(previews[0].left.modifiers[0]), /Supporting element/);
 });
 
-test('resolveMelee turns a singly engaged side-contact combatant to face the enemy', () => {
+test('resolveMelee leaves a side-to-side pair unturned because it is not a combat', () => {
     const blue = {
         id: 'b1',
         type: 'Blade',
@@ -2253,24 +2283,184 @@ test('resolveMelee turns a singly engaged side-contact combatant to face the ene
         combat: { ignoresBadGoingPenalty: false }
     };
 
-    const originalSharedMidpoint = { x: 140, y: 230 };
-
     const result = rules.resolveMelee([blue, red], data.createDefaultTerrain(), () => 3);
     const resolvedBlue = result.units.find((unit) => unit.id === 'b1');
     const resolvedRed = result.units.find((unit) => unit.id === 'r1');
-    const resolvedBlueFront = geometry.midpoint(geometry.getUnitCorners(resolvedBlue).frontLeft, geometry.getUnitCorners(resolvedBlue).frontRight);
-    const resolvedRedFront = geometry.midpoint(geometry.getUnitCorners(resolvedRed).frontLeft, geometry.getUnitCorners(resolvedRed).frontRight);
 
-    assert.ok(resolvedBlue);
-    assert.ok(resolvedRed);
-    assert.equal(Math.abs(geometry.normalizeAngle(resolvedBlue.rotation - (Math.PI / 2))) < 0.001, true);
-    assert.equal(Math.abs(geometry.normalizeAngle(resolvedRed.rotation + (Math.PI / 2))) < 0.001, true);
-    assert.deepEqual(resolvedBlueFront, originalSharedMidpoint);
-    assert.deepEqual(resolvedRedFront, originalSharedMidpoint);
-    assert.notEqual(geometry.getUnitCenter(resolvedBlue).x, geometry.getUnitCenter(blue).x);
-    assert.notEqual(geometry.getUnitCenter(resolvedRed).x, geometry.getUnitCenter(red).x);
-    assert.equal(result.combats[0].edgesOnLeft.includes('front'), true);
-    assert.equal(result.combats[0].edgesOnRight.includes('front'), true);
+    assert.equal(result.results.length, 0);
+    assert.equal(resolvedBlue.x, blue.x);
+    assert.equal(resolvedBlue.y, blue.y);
+    assert.equal(resolvedBlue.rotation, blue.rotation);
+    assert.equal(resolvedRed.x, red.x);
+    assert.equal(resolvedRed.y, red.y);
+    assert.equal(resolvedRed.rotation, red.rotation);
+});
+
+test('a flank turn keeps the flank penalty and only moves the flanked unit', () => {
+    const attacker = {
+        id: 'atk',
+        type: 'Blade',
+        playerId: 'player-1',
+        troopClass: 'infantry',
+        width: 40,
+        depth: 20,
+        x: 100,
+        y: 200,
+        rotation: Math.PI / 2,
+        strength: { infantry: 5, mounted: 3 },
+        combat: {}
+    };
+    const flanked = {
+        id: 'def',
+        type: 'Hero',
+        playerId: 'player-2',
+        troopClass: 'mounted',
+        width: 40,
+        depth: 40,
+        x: 100,
+        y: 200,
+        rotation: 0,
+        strength: { infantry: 5, mounted: 5 },
+        combat: {}
+    };
+    const terrain = { roads: [], features: [] };
+    const rolls = [5, 4];
+    let rollIndex = 0;
+    const result = rules.resolveMelee([attacker, flanked], terrain, () => rolls[rollIndex++]);
+    const resolvedAttacker = result.units.find((unit) => unit.id === 'atk');
+    const resolvedFlanked = result.units.find((unit) => unit.id === 'def');
+    const previews = rules.previewMeleeCombats([attacker, flanked], terrain);
+    const flankedSide = previews[0].left.primaryId === 'def' ? previews[0].left : previews[0].right;
+    const attackerSide = previews[0].left.primaryId === 'atk' ? previews[0].left : previews[0].right;
+
+    assert.equal(resolvedAttacker.x, attacker.x);
+    assert.equal(resolvedAttacker.y, attacker.y);
+    assert.equal(resolvedAttacker.rotation, attacker.rotation);
+    assert.ok(Math.abs(geometry.normalizeAngle(resolvedFlanked.rotation + (Math.PI / 2))) < 0.001);
+    assert.equal(frontsMatch(resolvedAttacker, resolvedFlanked), true);
+    assert.equal(flankedSide.modifiers.some((modifier) => modifier.id === 'flank-attacked' && modifier.value === -1), true);
+    assert.equal(attackerSide.modifiers.some((modifier) => modifier.id === 'flank-attacked'), false);
+});
+
+test('a rear turn keeps the rear penalty', () => {
+    const attacker = {
+        id: 'atk',
+        type: 'Blade',
+        playerId: 'player-1',
+        troopClass: 'infantry',
+        width: 40,
+        depth: 20,
+        x: 100,
+        y: 220,
+        rotation: 0,
+        strength: { infantry: 5, mounted: 3 },
+        combat: {}
+    };
+    const flanked = {
+        id: 'def',
+        type: 'Blade',
+        playerId: 'player-2',
+        troopClass: 'infantry',
+        width: 40,
+        depth: 20,
+        x: 100,
+        y: 200,
+        rotation: 0,
+        strength: { infantry: 5, mounted: 3 },
+        combat: {}
+    };
+    const terrain = { roads: [], features: [] };
+    const previews = rules.previewMeleeCombats([attacker, flanked], terrain);
+    const flankedSide = previews[0].left.primaryId === 'def' ? previews[0].left : previews[0].right;
+    const result = rules.resolveMelee([attacker, flanked], terrain, () => 4);
+    const resolvedAttacker = result.units.find((unit) => unit.id === 'atk');
+
+    assert.equal(resolvedAttacker.x, attacker.x);
+    assert.equal(resolvedAttacker.y, attacker.y);
+    assert.equal(resolvedAttacker.rotation, attacker.rotation);
+    assert.equal(flankedSide.modifiers.some((modifier) => modifier.id === 'rear-attacked' && modifier.value === -1), true);
+});
+
+test('a back-corner flank turns only the flanked unit and keeps the right angle', () => {
+    const contactor = {
+        id: 'contact',
+        type: 'Blade',
+        playerId: 'player-1',
+        troopClass: 'infantry',
+        width: 40,
+        depth: 30,
+        x: 100,
+        y: 200,
+        rotation: 0,
+        strength: { infantry: 5, mounted: 3 },
+        combat: {}
+    };
+    const flanked = {
+        id: 'flanked',
+        type: 'Blade',
+        playerId: 'player-2',
+        troopClass: 'infantry',
+        width: 40,
+        depth: 20,
+        x: 120,
+        y: 200,
+        rotation: Math.PI / 2,
+        strength: { infantry: 5, mounted: 3 },
+        combat: {}
+    };
+    const terrain = { roads: [], features: [] };
+    const rolls = [4, 5];
+    let rollIndex = 0;
+    const result = rules.resolveMelee([contactor, flanked], terrain, () => rolls[rollIndex++]);
+    const resolvedContactor = result.units.find((unit) => unit.id === 'contact');
+    const resolvedFlanked = result.units.find((unit) => unit.id === 'flanked');
+
+    assert.equal(resolvedContactor.x, contactor.x);
+    assert.equal(resolvedContactor.y, contactor.y);
+    assert.equal(resolvedContactor.rotation, contactor.rotation);
+    assert.ok(Math.abs(geometry.normalizeAngle(resolvedFlanked.rotation - Math.PI)) < 0.001);
+    assert.equal(frontsMatch(resolvedContactor, resolvedFlanked), true);
+    assert.equal(geometry.unitsOverlap(resolvedContactor, resolvedFlanked), false);
+});
+
+test('a mutual corner contact keeps both units put', () => {
+    const left = {
+        id: 'left',
+        type: 'Blade',
+        playerId: 'player-1',
+        troopClass: 'infantry',
+        width: 40,
+        depth: 20,
+        x: 60,
+        y: 200,
+        rotation: 0,
+        strength: { infantry: 5, mounted: 3 },
+        combat: {}
+    };
+    const right = {
+        id: 'right',
+        type: 'Blade',
+        playerId: 'player-2',
+        troopClass: 'infantry',
+        width: 40,
+        depth: 30,
+        x: 100,
+        y: 200,
+        rotation: Math.PI / 2,
+        strength: { infantry: 5, mounted: 3 },
+        combat: {}
+    };
+    const terrain = { roads: [], features: [] };
+    const result = rules.resolveMelee([left, right], terrain, () => 4);
+    const resolvedLeft = result.units.find((unit) => unit.id === 'left');
+    const resolvedRight = result.units.find((unit) => unit.id === 'right');
+
+    assert.equal(resolvedLeft.x, left.x);
+    assert.equal(resolvedLeft.y, left.y);
+    assert.equal(resolvedLeft.rotation, left.rotation);
+    assert.equal(resolvedRight.x, right.x);
+    assert.equal(resolvedRight.y, right.y);
+    assert.equal(resolvedRight.rotation, right.rotation);
 });
 
 function frontsMatch(left, right) {
@@ -2313,7 +2503,9 @@ test('a side-contacted unit turns onto the enemy front and does all the sliding'
         combat: { ignoresBadGoingPenalty: false }
     };
 
-    const result = rules.resolveMelee([hero, riders], { roads: [], features: [] }, () => 3);
+    const rolls = [3, 4];
+    let rollIndex = 0;
+    const result = rules.resolveMelee([hero, riders], { roads: [], features: [] }, () => rolls[rollIndex++]);
     const resolvedHero = result.units.find((unit) => unit.id === 'hero');
     const resolvedRiders = result.units.find((unit) => unit.id === 'riders');
 
@@ -2322,6 +2514,7 @@ test('a side-contacted unit turns onto the enemy front and does all the sliding'
     assert.equal(resolvedHero.rotation, hero.rotation);
     assert.ok(Math.abs(geometry.normalizeAngle(resolvedRiders.rotation)) < 0.001);
     assert.equal(frontsMatch(resolvedHero, resolvedRiders), true);
+    assert.equal(result.results[0].rightModifiers.some((modifier) => modifier.id === 'flank-attacked'), true);
 });
 
 test('a full-depth unit hit on the side still does all the moving to match fronts', () => {
@@ -2354,7 +2547,9 @@ test('a full-depth unit hit on the side still does all the moving to match front
         combat: { ignoresBadGoingPenalty: false }
     };
 
-    const result = rules.resolveMelee([hero, blade], { roads: [], features: [] }, () => 3);
+    const rolls = [4, 3];
+    let rollIndex = 0;
+    const result = rules.resolveMelee([hero, blade], { roads: [], features: [] }, () => rolls[rollIndex++]);
     const resolvedHero = result.units.find((unit) => unit.id === 'hero');
     const resolvedBlade = result.units.find((unit) => unit.id === 'blade');
 
@@ -2363,6 +2558,7 @@ test('a full-depth unit hit on the side still does all the moving to match front
     assert.equal(resolvedBlade.rotation, blade.rotation);
     assert.ok(Math.abs(geometry.normalizeAngle(resolvedHero.rotation + (Math.PI / 2))) < 0.001);
     assert.equal(frontsMatch(resolvedHero, resolvedBlade), true);
+    assert.equal(result.results[0].leftModifiers.some((modifier) => modifier.id === 'flank-attacked'), true);
 });
 
 test('two units touching one enemy make one attack led by the frontal unit', () => {

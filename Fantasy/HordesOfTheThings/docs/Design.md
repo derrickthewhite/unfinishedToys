@@ -98,7 +98,7 @@ A base is a stationary stronghold, not an army-list purchase. Only the defender 
 
 ## Form-up
 
-After ordinary moves, any active-side unit or maintained formation that can reach an enemy by moving the form-up distance (20 mm) or less may form up while keeping formation. A single front corner getting close enough is enough to trigger the check, even when the final alignment needs rotation. Against a base, that distance is measured to the base outline. Every side of the base is a front: the formation faces the nearest side squarely and finishes with its front touching the outline.
+After ordinary moves, any active-side unit or maintained formation that can reach an enemy by moving the form-up distance (10 mm) or less may form up while keeping formation. A single front corner getting close enough is enough to trigger the check, even when the final alignment needs rotation. Against a base, that distance is measured to the base outline. Every side of the base is a front: the formation faces the nearest side squarely and finishes with its front touching the outline.
 
 Default form-up prefers face-to-face contact. A unit approaching from the side may instead finish with its front against the enemy side if both of its starting front corners are at or just barely past the enemy front line from the enemy's point of view.
 
@@ -158,10 +158,10 @@ The shooting attacker does not suffer a loss result for losing its own ranged ex
 
 ### Melee
 
-- Melee is auto-detected. Every enemy pair whose fronts touch forms a combat. Front-to-rear contact also counts. Two otherwise idle enemies that only touch side-to-side are pulled into melee.
+- Melee is auto-detected. Every enemy pair whose fronts touch forms a combat. Front-to-rear contact also counts. Two enemies that only touch side-to-side are not in combat.
 - When two or more elements touch the same enemy, that is one combat. The element facing that enemy's front is the fighter. The other contacts support the combat and still count as flank or rear attacks. They do not roll a second fight.
-- When one unit's front is already on the contact, against an enemy side or rear, that unit stays put. The unit that was contacted turns square to that front and slides so the two fronts coincide. It does all of the moving, including when its side is as long as the enemy front.
-- Otherwise, a combatant in exactly one melee and without enemy contact on its own front turns to face that opponent as combat starts, anchoring the turn on the shared contact edge rather than spinning around its center.
+- When one unit's front is on the other's side or rear, that unit stays put. The contacted unit turns square onto that front and slides so the fronts coincide, whether the overlap sits on the front corner or the back corner of that side. It does all of the moving. If each unit's front is already on the other's side, neither turns, so the right angle stays.
+- A flank or rear penalty is taken from the contact before that turn, so squaring up does not remove it.
 - Spears and Warbands can stack when two same-side, same-type elements share a facing and one element's front is flush against the other's side. Stacked pairs fight as one combatant and gain +1 in melee. Heavy-Spears and Heavy-Warbands cannot stack.
 
 ### Combat modifiers

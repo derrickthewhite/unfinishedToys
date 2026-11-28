@@ -149,7 +149,7 @@ test('later computer turns leave the local last-turn checkpoint in place', () =>
 test('ending the move phase snapshots positions before form-up', () => {
     withStorage((storage) => {
         const app = battleApp();
-        const blue = createBlade('b1', 100, 240);
+        const blue = createBlade('b1', 100, 228);
         const red = createBlade('r1', 100, 220, 'player-2');
         red.rotation = Math.PI;
         app.state.units = [blue, red];
@@ -159,8 +159,8 @@ test('ending the move phase snapshots positions before form-up', () => {
         const savedBlue = checkpoints.endMove.snapshot.units.find((unit) => unit.id === 'b1');
         const liveBlue = app.state.units.find((unit) => unit.id === 'b1');
         assert.equal(checkpoints.endMove.snapshot.phase, 'move');
-        assert.equal(savedBlue.y, 240);
-        assert.notEqual(liveBlue.y, 240);
+        assert.equal(savedBlue.y, 228);
+        assert.notEqual(liveBlue.y, 228);
         assert.equal(checkpoints.endMove.id, 'checkpoint-end-move');
 
         app.state.phase = 'move';

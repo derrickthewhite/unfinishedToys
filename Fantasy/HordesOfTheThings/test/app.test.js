@@ -545,7 +545,7 @@ test('collectGhostUnits includes future form-up positions when preview is enable
     const blue = createBlade('b1', 140, 280);
     blue.playerId = 'player-1';
     blue.rotation = Math.PI / 2;
-    const red = { ...createBlade('r1', 190, 310), playerId: 'player-2', rotation: Math.PI };
+    const red = { ...createBlade('r1', 185.66, 314.34), playerId: 'player-2', rotation: Math.PI };
     const app = createAppHarness({
         state: {
             mode: 'game',
@@ -569,7 +569,7 @@ test('collectGhostUnits includes future form-up positions when preview is enable
 test('collectGhostUnits omits future form-up positions when preview is disabled', () => {
     const blue = createBlade('b1', 140, 280);
     blue.rotation = Math.PI / 2;
-    const red = { ...createBlade('r1', 190, 310), playerId: 'player-2', rotation: Math.PI };
+    const red = { ...createBlade('r1', 185.66, 314.34), playerId: 'player-2', rotation: Math.PI };
     const app = createAppHarness({
         state: {
             mode: 'game',
@@ -591,7 +591,7 @@ test('collectGhostUnits includes future form-up positions when preview is enable
     const blue = createBlade('b1', 140, 280);
     blue.playerId = 'player-1';
     blue.rotation = Math.PI / 2;
-    const red = { ...createBlade('r1', 190, 310), playerId: 'player-2', rotation: Math.PI };
+    const red = { ...createBlade('r1', 185.66, 314.34), playerId: 'player-2', rotation: Math.PI };
     const app = createAppHarness({
         state: {
             mode: 'edit',

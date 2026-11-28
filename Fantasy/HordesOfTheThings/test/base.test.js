@@ -131,8 +131,8 @@ test('form-up closes on a round base outline instead of its bounding box', () =>
     const outline = geometry.getUnitFootprintPoints(base);
     const top = outline.reduce((best, point) => (point.y < best.y ? point : best), outline[0]);
     const blade = data.createUnit('Blade', 'player-1', 'Gunpowder', {
-        x: top.x + 20,
-        y: top.y - 12,
+        x: top.x + 18,
+        y: top.y - 6,
         rotation: Math.PI
     }, () => 'blade');
     const terrain = { roads: [], features: [] };
