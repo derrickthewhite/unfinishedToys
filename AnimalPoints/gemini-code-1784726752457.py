@@ -129,7 +129,50 @@ cards_data = [
         "rules": "+5 points for each Squirrel, Bluejay, or Mockingbird in your yard.",
         "color": "#F57F17", # Amber
         "count": 6
-    }
+    },
+	{
+		"name": "Skunk",
+		"points": "5 Points",
+		"rules": "PLAY: All dogs in fields go to the discard",
+		"color": "#BF360C", # Rust
+        "count": 2
+	},
+	{
+		"name": "Possum",
+		"points": "10 Points",
+		"rules": "PLAY: take 1 card from the discard, then discard a card from hand",
+        "color": "#4E342E", # Dark Brown
+        "count": 4
+	},
+	{
+        "name": "Bobcat",
+        "points": "0 Points",
+        "rules": "PLAY: Steal 1 Rat, Squirrel, Mockingbird, or Bluejay from another yard. (ignore dogs)",
+        "color": "#F57C00", # Warm Amber/Orange
+        "count": 2
+    },
+	{
+        "name": "Turkey",
+        "points": "5 Pts/ turkey",
+        "rules": "+5 points for Turkey (including this one) in your yard",
+        "color": "#F57C00", # Warm Amber/Orange
+        "count": 6
+    },
+	{
+		"name": "Skunk",
+		"points": "5 Points",
+		"rules": "PLAY: All dogs in fields go to the discard",
+		"color": "#BF360C", # Rust
+        "count": 2
+	},
+	{
+        "name": "Rabbit",
+        "points": "10 Points",
+        "rules": "PLAY: you may play another Rabbit. If you do, draw a card",
+        "color": "#F57C00", # Warm Amber/Orange
+        "count": 8
+    },
+
 ]
 
 # We will generate letter-sized portrait SVG pages for printing.

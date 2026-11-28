@@ -9,6 +9,9 @@
     <inkscape:page x="0" y="6600.0" width="850.0" height="1100.0" id="page7" inkscape:label="Page 7" />
     <inkscape:page x="0" y="7700.0" width="850.0" height="1100.0" id="page8" inkscape:label="Page 8" />
     <inkscape:page x="0" y="8800.0" width="850.0" height="1100.0" id="page9" inkscape:label="Page 9" />
+    <inkscape:page x="0" y="9900.0" width="850.0" height="1100.0" id="page10" inkscape:label="Page 10" />
+    <inkscape:page x="0" y="11000.0" width="850.0" height="1100.0" id="page11" inkscape:label="Page 11" />
+    <inkscape:page x="0" y="12100.0" width="850.0" height="1100.0" id="page12" inkscape:label="Page 12" />
   </sodipodi:namedview>
   <style>
     .card-border { fill: #FFFFFF; stroke: #333333; stroke-width: 3; rx: 12; ry: 12; }
@@ -876,6 +879,274 @@
     <text x="700.0" y="9827.0" class="rules-text">+5 points for each</text>
     <text x="700.0" y="9842.0" class="rules-text">Squirrel, Bluejay, or</text>
     <text x="700.0" y="9857.0" class="rules-text">Mockingbird in your yard.</text>
+  </g>
+  </g>
+  <g id="page_10" inkscape:groupmode="layer" inkscape:label="Page 10">
+  <g id="card_skunk">
+    <rect x="25.0" y="9925.0" width="250.0" height="325.0" class="card-border" />
+    <text x="145.0" y="9947.0" class="card-title">Skunk</text>
+    <text x="265.0" y="9947.0" class="card-count">x2</text>
+    <rect x="33.0" y="9955.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="33.0" y="10156.0" width="234.0" height="24" fill="#BF360C" class="banner-bg" />
+    <text x="150.0" y="10176.0" class="points-text">5 Points</text>
+    <text x="150.0" y="10202.0" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> All dogs in fields go</text>
+    <text x="150.0" y="10217.0" class="rules-text">to the discard</text>
+  </g>
+  <g id="card_skunk">
+    <rect x="300.0" y="9925.0" width="250.0" height="325.0" class="card-border" />
+    <text x="420.0" y="9947.0" class="card-title">Skunk</text>
+    <text x="540.0" y="9947.0" class="card-count">x2</text>
+    <rect x="308.0" y="9955.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="308.0" y="10156.0" width="234.0" height="24" fill="#BF360C" class="banner-bg" />
+    <text x="425.0" y="10176.0" class="points-text">5 Points</text>
+    <text x="425.0" y="10202.0" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> All dogs in fields go</text>
+    <text x="425.0" y="10217.0" class="rules-text">to the discard</text>
+  </g>
+  <g id="card_possum">
+    <rect x="575.0" y="9925.0" width="250.0" height="325.0" class="card-border" />
+    <text x="695.0" y="9947.0" class="card-title">Possum</text>
+    <text x="815.0" y="9947.0" class="card-count">x4</text>
+    <rect x="583.0" y="9955.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="583.0" y="10156.0" width="234.0" height="24" fill="#4E342E" class="banner-bg" />
+    <text x="700.0" y="10176.0" class="points-text">10 Points</text>
+    <text x="700.0" y="10202.0" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> take 1 card from the</text>
+    <text x="700.0" y="10217.0" class="rules-text">discard, then discard a</text>
+    <text x="700.0" y="10232.0" class="rules-text">card from hand</text>
+  </g>
+  <g id="card_possum">
+    <rect x="25.0" y="10287.5" width="250.0" height="325.0" class="card-border" />
+    <text x="145.0" y="10309.5" class="card-title">Possum</text>
+    <text x="265.0" y="10309.5" class="card-count">x4</text>
+    <rect x="33.0" y="10317.5" width="234.0" height="195.0" class="picture-box" />
+    <rect x="33.0" y="10518.5" width="234.0" height="24" fill="#4E342E" class="banner-bg" />
+    <text x="150.0" y="10538.5" class="points-text">10 Points</text>
+    <text x="150.0" y="10564.5" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> take 1 card from the</text>
+    <text x="150.0" y="10579.5" class="rules-text">discard, then discard a</text>
+    <text x="150.0" y="10594.5" class="rules-text">card from hand</text>
+  </g>
+  <g id="card_possum">
+    <rect x="300.0" y="10287.5" width="250.0" height="325.0" class="card-border" />
+    <text x="420.0" y="10309.5" class="card-title">Possum</text>
+    <text x="540.0" y="10309.5" class="card-count">x4</text>
+    <rect x="308.0" y="10317.5" width="234.0" height="195.0" class="picture-box" />
+    <rect x="308.0" y="10518.5" width="234.0" height="24" fill="#4E342E" class="banner-bg" />
+    <text x="425.0" y="10538.5" class="points-text">10 Points</text>
+    <text x="425.0" y="10564.5" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> take 1 card from the</text>
+    <text x="425.0" y="10579.5" class="rules-text">discard, then discard a</text>
+    <text x="425.0" y="10594.5" class="rules-text">card from hand</text>
+  </g>
+  <g id="card_possum">
+    <rect x="575.0" y="10287.5" width="250.0" height="325.0" class="card-border" />
+    <text x="695.0" y="10309.5" class="card-title">Possum</text>
+    <text x="815.0" y="10309.5" class="card-count">x4</text>
+    <rect x="583.0" y="10317.5" width="234.0" height="195.0" class="picture-box" />
+    <rect x="583.0" y="10518.5" width="234.0" height="24" fill="#4E342E" class="banner-bg" />
+    <text x="700.0" y="10538.5" class="points-text">10 Points</text>
+    <text x="700.0" y="10564.5" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> take 1 card from the</text>
+    <text x="700.0" y="10579.5" class="rules-text">discard, then discard a</text>
+    <text x="700.0" y="10594.5" class="rules-text">card from hand</text>
+  </g>
+  <g id="card_bobcat">
+    <rect x="25.0" y="10650.0" width="250.0" height="325.0" class="card-border" />
+    <text x="145.0" y="10672.0" class="card-title">Bobcat</text>
+    <text x="265.0" y="10672.0" class="card-count">x2</text>
+    <rect x="33.0" y="10680.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="33.0" y="10881.0" width="234.0" height="24" fill="#F57C00" class="banner-bg" />
+    <text x="150.0" y="10901.0" class="points-text">0 Points</text>
+    <text x="150.0" y="10927.0" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> Steal 1 Rat,</text>
+    <text x="150.0" y="10942.0" class="rules-text">Squirrel, Mockingbird, or</text>
+    <text x="150.0" y="10957.0" class="rules-text">Bluejay from another yard.</text>
+    <text x="150.0" y="10972.0" class="rules-text">(ignore dogs)</text>
+  </g>
+  <g id="card_bobcat">
+    <rect x="300.0" y="10650.0" width="250.0" height="325.0" class="card-border" />
+    <text x="420.0" y="10672.0" class="card-title">Bobcat</text>
+    <text x="540.0" y="10672.0" class="card-count">x2</text>
+    <rect x="308.0" y="10680.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="308.0" y="10881.0" width="234.0" height="24" fill="#F57C00" class="banner-bg" />
+    <text x="425.0" y="10901.0" class="points-text">0 Points</text>
+    <text x="425.0" y="10927.0" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> Steal 1 Rat,</text>
+    <text x="425.0" y="10942.0" class="rules-text">Squirrel, Mockingbird, or</text>
+    <text x="425.0" y="10957.0" class="rules-text">Bluejay from another yard.</text>
+    <text x="425.0" y="10972.0" class="rules-text">(ignore dogs)</text>
+  </g>
+  <g id="card_turkey">
+    <rect x="575.0" y="10650.0" width="250.0" height="325.0" class="card-border" />
+    <text x="695.0" y="10672.0" class="card-title">Turkey</text>
+    <text x="815.0" y="10672.0" class="card-count">x6</text>
+    <rect x="583.0" y="10680.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="583.0" y="10881.0" width="234.0" height="24" fill="#F57C00" class="banner-bg" />
+    <text x="700.0" y="10901.0" class="points-text">5 Pts/ turkey</text>
+    <text x="700.0" y="10927.0" class="rules-text">+5 points for Turkey</text>
+    <text x="700.0" y="10942.0" class="rules-text">(including this one) in</text>
+    <text x="700.0" y="10957.0" class="rules-text">your yard</text>
+  </g>
+  </g>
+  <g id="page_11" inkscape:groupmode="layer" inkscape:label="Page 11">
+  <g id="card_turkey">
+    <rect x="25.0" y="11025.0" width="250.0" height="325.0" class="card-border" />
+    <text x="145.0" y="11047.0" class="card-title">Turkey</text>
+    <text x="265.0" y="11047.0" class="card-count">x6</text>
+    <rect x="33.0" y="11055.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="33.0" y="11256.0" width="234.0" height="24" fill="#F57C00" class="banner-bg" />
+    <text x="150.0" y="11276.0" class="points-text">5 Pts/ turkey</text>
+    <text x="150.0" y="11302.0" class="rules-text">+5 points for Turkey</text>
+    <text x="150.0" y="11317.0" class="rules-text">(including this one) in</text>
+    <text x="150.0" y="11332.0" class="rules-text">your yard</text>
+  </g>
+  <g id="card_turkey">
+    <rect x="300.0" y="11025.0" width="250.0" height="325.0" class="card-border" />
+    <text x="420.0" y="11047.0" class="card-title">Turkey</text>
+    <text x="540.0" y="11047.0" class="card-count">x6</text>
+    <rect x="308.0" y="11055.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="308.0" y="11256.0" width="234.0" height="24" fill="#F57C00" class="banner-bg" />
+    <text x="425.0" y="11276.0" class="points-text">5 Pts/ turkey</text>
+    <text x="425.0" y="11302.0" class="rules-text">+5 points for Turkey</text>
+    <text x="425.0" y="11317.0" class="rules-text">(including this one) in</text>
+    <text x="425.0" y="11332.0" class="rules-text">your yard</text>
+  </g>
+  <g id="card_turkey">
+    <rect x="575.0" y="11025.0" width="250.0" height="325.0" class="card-border" />
+    <text x="695.0" y="11047.0" class="card-title">Turkey</text>
+    <text x="815.0" y="11047.0" class="card-count">x6</text>
+    <rect x="583.0" y="11055.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="583.0" y="11256.0" width="234.0" height="24" fill="#F57C00" class="banner-bg" />
+    <text x="700.0" y="11276.0" class="points-text">5 Pts/ turkey</text>
+    <text x="700.0" y="11302.0" class="rules-text">+5 points for Turkey</text>
+    <text x="700.0" y="11317.0" class="rules-text">(including this one) in</text>
+    <text x="700.0" y="11332.0" class="rules-text">your yard</text>
+  </g>
+  <g id="card_turkey">
+    <rect x="25.0" y="11387.5" width="250.0" height="325.0" class="card-border" />
+    <text x="145.0" y="11409.5" class="card-title">Turkey</text>
+    <text x="265.0" y="11409.5" class="card-count">x6</text>
+    <rect x="33.0" y="11417.5" width="234.0" height="195.0" class="picture-box" />
+    <rect x="33.0" y="11618.5" width="234.0" height="24" fill="#F57C00" class="banner-bg" />
+    <text x="150.0" y="11638.5" class="points-text">5 Pts/ turkey</text>
+    <text x="150.0" y="11664.5" class="rules-text">+5 points for Turkey</text>
+    <text x="150.0" y="11679.5" class="rules-text">(including this one) in</text>
+    <text x="150.0" y="11694.5" class="rules-text">your yard</text>
+  </g>
+  <g id="card_turkey">
+    <rect x="300.0" y="11387.5" width="250.0" height="325.0" class="card-border" />
+    <text x="420.0" y="11409.5" class="card-title">Turkey</text>
+    <text x="540.0" y="11409.5" class="card-count">x6</text>
+    <rect x="308.0" y="11417.5" width="234.0" height="195.0" class="picture-box" />
+    <rect x="308.0" y="11618.5" width="234.0" height="24" fill="#F57C00" class="banner-bg" />
+    <text x="425.0" y="11638.5" class="points-text">5 Pts/ turkey</text>
+    <text x="425.0" y="11664.5" class="rules-text">+5 points for Turkey</text>
+    <text x="425.0" y="11679.5" class="rules-text">(including this one) in</text>
+    <text x="425.0" y="11694.5" class="rules-text">your yard</text>
+  </g>
+  <g id="card_skunk">
+    <rect x="575.0" y="11387.5" width="250.0" height="325.0" class="card-border" />
+    <text x="695.0" y="11409.5" class="card-title">Skunk</text>
+    <text x="815.0" y="11409.5" class="card-count">x2</text>
+    <rect x="583.0" y="11417.5" width="234.0" height="195.0" class="picture-box" />
+    <rect x="583.0" y="11618.5" width="234.0" height="24" fill="#BF360C" class="banner-bg" />
+    <text x="700.0" y="11638.5" class="points-text">5 Points</text>
+    <text x="700.0" y="11664.5" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> All dogs in fields go</text>
+    <text x="700.0" y="11679.5" class="rules-text">to the discard</text>
+  </g>
+  <g id="card_skunk">
+    <rect x="25.0" y="11750.0" width="250.0" height="325.0" class="card-border" />
+    <text x="145.0" y="11772.0" class="card-title">Skunk</text>
+    <text x="265.0" y="11772.0" class="card-count">x2</text>
+    <rect x="33.0" y="11780.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="33.0" y="11981.0" width="234.0" height="24" fill="#BF360C" class="banner-bg" />
+    <text x="150.0" y="12001.0" class="points-text">5 Points</text>
+    <text x="150.0" y="12027.0" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> All dogs in fields go</text>
+    <text x="150.0" y="12042.0" class="rules-text">to the discard</text>
+  </g>
+  <g id="card_rabbit">
+    <rect x="300.0" y="11750.0" width="250.0" height="325.0" class="card-border" />
+    <text x="420.0" y="11772.0" class="card-title">Rabbit</text>
+    <text x="540.0" y="11772.0" class="card-count">x8</text>
+    <rect x="308.0" y="11780.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="308.0" y="11981.0" width="234.0" height="24" fill="#F57C00" class="banner-bg" />
+    <text x="425.0" y="12001.0" class="points-text">10 Points</text>
+    <text x="425.0" y="12027.0" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> you may play another</text>
+    <text x="425.0" y="12042.0" class="rules-text">Rabbit. If you do, draw a</text>
+    <text x="425.0" y="12057.0" class="rules-text">card</text>
+  </g>
+  <g id="card_rabbit">
+    <rect x="575.0" y="11750.0" width="250.0" height="325.0" class="card-border" />
+    <text x="695.0" y="11772.0" class="card-title">Rabbit</text>
+    <text x="815.0" y="11772.0" class="card-count">x8</text>
+    <rect x="583.0" y="11780.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="583.0" y="11981.0" width="234.0" height="24" fill="#F57C00" class="banner-bg" />
+    <text x="700.0" y="12001.0" class="points-text">10 Points</text>
+    <text x="700.0" y="12027.0" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> you may play another</text>
+    <text x="700.0" y="12042.0" class="rules-text">Rabbit. If you do, draw a</text>
+    <text x="700.0" y="12057.0" class="rules-text">card</text>
+  </g>
+  </g>
+  <g id="page_12" inkscape:groupmode="layer" inkscape:label="Page 12">
+  <g id="card_rabbit">
+    <rect x="25.0" y="12125.0" width="250.0" height="325.0" class="card-border" />
+    <text x="145.0" y="12147.0" class="card-title">Rabbit</text>
+    <text x="265.0" y="12147.0" class="card-count">x8</text>
+    <rect x="33.0" y="12155.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="33.0" y="12356.0" width="234.0" height="24" fill="#F57C00" class="banner-bg" />
+    <text x="150.0" y="12376.0" class="points-text">10 Points</text>
+    <text x="150.0" y="12402.0" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> you may play another</text>
+    <text x="150.0" y="12417.0" class="rules-text">Rabbit. If you do, draw a</text>
+    <text x="150.0" y="12432.0" class="rules-text">card</text>
+  </g>
+  <g id="card_rabbit">
+    <rect x="300.0" y="12125.0" width="250.0" height="325.0" class="card-border" />
+    <text x="420.0" y="12147.0" class="card-title">Rabbit</text>
+    <text x="540.0" y="12147.0" class="card-count">x8</text>
+    <rect x="308.0" y="12155.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="308.0" y="12356.0" width="234.0" height="24" fill="#F57C00" class="banner-bg" />
+    <text x="425.0" y="12376.0" class="points-text">10 Points</text>
+    <text x="425.0" y="12402.0" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> you may play another</text>
+    <text x="425.0" y="12417.0" class="rules-text">Rabbit. If you do, draw a</text>
+    <text x="425.0" y="12432.0" class="rules-text">card</text>
+  </g>
+  <g id="card_rabbit">
+    <rect x="575.0" y="12125.0" width="250.0" height="325.0" class="card-border" />
+    <text x="695.0" y="12147.0" class="card-title">Rabbit</text>
+    <text x="815.0" y="12147.0" class="card-count">x8</text>
+    <rect x="583.0" y="12155.0" width="234.0" height="195.0" class="picture-box" />
+    <rect x="583.0" y="12356.0" width="234.0" height="24" fill="#F57C00" class="banner-bg" />
+    <text x="700.0" y="12376.0" class="points-text">10 Points</text>
+    <text x="700.0" y="12402.0" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> you may play another</text>
+    <text x="700.0" y="12417.0" class="rules-text">Rabbit. If you do, draw a</text>
+    <text x="700.0" y="12432.0" class="rules-text">card</text>
+  </g>
+  <g id="card_rabbit">
+    <rect x="25.0" y="12487.5" width="250.0" height="325.0" class="card-border" />
+    <text x="145.0" y="12509.5" class="card-title">Rabbit</text>
+    <text x="265.0" y="12509.5" class="card-count">x8</text>
+    <rect x="33.0" y="12517.5" width="234.0" height="195.0" class="picture-box" />
+    <rect x="33.0" y="12718.5" width="234.0" height="24" fill="#F57C00" class="banner-bg" />
+    <text x="150.0" y="12738.5" class="points-text">10 Points</text>
+    <text x="150.0" y="12764.5" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> you may play another</text>
+    <text x="150.0" y="12779.5" class="rules-text">Rabbit. If you do, draw a</text>
+    <text x="150.0" y="12794.5" class="rules-text">card</text>
+  </g>
+  <g id="card_rabbit">
+    <rect x="300.0" y="12487.5" width="250.0" height="325.0" class="card-border" />
+    <text x="420.0" y="12509.5" class="card-title">Rabbit</text>
+    <text x="540.0" y="12509.5" class="card-count">x8</text>
+    <rect x="308.0" y="12517.5" width="234.0" height="195.0" class="picture-box" />
+    <rect x="308.0" y="12718.5" width="234.0" height="24" fill="#F57C00" class="banner-bg" />
+    <text x="425.0" y="12738.5" class="points-text">10 Points</text>
+    <text x="425.0" y="12764.5" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> you may play another</text>
+    <text x="425.0" y="12779.5" class="rules-text">Rabbit. If you do, draw a</text>
+    <text x="425.0" y="12794.5" class="rules-text">card</text>
+  </g>
+  <g id="card_rabbit">
+    <rect x="575.0" y="12487.5" width="250.0" height="325.0" class="card-border" />
+    <text x="695.0" y="12509.5" class="card-title">Rabbit</text>
+    <text x="815.0" y="12509.5" class="card-count">x8</text>
+    <rect x="583.0" y="12517.5" width="234.0" height="195.0" class="picture-box" />
+    <rect x="583.0" y="12718.5" width="234.0" height="24" fill="#F57C00" class="banner-bg" />
+    <text x="700.0" y="12738.5" class="points-text">10 Points</text>
+    <text x="700.0" y="12764.5" class="rules-text"><tspan font-weight="bold">PLAY:</tspan> you may play another</text>
+    <text x="700.0" y="12779.5" class="rules-text">Rabbit. If you do, draw a</text>
+    <text x="700.0" y="12794.5" class="rules-text">card</text>
   </g>
   </g>
 </svg>
