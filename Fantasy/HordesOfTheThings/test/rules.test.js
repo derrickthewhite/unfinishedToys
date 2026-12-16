@@ -125,6 +125,7 @@ test('rotation distance validation uses traveled corner path, not straight-line 
     const result = rules.validateDraftState({ unitIds: ['u1'], origin, history: [] }, [unit], data.createDefaultTerrain());
     assert.equal(result.invalidIds.has('u1'), true);
     assert.equal(result.reasonById.get('u1'), 'A corner moved farther than the terrain-limited allowance.');
+    assert.deepEqual(result.labelsById.get('u1'), ['distance']);
     assert.ok(result.cornerViolations.length > 0);
     assert.equal(result.cornerViolations[0].unitId, 'u1');
 });
@@ -223,6 +224,7 @@ test('single-unit rotation escape still rejects an illegal final collision', () 
 
     assert.equal(result.invalidIds.has('u1'), true);
     assert.equal(result.reasonById.get('u1'), 'Move collides with another unit.');
+    assert.deepEqual(result.labelsById.get('u1'), ['collision']);
 });
 
 test('step checkpoints restart collision sampling without resetting total move distance', () => {
@@ -732,6 +734,48 @@ test('automatic form up translates a unit to enemy corner contact within the con
     assert.equal(blueCorners.frontLeft.y, redCorners.frontLeft.y);
 });
 
+test('automatic form up closes a staggered front by matching corners', () => {
+    const blue = {
+        id: 'b1',
+        type: 'Blade',
+        playerId: 'player-1',
+        width: 40,
+        depth: 20,
+        x: 100,
+        y: 226,
+        rotation: 0,
+        moves: { road: 100, good: 50, bad: 50, water: 25 }
+    };
+    const red = {
+        id: 'r1',
+        type: 'Blade',
+        playerId: 'player-2',
+        width: 40,
+        depth: 20,
+        x: 118,
+        y: 220,
+        rotation: Math.PI,
+        moves: { road: 100, good: 50, bad: 50, water: 25 }
+    };
+
+    const result = rules.resolveAutomaticFormUp([blue, red], 'blue', data.createDefaultTerrain());
+    const formedBlue = result.units.find((unit) => unit.id === 'b1');
+    const formedCorners = geometry.getUnitCorners(formedBlue);
+    const redCorners = geometry.getUnitCorners(red);
+    const matchedCorner = ['frontLeft', 'frontRight'].some((name) => (
+        ['frontLeft', 'frontRight'].some((enemyName) => (
+            geometry.distance(formedCorners[name], redCorners[enemyName]) <= data.COLLISION_EPSILON
+        ))
+    ));
+
+    assert.deepEqual(result.movedUnitIds, ['b1']);
+    assert.equal(formedBlue.rotation, 0);
+    assert.notEqual(formedBlue.x, blue.x);
+    assert.equal(formedCorners.frontLeft.y, redCorners.frontLeft.y);
+    assert.ok(matchedCorner);
+    assert.ok(geometry.unitsMinDistance(formedBlue, red) <= data.COLLISION_EPSILON + 0.05);
+});
+
 test('automatic form up does not close a full blade recoil gap', () => {
     const blue = {
         id: 'b1',
@@ -781,16 +825,16 @@ test('describeSelection uses the unit type for a single selection', () => {
     assert.equal(description, '1 selected, Blade.');
 });
 
-test('automatic form up can rotate to face the enemy within the configured distance', () => {
+test('automatic form up squares up a small angle without a quarter turn', () => {
     const blue = {
         id: 'b1',
         type: 'Blade',
         playerId: 'player-1',
         width: 40,
         depth: 20,
-        x: 140,
-        y: 280,
-        rotation: Math.PI / 2,
+        x: 100,
+        y: 228,
+        rotation: 0.1,
         moves: { road: 100, good: 50, bad: 50, water: 25 }
     };
     const red = {
@@ -799,8 +843,8 @@ test('automatic form up can rotate to face the enemy within the configured dista
         playerId: 'player-2',
         width: 40,
         depth: 20,
-        x: 185.66,
-        y: 314.34,
+        x: 100,
+        y: 220,
         rotation: Math.PI,
         moves: { road: 100, good: 50, bad: 50, water: 25 }
     };
@@ -808,262 +852,36 @@ test('automatic form up can rotate to face the enemy within the configured dista
     const result = rules.resolveAutomaticFormUp([blue, red], 'blue', data.createDefaultTerrain());
     const formedBlue = result.units.find((unit) => unit.id === 'b1');
 
+    assert.deepEqual(result.movedUnitIds, ['b1']);
     assert.equal(formedBlue.rotation, 0);
-    assert.deepEqual(result.movedUnitIds, ['b1']);
+    assert.ok(Math.abs(geometry.normalizeAngle(formedBlue.rotation - blue.rotation)) <= data.FORM_UP_MAX_TURN);
 });
 
-test('automatic form up can finish with its front facing an enemy side when it starts behind the enemy front line', () => {
-    const blue = {
-        id: 'b1',
+test('automatic form up does not make a quarter turn to reach contact', () => {
+    const blade = (id, playerId, x, y, rotation) => ({
+        id,
         type: 'Blade',
-        playerId: 'player-1',
+        playerId,
         width: 40,
         depth: 20,
-        x: 60,
-        y: 240,
-        rotation: 0,
+        x,
+        y,
+        rotation,
         moves: { road: 100, good: 50, bad: 50, water: 25 }
-    };
-    const red = {
-        id: 'r1',
-        type: 'Blade',
-        playerId: 'player-2',
-        width: 40,
-        depth: 20,
-        x: 100,
-        y: 220,
-        rotation: 0,
-        moves: { road: 100, good: 50, bad: 50, water: 25 }
-    };
+    });
+    const cases = [
+        [blade('b1', 'player-1', 140, 280, Math.PI / 2), blade('r1', 'player-2', 185.66, 314.34, Math.PI)],
+        [blade('b1', 'player-1', 60, 240, 0), blade('r1', 'player-2', 100, 220, 0)],
+        [blade('b1', 'player-1', 60, 218, 0), blade('r1', 'player-2', 100, 220, 0)],
+        [blade('b1', 'player-1', 132, 180, -3 * Math.PI / 4), blade('r1', 'player-2', 180, 200, -Math.PI)]
+    ];
 
-    const result = rules.resolveAutomaticFormUp([blue, red], 'blue', data.createDefaultTerrain());
-    const formedBlue = result.units.find((unit) => unit.id === 'b1');
-    const formedCorners = geometry.getUnitCorners(formedBlue);
-    const redCorners = geometry.getUnitCorners(red);
-
-    assert.deepEqual(result.movedUnitIds, ['b1']);
-    assert.equal(formedBlue.rotation, Math.PI / 2);
-    assert.equal(formedCorners.frontLeft.x, redCorners.backLeft.x);
-    assert.equal(formedCorners.frontRight.x, redCorners.frontLeft.x);
-});
-
-test('automatic form up keeps side-facing unavailable when the unit starts ahead of the enemy front line', () => {
-    const blue = {
-        id: 'b1',
-        type: 'Blade',
-        playerId: 'player-1',
-        width: 40,
-        depth: 20,
-        x: 60,
-        y: 211,
-        rotation: 0,
-        moves: { road: 100, good: 50, bad: 50, water: 25 }
-    };
-    const red = {
-        id: 'r1',
-        type: 'Blade',
-        playerId: 'player-2',
-        width: 40,
-        depth: 20,
-        x: 100,
-        y: 220,
-        rotation: 0,
-        moves: { road: 100, good: 50, bad: 50, water: 25 }
-    };
-
-    const result = rules.resolveAutomaticFormUp([blue, red], 'blue', data.createDefaultTerrain());
-    const formedBlue = result.units.find((unit) => unit.id === 'b1');
-
-    assert.deepEqual(result.movedUnitIds, ['b1']);
-    assert.equal(formedBlue.rotation, Math.PI);
-});
-
-test('automatic form up allows side-facing when the unit is only slightly ahead of the enemy front line', () => {
-    const blue = {
-        id: 'b1',
-        type: 'Blade',
-        playerId: 'player-1',
-        width: 40,
-        depth: 20,
-        x: 60,
-        y: 218,
-        rotation: 0,
-        moves: { road: 100, good: 50, bad: 50, water: 25 }
-    };
-    const red = {
-        id: 'r1',
-        type: 'Blade',
-        playerId: 'player-2',
-        width: 40,
-        depth: 20,
-        x: 100,
-        y: 220,
-        rotation: 0,
-        moves: { road: 100, good: 50, bad: 50, water: 25 }
-    };
-
-    const result = rules.resolveAutomaticFormUp([blue, red], 'blue', data.createDefaultTerrain());
-    const formedBlue = result.units.find((unit) => unit.id === 'b1');
-
-    assert.deepEqual(result.movedUnitIds, ['b1']);
-    assert.equal(formedBlue.rotation, Math.PI / 2);
-});
-
-test('automatic form up prefers the enemy flank when the unit is approaching from the side at an angle', () => {
-    const blue = {
-        id: 'b1',
-        type: 'Riders',
-        playerId: 'player-1',
-        width: 40,
-        depth: 30,
-        x: 376.63328577160837,
-        y: 300.60389499905415,
-        rotation: -0.5578416234032971,
-        moves: { road: 125, good: 125, bad: 50, water: 25 }
-    };
-    const red = {
-        id: 'r1',
-        type: 'Horde',
-        playerId: 'player-2',
-        width: 40,
-        depth: 40,
-        x: 457.68,
-        y: 275.77,
-        rotation: Math.PI,
-        moves: { road: 100, good: 50, bad: 50, water: 25 }
-    };
-
-    const result = rules.resolveAutomaticFormUp([blue, red], 'red', data.createDefaultTerrain());
-    const formedRed = result.units.find((unit) => unit.id === 'r1');
-
-    assert.deepEqual(result.movedUnitIds, ['r1']);
-    assert.notEqual(formedRed.rotation, geometry.normalizeAngle(blue.rotation + Math.PI));
-    assert.ok(Math.abs(formedRed.rotation - geometry.normalizeAngle(blue.rotation - (Math.PI / 2))) < 1e-9);
-});
-
-test('automatic form up triggers from a single close front corner even when the lines begin at different angles', () => {
-    const blue = {
-        id: 'b1',
-        type: 'Blade',
-        playerId: 'player-1',
-        width: 40,
-        depth: 20,
-        x: 132,
-        y: 180,
-        rotation: -3 * Math.PI / 4,
-        moves: { road: 100, good: 50, bad: 50, water: 25 }
-    };
-    const red = {
-        id: 'r1',
-        type: 'Blade',
-        playerId: 'player-2',
-        width: 40,
-        depth: 20,
-        x: 180,
-        y: 200,
-        rotation: -Math.PI,
-        moves: { road: 100, good: 50, bad: 50, water: 25 }
-    };
-
-    const result = rules.resolveAutomaticFormUp([blue, red], 'blue', data.createDefaultTerrain());
-    const formedBlue = result.units.find((unit) => unit.id === 'b1');
-
-    assert.deepEqual(result.movedUnitIds, ['b1']);
-    assert.equal(formedBlue.rotation, Math.PI / 2);
-});
-
-test('automatic form up only moves the angled elements that can individually reach contact', () => {
-    const blueLead = {
-        id: 'b1',
-        type: 'Blade',
-        playerId: 'player-1',
-        width: 40,
-        depth: 20,
-        x: 132,
-        y: 180,
-        rotation: -3 * Math.PI / 4,
-        moves: { road: 100, good: 50, bad: 50, water: 25 }
-    };
-    const blueWing = {
-        id: 'b2',
-        type: 'Blade',
-        playerId: 'player-1',
-        width: 40,
-        depth: 20,
-        x: 148.2842712474619,
-        y: 151.7157287525381,
-        rotation: -3 * Math.PI / 4,
-        moves: { road: 100, good: 50, bad: 50, water: 25 }
-    };
-    const red = {
-        id: 'r1',
-        type: 'Blade',
-        playerId: 'player-2',
-        width: 40,
-        depth: 20,
-        x: 180,
-        y: 200,
-        rotation: -Math.PI,
-        moves: { road: 100, good: 50, bad: 50, water: 25 }
-    };
-
-    const result = rules.resolveAutomaticFormUp([blueLead, blueWing, red], 'blue', data.createDefaultTerrain());
-    const formedLead = result.units.find((unit) => unit.id === 'b1');
-    const formedWing = result.units.find((unit) => unit.id === 'b2');
-
-    assert.deepEqual(result.movedUnitIds, ['b1']);
-    assert.equal(formedLead.rotation, Math.PI / 2);
-    assert.equal(geometry.sameFootprint(formedWing, blueWing), true);
-});
-
-test('automatic form up slides a non-qualifying angled neighbor sideways to avoid overlap', () => {
-    const blueLead = {
-        id: 'b1',
-        type: 'Blade',
-        playerId: 'player-1',
-        width: 40,
-        depth: 20,
-        x: 100,
-        y: 130,
-        rotation: -3 * Math.PI / 4,
-        moves: { road: 100, good: 50, bad: 50, water: 25 }
-    };
-    const blueWing = {
-        id: 'b2',
-        type: 'Blade',
-        playerId: 'player-1',
-        width: 40,
-        depth: 20,
-        x: 71.7157287525381,
-        y: 101.7157287525381,
-        rotation: -3 * Math.PI / 4,
-        moves: { road: 100, good: 50, bad: 50, water: 25 }
-    };
-    const red = {
-        id: 'r1',
-        type: 'Blade',
-        playerId: 'player-2',
-        width: 40,
-        depth: 20,
-        x: 120,
-        y: 120,
-        rotation: Math.PI / 2,
-        moves: { road: 100, good: 50, bad: 50, water: 25 }
-    };
-
-    const result = rules.resolveAutomaticFormUp([blueLead, blueWing, red], 'blue', data.createDefaultTerrain());
-    const formedLead = result.units.find((unit) => unit.id === 'b1');
-    const formedWing = result.units.find((unit) => unit.id === 'b2');
-    const wingDelta = geometry.subtract({ x: formedWing.x, y: formedWing.y }, { x: blueWing.x, y: blueWing.y });
-    const wingForward = geometry.getForwardVector(blueWing.rotation);
-    const wingRight = geometry.getRightVector(blueWing.rotation);
-
-    assert.deepEqual(result.movedUnitIds.sort(), ['b1', 'b2']);
-    assert.equal(formedLead.rotation, Math.PI);
-    assert.equal(formedWing.rotation, blueWing.rotation);
-    assert.ok(Math.abs(geometry.dot(wingDelta, wingForward)) < 0.1);
-    assert.ok(Math.abs(geometry.dot(wingDelta, wingRight)) > 0.1);
-    assert.equal(geometry.polygonsOverlap(geometry.getUnitCorners(formedLead), geometry.getUnitCorners(formedWing)), false);
+    cases.forEach((units) => {
+        const result = rules.resolveAutomaticFormUp(units, 'blue', data.createDefaultTerrain());
+        const formed = result.units.find((unit) => unit.id === 'b1');
+        assert.deepEqual(result.movedUnitIds, []);
+        assert.equal(formed.rotation, units[0].rotation);
+    });
 });
 
 test('automatic form up keeps mixed-depth front-aligned units in one formation group', () => {
@@ -1208,10 +1026,18 @@ test('automatic form up pairs interleaved opposing lines unit by unit', () => {
     const undeadFormUp = rules.resolveAutomaticFormUp(afterPanda, 'player-2', terrain);
 
     assert.deepEqual(pandaFormUp.movedUnitIds.sort(), ['b0', 'b1', 'b2', 'b3', 's1']);
-    assert.deepEqual(undeadFormUp.movedUnitIds.sort(), ['b4', 'b5', 'r1', 'r2', 'r3']);
+    assert.deepEqual(undeadFormUp.movedUnitIds, []);
+    ['r1', 'r2', 'r3', 'b4', 'b5'].forEach((id) => {
+        assert.ok(geometry.sameFootprint(
+            units.find((unit) => unit.id === id),
+            undeadFormUp.units.find((unit) => unit.id === id)
+        ));
+    });
+    const formed = (id) => undeadFormUp.units.find((unit) => unit.id === id);
+    const b3Turn = Math.abs(geometry.normalizeAngle(formed('b3').rotation - units.find((unit) => unit.id === 'b3').rotation));
+    assert.ok(b3Turn <= data.FORM_UP_MAX_TURN);
     const melee = rules.detectMeleeCombats(undeadFormUp.units, terrain);
-    assert.ok(melee.combats.length >= 4);
-    assert.ok(['r1', 'r2', 'r3'].every((id) => undeadFormUp.movedUnitIds.includes(id)));
+    assert.deepEqual(melee.combats.map((combat) => combat.id).sort(), ['b0::r1', 'b1::r2', 'b2::r3', 'b3::b4']);
 });
 
 test('automatic form up keeps rank-dressed units from sprinting past allies to distant enemy contact', () => {
@@ -1299,6 +1125,123 @@ test('automatic form up keeps rank-dressed units from sprinting past allies to d
 
     assert.ok(travel <= data.FORM_UP_DISTANCE + 1, `expected u18 to stay dressed with its ally, but it moved ${travel.toFixed(2)} mm`);
     assert.ok(undeadFormUp.movedUnitIds.includes('u14') || undeadFormUp.movedUnitIds.includes('u13'));
+});
+
+test('a zone of control is the 40 mm square in front of an element', () => {
+    const enemy = {
+        id: 'r1',
+        type: 'Blade',
+        playerId: 'player-2',
+        width: 40,
+        depth: 20,
+        x: 100,
+        y: 200,
+        rotation: 0
+    };
+    const zone = geometry.zoneOfControlPolygon(enemy);
+    const xs = zone.map((point) => point.x);
+    const ys = zone.map((point) => point.y);
+
+    assert.ok(Math.max(...xs) - Math.min(...xs) === data.ZONE_OF_CONTROL_SIZE);
+    assert.ok(Math.max(...ys) - Math.min(...ys) === data.ZONE_OF_CONTROL_SIZE);
+    assert.equal(Math.min(...ys), 200 - data.ZONE_OF_CONTROL_SIZE);
+    assert.equal(Math.max(...ys), 200);
+});
+
+test('zone of control ignores a shared edge and restricts real overlap', () => {
+    const moves = { road: 100, good: 50, bad: 50, water: 25 };
+    const enemy = (id, x) => ({
+        id,
+        type: 'Blade',
+        playerId: 'player-2',
+        width: 40,
+        depth: 20,
+        x,
+        y: 200,
+        rotation: 0,
+        moves
+    });
+    const friend = (id, x, y) => ({
+        id,
+        type: 'Blade',
+        playerId: 'player-1',
+        width: 40,
+        depth: 20,
+        x,
+        y,
+        rotation: 0,
+        moves
+    });
+    const terrain = { roads: [], features: [] };
+    const enemies = [enemy('r1', 100), enemy('r2', 140)];
+    const edgeNeighbor = friend('b3', 180, 170);
+    const slid = { ...edgeNeighbor, x: 190 };
+    const edgeMove = rules.validateDraftState({
+        unitIds: ['b3'],
+        origin: { b3: edgeNeighbor },
+        history: []
+    }, [slid, ...enemies], terrain);
+    assert.equal(edgeMove.invalidIds.size, 0);
+
+    const inside = friend('b1', 100, 165);
+    const sidestep = { ...inside, x: 120 };
+    const sideMove = rules.validateDraftState({
+        unitIds: ['b1'],
+        origin: { b1: inside },
+        history: []
+    }, [sidestep, ...enemies], terrain);
+    assert.ok(sideMove.invalidIds.has('b1'));
+
+    const forward = { ...inside, y: 155 };
+    const forwardMove = rules.validateDraftState({
+        unitIds: ['b1'],
+        origin: { b1: inside },
+        history: []
+    }, [forward, ...enemies], terrain);
+    assert.equal(forwardMove.invalidIds.size, 0);
+    assert.ok(geometry.unitsMinDistance(forward, enemies[0]) > 1);
+
+    const back = { ...inside, y: 175 };
+    const backMove = rules.validateDraftState({
+        unitIds: ['b1'],
+        origin: { b1: inside },
+        history: []
+    }, [back, ...enemies], terrain);
+    assert.equal(backMove.invalidIds.size, 0);
+
+    const outside = friend('b2', 50, 170);
+    const intoZone = { ...outside, x: 70 };
+    const entry = rules.validateDraftState({
+        unitIds: ['b2'],
+        origin: { b2: outside },
+        history: []
+    }, [intoZone, ...enemies], terrain);
+    assert.ok(entry.invalidIds.has('b2'));
+
+    const ahead = { ...friend('b4', 100, 140), rotation: Math.PI };
+    const driveIn = { ...ahead, y: 170 };
+    const drive = rules.validateDraftState({
+        unitIds: ['b4'],
+        origin: { b4: ahead },
+        history: []
+    }, [driveIn, ...enemies], terrain);
+    assert.equal(drive.invalidIds.size, 0);
+
+    const angled = { ...inside, rotation: Math.PI / 2 };
+    const squared = { ...inside, rotation: Math.PI * 0.75 };
+    const wheel = rules.validateDraftState({
+        unitIds: ['b1'],
+        origin: { b1: angled },
+        history: []
+    }, [squared, ...enemies], terrain);
+    assert.equal(wheel.invalidIds.size, 0);
+    const turnedAway = { ...inside, rotation: 0 };
+    const badWheel = rules.validateDraftState({
+        unitIds: ['b1'],
+        origin: { b1: angled },
+        history: []
+    }, [turnedAway, ...enemies], terrain);
+    assert.ok(badWheel.invalidIds.has('b1'));
 });
 
 test('shooters can target enemies whose nearest side lies inside the shooting box', () => {
@@ -2253,6 +2196,62 @@ test('previewMeleeCombats reports factors and modifier sources without rolling d
     assert.match(rules.describeCombatModifier(previews[0].left.modifiers[0]), /Supporting element/);
 });
 
+test('flank and rear contact allows a matched front corner, a lined-up rear, and side-to-side', () => {
+    const terrain = { roads: [], features: [] };
+    const enemy = createUnit('Blade', 'player-2', 100, 200, 0);
+    const slide = (unit, from, to) => {
+        const origin = cloneUnit(unit);
+        origin.x = from.x;
+        origin.y = from.y;
+        origin.rotation = from.rotation;
+        unit.x = to.x;
+        unit.y = to.y;
+        unit.rotation = to.rotation;
+        return rules.validateDraftState({
+            unitIds: [unit.id],
+            origin: { [unit.id]: origin },
+            validationOrigin: { [unit.id]: origin },
+            history: []
+        }, [unit, enemy], terrain);
+    };
+    const flanker = createUnit('Blade', 'player-1', 150, 240, -Math.PI / 2);
+    const legalFlank = slide(
+        flanker,
+        { x: 150, y: 240, rotation: -Math.PI / 2 },
+        { x: 140, y: 240, rotation: -Math.PI / 2 }
+    );
+    const shifted = createUnit('Blade', 'player-1', 150, 250, -Math.PI / 2);
+    const illegalFlank = slide(
+        shifted,
+        { x: 150, y: 250, rotation: -Math.PI / 2 },
+        { x: 140, y: 250, rotation: -Math.PI / 2 }
+    );
+    const beside = createUnit('Blade', 'player-1', 180, 200, 0);
+    const sideBySide = slide(
+        beside,
+        { x: 180, y: 200, rotation: 0 },
+        { x: 140, y: 200, rotation: 0 }
+    );
+    const rear = createUnit('Blade', 'player-1', 100, 250, 0);
+    const legalRear = slide(
+        rear,
+        { x: 100, y: 250, rotation: 0 },
+        { x: 100, y: 220, rotation: 0 }
+    );
+    const crossedRear = createUnit('Blade', 'player-1', 110, 250, -0.09);
+    const illegalRear = slide(
+        crossedRear,
+        { x: 110, y: 250, rotation: -0.09 },
+        { x: 110, y: 220, rotation: -0.09 }
+    );
+
+    assert.equal(legalFlank.invalidIds.size, 0);
+    assert.equal(sideBySide.invalidIds.size, 0);
+    assert.equal(legalRear.invalidIds.size, 0);
+    assert.deepEqual(illegalFlank.labelsById.get(shifted.id), ['flank contact']);
+    assert.deepEqual(illegalRear.labelsById.get(crossedRear.id), ['collision', 'flank contact']);
+});
+
 test('resolveMelee leaves a side-to-side pair unturned because it is not a combat', () => {
     const blue = {
         id: 'b1',
@@ -3062,7 +3061,7 @@ test('unengaged Flyers ignore terrain and all unit collisions during movement', 
     const blade = createUnit('Blade', 'blue', 60, 220, 0);
     const stationaryFlyer = createUnit('Flyers', 'red', 100, 220, Math.PI);
     const bladeOrigin = { [blade.id]: cloneUnit(blade) };
-    blade.x = 100;
+    blade.y = 240;
     const bladeMove = rules.validateDraftState({ unitIds: [blade.id], origin: bladeOrigin, history: [] }, [blade, stationaryFlyer], { roads: [], features: [] });
 
     assert.equal(flyerMove.invalidIds.size, 0);

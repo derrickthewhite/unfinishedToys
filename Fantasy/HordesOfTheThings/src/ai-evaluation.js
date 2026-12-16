@@ -21,19 +21,33 @@
         return null;
     }
 
+    function buildEvaluationFormationUnits(scored, focusUnitId) {
+        const byId = new Map((scored.afterUnits || []).map((unit) => [unit.id, unit]));
+        const ids = [...(scored.unitIds || [])];
+        if (focusUnitId && !ids.includes(focusUnitId)) {
+            ids.push(focusUnitId);
+        }
+        return ids.map((unitId) => byId.get(unitId)).filter(Boolean);
+    }
+
+
     function decorateEvaluationCandidates(candidates, focusUnitId) {
-        return candidates.map((entry, index) => ({
-            index,
-            label: entry.label,
-            score: entry.score,
-            breakdown: entry.breakdown,
-            elapsedMs: entry.elapsedMs,
-            moveKind: entry.moveKind,
-            moveParam: entry.moveParam ?? null,
-            distance: entry.distance || 0,
-            unitIds: [...entry.unitIds],
-            afterUnit: buildEvaluationAfterUnit(entry, focusUnitId)
-        })).filter((entry) => entry.afterUnit);
+        return candidates.map((entry, index) => {
+            const afterUnits = buildEvaluationFormationUnits(entry, focusUnitId);
+            return {
+                index,
+                label: entry.label,
+                score: entry.score,
+                breakdown: entry.breakdown,
+                elapsedMs: entry.elapsedMs,
+                moveKind: entry.moveKind,
+                moveParam: entry.moveParam ?? null,
+                distance: entry.distance || 0,
+                unitIds: [...(entry.unitIds || [])],
+                afterUnit: buildEvaluationAfterUnit(entry, focusUnitId),
+                afterUnits
+            };
+        }).filter((entry) => entry.afterUnits.length > 0);
     }
 
     function formatEvaluationStatus(state, unit) {
@@ -217,5 +231,5 @@
         });
     }
 
-    return { install, formatEvaluationStatus, MIN_BENEFIT };
+    return { install, formatEvaluationStatus, decorateEvaluationCandidates, MIN_BENEFIT };
 }));

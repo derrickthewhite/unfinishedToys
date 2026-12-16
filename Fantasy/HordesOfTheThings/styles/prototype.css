@@ -1352,7 +1352,8 @@ button:disabled {
     color: var(--muted);
 }
 
-.defender-choice select {
+.defender-choice select,
+.defender-choice input {
     min-width: 11rem;
 }
 
@@ -1588,6 +1589,94 @@ button:disabled {
 .mode-stub {
     width: min(64rem, 100%);
     margin: 0 auto;
+}
+
+.ai-analysis .analysis-clock {
+    margin: 0 0 0.75rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+}
+
+.ai-analysis .analysis-clock[hidden] {
+    display: none;
+}
+
+.ai-analysis .analysis-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: end;
+    margin-bottom: 0.75rem;
+}
+
+.analysis-table button {
+    font: inherit;
+    font-size: 0.85rem;
+}
+
+.ai-analysis .analysis-armies,
+.ai-analysis .analysis-note {
+    color: var(--muted, #5c564e);
+}
+
+.ai-analysis .analysis-armies {
+    max-height: 16rem;
+    overflow: auto;
+}
+
+.analysis-meter {
+    height: 0.7rem;
+    margin: 0.35rem 0 0.5rem;
+    background: rgba(70, 111, 146, 0.16);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.analysis-meter > span {
+    display: block;
+    height: 100%;
+    width: 0;
+    background: var(--accent, #466f92);
+}
+
+.analysis-active {
+    margin: 0 0 0.75rem;
+    padding-left: 1.1rem;
+    color: var(--muted, #5c564e);
+}
+
+.analysis-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.analysis-table th,
+.analysis-table td {
+    text-align: left;
+    padding: 0.35rem 0.5rem;
+    border-bottom: 1px solid var(--panel-border, #d9d1c3);
+}
+
+.analysis-table th.num,
+.analysis-table td.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.analysis-results {
+    display: grid;
+    gap: 0.35rem;
+    margin-top: 1rem;
+}
+
+.analysis-results h2 {
+    margin: 0.8rem 0 0;
+    font-size: 1.05rem;
+}
+
+.analysis-scroll {
+    max-height: 22rem;
+    overflow: auto;
 }
 
 .mode-tile-grid {

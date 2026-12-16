@@ -151,6 +151,10 @@ test('pointInBlob respects the feature rotation', () => {
 
     assert.equal(geometry.pointInBlob({ x: 100, y: 140 }, feature), true);
     assert.equal(geometry.pointInBlob({ x: 140, y: 100 }, feature), false);
+
+    feature.rotation = 0;
+    assert.equal(geometry.pointInBlob({ x: 140, y: 100 }, feature), true);
+    assert.equal(geometry.pointInBlob({ x: 100, y: 140 }, feature), false);
 });
 
 test('terrain wobble keeps the feature center inside a still-recognizable outline', () => {

@@ -21,6 +21,7 @@
         rear: 4
     });
     const AUTO_DEPLOY_LEFTOVER_MAX_GOOD_GAP = 300;
+    const AUTO_DEPLOY_OUT_OF_COMMAND_PENALTY = 48;
 
     function install(Prototype) {
         Object.assign(Prototype.prototype, {
@@ -508,6 +509,7 @@
                 }
 
                 score += this.scoreAutoDeployOverlap(units, frontAnchor, forward, friendlyFronts);
+                score += this.scoreAutoDeployCommand(units, playerId);
 
                 if (isAttacker && enemyLine.length > 0) {
                     let matchupPull = 0;
@@ -516,6 +518,36 @@
                         matchupPull += sampleWeight * (1 + this.getFormationMatchupScore(formation, enemy.type));
                     });
                     score += matchupPull * 14;
+                }
+                return score;
+            },
+
+            scoreAutoDeployCommand(units, playerId) {
+                const candidateGeneral = units.find((unit) => unit.isGeneral) || null;
+                const general = candidateGeneral || rules.findOnBoardGeneral(this.state.units, playerId);
+                if (!general) {
+                    return 0;
+                }
+                const terrain = this.state.terrain || { roads: [], features: [] };
+                let score = 0;
+                const penalize = (unit) => {
+                    if (!unit || unit === general || unit.id === general.id || unit.isGeneral || unit.type === 'Base' || unit.inReserve) {
+                        return;
+                    }
+                    if (this.getUnitPlayerId(unit) !== playerId) {
+                        return;
+                    }
+                    if (rules.isUnitOutOfCommand(unit, general, terrain)) {
+                        score -= AUTO_DEPLOY_OUT_OF_COMMAND_PENALTY;
+                    }
+                };
+                units.forEach(penalize);
+                if (candidateGeneral) {
+                    (this.state.units || []).forEach((unit) => {
+                        if (this.getUnitPlayerId(unit) === playerId) {
+                            penalize(unit);
+                        }
+                    });
                 }
                 return score;
             },
@@ -601,34 +633,54 @@
                     orientations.push([...formation.entries].reverse());
                 }
 
-                let best = null;
-                orientations.forEach((entries) => {
-                    const oriented = { ...formation, entries };
-                    candidates.forEach((frontAnchor) => {
-                        let nextId = this.nextUnitId;
-                        const built = this.buildAutoDeployFormationUnits(oriented, frontAnchor, () => {
-                            const id = `unit-${nextId}`;
-                            nextId += 1;
-                            return id;
+                const selectPlacement = (frontAnchors) => {
+                    let best = null;
+                    orientations.forEach((entries) => {
+                        const oriented = { ...formation, entries };
+                        frontAnchors.forEach((frontAnchor) => {
+                            let nextId = this.nextUnitId;
+                            const built = this.buildAutoDeployFormationUnits(oriented, frontAnchor, () => {
+                                const id = `unit-${nextId}`;
+                                nextId += 1;
+                                return id;
+                            });
+                            const units = built.map((entry) => entry.unit);
+                            if (!this.isAutoDeployBatchLegal(units)) {
+                                return;
+                            }
+                            const score = this.scoreAutoDeployFormation(
+                                oriented,
+                                units,
+                                frontAnchor,
+                                enemyLine,
+                                isAttacker,
+                                occupiedFrontAnchors
+                            );
+                            if (!best || score > best.score) {
+                                best = { frontAnchor, built, score };
+                            }
                         });
-                        const units = built.map((entry) => entry.unit);
-                        if (!this.isAutoDeployBatchLegal(units)) {
-                            return;
-                        }
-                        const score = this.scoreAutoDeployFormation(
-                            oriented,
-                            units,
-                            frontAnchor,
-                            enemyLine,
-                            isAttacker,
-                            occupiedFrontAnchors
-                        );
-                        if (!best || score > best.score) {
-                            best = { frontAnchor, built, score };
-                        }
                     });
-                });
-                return best;
+                    return best;
+                };
+                const preferred = selectPlacement(candidates);
+                if (preferred) {
+                    return preferred;
+                }
+                const bounds = this.getDeploymentZoneBounds(playerId);
+                if (!bounds) {
+                    return null;
+                }
+                const dense = [];
+                for (let y = bounds.minY + 8; y <= bounds.maxY - 8; y += 10) {
+                    for (let x = 30; x <= data.BOARD_SIZE - 30; x += 10) {
+                        dense.push({
+                            x: geometry.clamp(x, 50, data.BOARD_SIZE - 50),
+                            y
+                        });
+                    }
+                }
+                return selectPlacement(dense);
             },
 
             autoDeployActiveArmy() {
@@ -649,6 +701,11 @@
                 }
 
                 const formations = this.buildAutoDeployFormations(trayEntries);
+                formations.sort((left, right) => {
+                    const leftGeneral = left.entries.some((entry) => entry.isGeneral) ? 0 : 1;
+                    const rightGeneral = right.entries.some((entry) => entry.isGeneral) ? 0 : 1;
+                    return leftGeneral - rightGeneral;
+                });
                 const enemyLine = this.getEnemyDeploymentLine(activePlayerId);
                 const isAttacker = activePlayerId === deployment.attackerPlayerId;
                 const occupiedFrontAnchors = this.describeAutoDeployOccupied(
@@ -658,15 +715,14 @@
                 let placedCount = 0;
                 let skippedFormations = 0;
 
-                formations.forEach((formation) => {
+                const placeFormation = (formation) => {
                     const stillAvailable = formation.entries.every((entry) => deployment.tray.some((trayEntry) => trayEntry.draftId === entry.draftId));
                     if (!stillAvailable) {
-                        return;
+                        return false;
                     }
                     const placement = this.findAutoDeployPlacement(formation, occupiedFrontAnchors, enemyLine, isAttacker);
                     if (!placement) {
-                        skippedFormations += 1;
-                        return;
+                        return false;
                     }
                     placement.built.forEach(({ entry, unit }) => {
                         const trayIndex = deployment.tray.findIndex((trayEntry) => trayEntry.draftId === entry.draftId);
@@ -685,6 +741,25 @@
                         placement.built.length
                     ));
                     this.nextUnitId += placement.built.length;
+                    return true;
+                };
+                formations.forEach((formation) => {
+                    if (placeFormation(formation)) {
+                        return;
+                    }
+                    if (formation.entries.length < 2) {
+                        skippedFormations += 1;
+                        return;
+                    }
+                    let placedSingles = false;
+                    formation.entries.forEach((entry) => {
+                        if (placeFormation(this.createAutoDeployFormation([entry]))) {
+                            placedSingles = true;
+                        }
+                    });
+                    if (!placedSingles) {
+                        skippedFormations += 1;
+                    }
                 });
 
                 deployment.selectedTrayId = null;

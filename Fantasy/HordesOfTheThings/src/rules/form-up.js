@@ -23,6 +23,10 @@
         sampleUnitTerrain,
         severityFromTerrain
     } = terrain;
+
+    const formUpReach = data.FORM_UP_DISTANCE + 0.5;
+    const contactGap = data.COLLISION_EPSILON + 0.05;
+
     function resolveAutomaticFormUp(units, activePlayerId, terrain) {
         const normalizedActivePlayerId = normalizePlayerId(activePlayerId);
         const mutableUnits = units.map((unit) => ({ ...unit }));
@@ -103,26 +107,26 @@
     }
 
 
+    function alreadyFacingEnemyFront(unit, enemyUnit) {
+        return areOpposingLines(unit.rotation, enemyUnit.rotation)
+            && frontReach(unit, enemyUnit) <= contactGap;
+    }
+
+
     function getFormUpOrientationOptions(unit, enemyUnit) {
-        const enemyLeft = getSideByName(enemyUnit, 'left');
-        const enemyRight = getSideByName(enemyUnit, 'right');
-        const enemyCorners = geometry.getUnitCorners(enemyUnit);
         const options = [{
             kind: 'front',
-            targetRotation: geometry.normalizeAngle(enemyUnit.rotation + Math.PI),
-            targetPoints: [enemyCorners.frontLeft, enemyCorners.frontRight, enemyCorners.backLeft, enemyCorners.backRight]
+            targetRotation: geometry.normalizeAngle(enemyUnit.rotation + Math.PI)
         }];
 
-        if (isBehindEnemyFrontLine(unit, enemyUnit)) {
+        if (isBehindEnemyFrontLine(unit, enemyUnit) && !alreadyFacingEnemyFront(unit, enemyUnit)) {
             options.push({
                 kind: 'left',
-                targetRotation: geometry.normalizeAngle(enemyUnit.rotation + (Math.PI / 2)),
-                targetPoints: [enemyLeft.start, enemyLeft.end]
+                targetRotation: geometry.normalizeAngle(enemyUnit.rotation + (Math.PI / 2))
             });
             options.push({
                 kind: 'right',
-                targetRotation: geometry.normalizeAngle(enemyUnit.rotation - (Math.PI / 2)),
-                targetPoints: [enemyRight.start, enemyRight.end]
+                targetRotation: geometry.normalizeAngle(enemyUnit.rotation - (Math.PI / 2))
             });
         }
 
@@ -163,12 +167,273 @@
     }
 
 
+    function translateUnits(units, delta) {
+        return units.map((unit) => ({
+            ...unit,
+            x: unit.x + delta.x,
+            y: unit.y + delta.y
+        }));
+    }
+
+
+    function isUnitLegalAtPosition(unit, blockers, terrainState) {
+        if (severityFromTerrain(sampleUnitTerrain(unit, terrainState)) === TERRAIN_SEVERITY.impassable) {
+            return false;
+        }
+        return blockers.every((otherUnit) => !geometry.unitsOverlap(unit, otherUnit));
+    }
+
+
+    function isLegalFormUpPosition(groupUnits, otherUnits, terrainState) {
+        for (let index = 0; index < groupUnits.length; index += 1) {
+            for (let inner = index + 1; inner < groupUnits.length; inner += 1) {
+                if (geometry.unitsOverlap(groupUnits[index], groupUnits[inner])) {
+                    return false;
+                }
+            }
+            if (!isUnitLegalAtPosition(groupUnits[index], otherUnits, terrainState)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+
+    function closestPointOnSegment(point, start, end) {
+        const dx = end.x - start.x;
+        const dy = end.y - start.y;
+        const lengthSq = (dx * dx) + (dy * dy);
+        let t = 0;
+        if (lengthSq > 1e-9) {
+            t = (((point.x - start.x) * dx) + ((point.y - start.y) * dy)) / lengthSq;
+            t = Math.max(0, Math.min(1, t));
+        }
+        const closest = { x: start.x + (dx * t), y: start.y + (dy * t) };
+        return { point: closest, distance: geometry.distance(point, closest) };
+    }
+
+
+    function closestPointOnPolygon(point, polygon) {
+        let bestPoint = polygon[0];
+        let bestDistance = Infinity;
+        for (let index = 0; index < polygon.length; index += 1) {
+            const closest = closestPointOnSegment(point, polygon[index], polygon[(index + 1) % polygon.length]);
+            if (closest.distance < bestDistance) {
+                bestDistance = closest.distance;
+                bestPoint = closest.point;
+            }
+        }
+        return { point: bestPoint, distance: bestDistance };
+    }
+
+
+    function pointToPolygon(point, polygon) {
+        if (geometry.pointInPolygon(point, polygon)) {
+            return 0;
+        }
+        return closestPointOnPolygon(point, polygon).distance;
+    }
+
+
+    function frontReach(unit, enemy) {
+        const polygon = geometry.getUnitFootprintPoints(enemy);
+        const corners = geometry.getUnitCorners(unit);
+        return Math.min(
+            pointToPolygon(corners.frontLeft, polygon),
+            pointToPolygon(corners.frontRight, polygon)
+        );
+    }
+
+
+    function enemyIsInReach(group, enemy, reach) {
+        return group.some((unit) => geometry.unitsOverlap(unit, enemy) || frontReach(unit, enemy) <= reach);
+    }
+
+
+    function countTouching(units, enemies) {
+        return units.filter((unit) => enemies.some((enemy) => geometry.unitsMinDistance(unit, enemy) <= contactGap)).length;
+    }
+
+
+    function changedIds(before, after) {
+        const ids = [];
+        before.forEach((unit, index) => {
+            if (!geometry.sameFootprint(unit, after[index])) {
+                ids.push(unit.id);
+            }
+        });
+        return ids;
+    }
+
+
+    function rotateGroupAroundPoint(units, pivot, delta) {
+        return units.map((unit) => {
+            const center = geometry.getUnitCenter(unit);
+            const rotatedCenter = geometry.rotatePoint(center, pivot, delta);
+            return geometry.buildUnitFromCenter(unit, rotatedCenter, geometry.normalizeAngle(unit.rotation + delta));
+        });
+    }
+
+
+    function formUpTurnAllowed(currentRotation, targetRotation) {
+        return Math.abs(geometry.normalizeAngle(targetRotation - currentRotation)) <= data.FORM_UP_MAX_TURN;
+    }
+
+
+    function placeGroup(units, pivotUnit, pivot, targetRotation, targetPoint) {
+        const delta = geometry.normalizeAngle(targetRotation - pivotUnit.rotation);
+        const rotated = rotateGroupAroundPoint(units, pivot, delta);
+        return translateUnits(rotated, geometry.subtract(targetPoint, pivot));
+    }
+
+
+    function slideLimit(units) {
+        const reach = Math.max(...units.map((unit) => Math.hypot(unit.width, unit.depth)));
+        return data.FORM_UP_DISTANCE + reach;
+    }
+
+
+    function slideToContact(units, enemy, blockers, terrainState, forward, maxSlide) {
+        const poseAt = (distance) => translateUnits(units, { x: forward.x * distance, y: forward.y * distance });
+        const legal = (distance) => isLegalFormUpPosition(poseAt(distance), blockers.concat([enemy]), terrainState);
+        let bestDistance = null;
+        const low = legal(0) ? 0 : -maxSlide;
+        let high = legal(0) ? maxSlide : 0;
+        let cursor = low;
+        for (let iteration = 0; iteration < 24; iteration += 1) {
+            const mid = (cursor + high) / 2;
+            if (legal(mid)) {
+                bestDistance = mid;
+                cursor = mid;
+            } else {
+                high = mid;
+            }
+        }
+        if (bestDistance === null) {
+            return null;
+        }
+        const posed = poseAt(bestDistance);
+        const gap = Math.min(...posed.map((unit) => geometry.unitsMinDistance(unit, enemy)));
+        if (gap > contactGap) {
+            return null;
+        }
+        return { units: posed, slide: bestDistance };
+    }
+
+
+    function escapeSlide(group, pivotUnit, enemy, option, blockers, terrainState) {
+        const corners = geometry.getUnitCorners(pivotUnit);
+        const edge = getSideByName(enemy, option.kind);
+        const frontCorners = [corners.frontLeft, corners.frontRight];
+        const pivot = frontCorners.reduce((best, corner) => {
+            const closest = closestPointOnSegment(corner, edge.start, edge.end);
+            return !best || closest.distance < best.distance ? { corner, distance: closest.distance } : best;
+        }, null);
+        const delta = geometry.normalizeAngle(option.targetRotation - pivotUnit.rotation);
+        const oriented = rotateGroupAroundPoint(group, pivot.corner, delta);
+        const forward = geometry.getForwardVector(option.targetRotation);
+        const slid = slideToContact(oriented, enemy, blockers, terrainState, forward, slideLimit(group));
+        if (!slid) {
+            return null;
+        }
+        return {
+            units: slid.units,
+            trigger: pivot.distance,
+            translation: Math.abs(slid.slide)
+        };
+    }
+
+
+    function poseOnEdge(group, pivotUnit, enemy, option, blockers, terrainState, reach) {
+        const edge = getSideByName(enemy, option.kind);
+        if (!edge || !formUpTurnAllowed(pivotUnit.rotation, option.targetRotation)) {
+            return null;
+        }
+        const corners = geometry.getUnitCorners(pivotUnit);
+        const sideFrontCorner = option.kind === 'right' ? edge.start : option.kind === 'left' ? edge.end : null;
+        const targets = sideFrontCorner ? [sideFrontCorner] : [edge.start, edge.end];
+        let best = null;
+        const sideSnap = option.kind !== 'front';
+        [corners.frontLeft, corners.frontRight].forEach((corner) => {
+            const closest = closestPointOnSegment(corner, edge.start, edge.end);
+            targets.forEach((targetPoint) => {
+                const snapDistance = geometry.distance(corner, targetPoint);
+                const inReach = sideSnap ? snapDistance <= reach : closest.distance <= reach;
+                if (!inReach) {
+                    return;
+                }
+                const units = placeGroup(group, pivotUnit, corner, option.targetRotation, targetPoint);
+                if (!isLegalFormUpPosition(units, blockers.concat([enemy]), terrainState)) {
+                    return;
+                }
+                if (countTouching(units, [enemy]) === 0) {
+                    return;
+                }
+                if (!best
+                    || snapDistance < best.translation - data.COLLISION_EPSILON
+                    || (Math.abs(snapDistance - best.translation) <= data.COLLISION_EPSILON
+                        && closest.distance < best.trigger - data.COLLISION_EPSILON)) {
+                    best = {
+                        units,
+                        trigger: sideSnap ? snapDistance : closest.distance,
+                        translation: snapDistance
+                    };
+                }
+            });
+        });
+        if (best) {
+            return best;
+        }
+        const overlapping = group.some((unit) => geometry.unitsOverlap(unit, enemy));
+        if (!overlapping && reach !== Infinity) {
+            return null;
+        }
+        return escapeSlide(group, pivotUnit, enemy, option, blockers, terrainState);
+    }
+
+
+    function poseToCandidate(group, pose, foes, extras) {
+        if (!pose) {
+            return null;
+        }
+        const unitIds = changedIds(group, pose.units);
+        if (unitIds.length === 0) {
+            return null;
+        }
+        const contactCount = countTouching(pose.units, foes);
+        if (contactCount === 0) {
+            return null;
+        }
+        return {
+            approachPenalty: extras.approachPenalty,
+            contactCount,
+            keepsFormation: extras.keepsFormation,
+            triggerDistance: pose.trigger,
+            translationDistance: maxCenterTravel(group, pose.units),
+            unitIds,
+            units: pose.units
+        };
+    }
+
+
+    function maxCenterTravel(before, after) {
+        return Math.max(...before.map((unit, index) => geometry.distance(
+            geometry.getUnitCenter(unit),
+            geometry.getUnitCenter(after[index])
+        )));
+    }
+
+
     function getRankNeighbors(unit, groupUnits) {
         return groupUnits.filter((other) => other.id !== unit.id && sharesFormationContact(unit, other));
     }
 
 
-    function getFriendlyDressDistance(unit, neighbors) {
+    function isDressedWithRankNeighbor(unit, groupUnits) {
+        const neighbors = getRankNeighbors(unit, groupUnits);
+        if (neighbors.length === 0) {
+            return false;
+        }
         const unitCorners = geometry.getUnitCorners(unit);
         let best = Number.POSITIVE_INFINITY;
         neighbors.forEach((neighbor) => {
@@ -180,68 +445,53 @@
                 best = Math.min(best, geometry.distance(left, right));
             });
         });
-        return best;
+        return best <= data.FORMATION_GAP_TOLERANCE;
     }
 
 
-    function isDressedWithRankNeighbor(unit, groupUnits) {
-        const neighbors = getRankNeighbors(unit, groupUnits);
-        if (neighbors.length === 0) {
-            return false;
+    function frontCornerTravel(before, after) {
+        return geometry.distance(before, after);
+    }
+
+
+    function dressedTravelAllowed(group, unit, posedUnit, trigger) {
+        if (!isDressedWithRankNeighbor(unit, group)) {
+            return true;
         }
-        return getFriendlyDressDistance(unit, neighbors) <= data.FORMATION_GAP_TOLERANCE;
-    }
-
-
-    function translateUnits(units, delta) {
-        return units.map((unit) => ({
-            ...unit,
-            x: unit.x + delta.x,
-            y: unit.y + delta.y
-        }));
-    }
-
-
-    function isUnitLegalAtPosition(unit, blockers, terrain) {
-        if (severityFromTerrain(sampleUnitTerrain(unit, terrain)) === TERRAIN_SEVERITY.impassable) {
-            return false;
+        if (frontCornerTravel(unit, posedUnit) <= data.FORM_UP_DISTANCE + 0.5) {
+            return true;
         }
-        return blockers.every((otherUnit) => !geometry.unitsOverlap(unit, otherUnit));
+        return trigger > data.COLLISION_EPSILON;
     }
 
 
-    function closestPointOnPolygon(point, polygon) {
-        let bestPoint = polygon[0];
-        let bestDistance = Infinity;
-        for (let index = 0; index < polygon.length; index += 1) {
-            const start = polygon[index];
-            const end = polygon[(index + 1) % polygon.length];
-            const dx = end.x - start.x;
-            const dy = end.y - start.y;
-            const lengthSq = (dx * dx) + (dy * dy);
-            let t = 0;
-            if (lengthSq > 1e-9) {
-                t = (((point.x - start.x) * dx) + ((point.y - start.y) * dy)) / lengthSq;
-                t = Math.max(0, Math.min(1, t));
-            }
-            const closest = { x: start.x + (dx * t), y: start.y + (dy * t) };
-            const distance = geometry.distance(point, closest);
-            if (distance < bestDistance) {
-                bestDistance = distance;
-                bestPoint = closest;
-            }
+    function withinDressedTravel(group, posedUnits, trigger) {
+        return group.every((unit, index) => dressedTravelAllowed(group, unit, posedUnits[index], trigger));
+    }
+
+
+    function isBetter(next, current) {
+        if (!current) {
+            return true;
         }
-        return { point: bestPoint, distance: bestDistance };
+        if (next.contactCount !== current.contactCount) {
+            return next.contactCount > current.contactCount;
+        }
+        if (next.keepsFormation !== current.keepsFormation) {
+            return next.keepsFormation;
+        }
+        if (next.approachPenalty !== current.approachPenalty) {
+            return next.approachPenalty < current.approachPenalty;
+        }
+        if (Math.abs(next.translationDistance - current.translationDistance) > data.COLLISION_EPSILON) {
+            return next.translationDistance < current.translationDistance;
+        }
+        return next.triggerDistance < current.triggerDistance - data.COLLISION_EPSILON;
     }
 
 
-    function nearestFrontCornerOutlineDistance(unit, enemy) {
-        const polygon = geometry.getUnitFootprintPoints(enemy);
-        const corners = geometry.getUnitCorners(unit);
-        return Math.min(
-            closestPointOnPolygon(corners.frontLeft, polygon).distance,
-            closestPointOnPolygon(corners.frontRight, polygon).distance
-        );
+    function chooseBest(candidates) {
+        return candidates.reduce((best, candidate) => (candidate && isBetter(candidate, best) ? candidate : best), null);
     }
 
 
@@ -260,68 +510,36 @@
     }
 
 
-    function outlineSlideLimit(units) {
-        const reach = Math.max(...units.map((unit) => Math.hypot(unit.width, unit.depth)));
-        return data.FORM_UP_DISTANCE + reach;
-    }
-
-
-    function slideToOutlineContact(units, enemy, blockers, terrain, forward, maxSlide) {
-        const poseAt = (distance) => translateUnits(units, { x: forward.x * distance, y: forward.y * distance });
-        const legal = (distance) => isLegalFormUpPosition(poseAt(distance), blockers.concat([enemy]), terrain);
-        let bestDistance = null;
-        const lowStart = legal(0) ? 0 : -maxSlide;
-        const highStart = legal(0) ? maxSlide : 0;
-        let low = lowStart;
-        let high = highStart;
-        for (let iteration = 0; iteration < 24; iteration += 1) {
-            const mid = (low + high) / 2;
-            if (legal(mid)) {
-                bestDistance = mid;
-                low = mid;
-            } else {
-                high = mid;
-            }
-        }
-        if (bestDistance === null) {
-            return null;
-        }
-        const posed = poseAt(bestDistance);
-        const gap = Math.min(...posed.map((unit) => geometry.unitsMinDistance(unit, enemy)));
-        if (gap > data.COLLISION_EPSILON + 0.05) {
-            return null;
-        }
-        return { units: posed, slide: bestDistance };
-    }
-
-
-    function findOutlineGroupFormUp(groupUnits, enemy, blockers, terrain) {
+    function findOutlineGroupFormUp(groupUnits, enemy, blockers, terrainState) {
         let triggerDistance = Infinity;
         let triggerUnit = null;
         groupUnits.forEach((unit) => {
-            const distance = nearestFrontCornerOutlineDistance(unit, enemy);
+            const distance = frontReach(unit, enemy);
             if (distance < triggerDistance) {
                 triggerDistance = distance;
                 triggerUnit = unit;
             }
         });
-        if (!triggerUnit || triggerDistance > data.FORM_UP_DISTANCE + 0.5) {
+        if (!triggerUnit || triggerDistance > formUpReach) {
             return null;
         }
         const targetRotation = outlineFacingRotation(groupCenter(groupUnits), enemy);
         const oriented = geometry.rotateUnitsAroundCenter(groupUnits, targetRotation);
         const forward = geometry.getForwardVector(targetRotation);
-        const slid = slideToOutlineContact(oriented, enemy, blockers, terrain, forward, outlineSlideLimit(groupUnits));
+        const slid = slideToContact(oriented, enemy, blockers, terrainState, forward, slideLimit(groupUnits));
         if (!slid) {
             return null;
         }
-        const movedIds = slid.units
-            .filter((unit, index) => !geometry.sameFootprint(groupUnits[index], unit))
-            .map((unit) => unit.id);
+        const movedIds = changedIds(groupUnits, slid.units);
+        const contactCount = countTouching(slid.units, [enemy]);
+        if (movedIds.length === 0 || contactCount === 0) {
+            return null;
+        }
         const formedTrigger = slid.units.find((unit) => unit.id === triggerUnit.id);
         return {
             approachPenalty: 0,
-            movedCount: movedIds.length,
+            contactCount,
+            keepsFormation: true,
             triggerDistance,
             translationDistance: geometry.distance(geometry.getUnitCenter(triggerUnit), geometry.getUnitCenter(formedTrigger)),
             unitIds: movedIds,
@@ -330,75 +548,266 @@
     }
 
 
-    function findBestSingleUnitFormUpCandidate(unit, enemyUnit, option, blockers, terrain, maxTriggerDistance, maxTranslationDistance) {
-        if (geometry.hasOutline(enemyUnit)) {
-            const triggerLimit = Number.isFinite(maxTriggerDistance) ? maxTriggerDistance : data.FORM_UP_DISTANCE + 0.5;
-            const triggerDistance = nearestFrontCornerOutlineDistance(unit, enemyUnit);
-            if (triggerDistance > triggerLimit) {
-                return null;
+    function rigidCandidates(group, enemy, foes, blockers, terrainState) {
+        const candidates = [];
+        group.forEach((pivotUnit) => {
+            const preferred = getPreferredFormUpApproach(pivotUnit, enemy);
+            getFormUpOrientationOptions(pivotUnit, enemy).forEach((option) => {
+                const pose = poseOnEdge(group, pivotUnit, enemy, option, blockers, terrainState, formUpReach);
+                if (!pose || !withinDressedTravel(group, pose.units, pose.trigger)) {
+                    return;
+                }
+                const candidate = poseToCandidate(group, pose, foes, {
+                    approachPenalty: option.kind === preferred ? 0 : 1,
+                    keepsFormation: true
+                });
+                if (candidate) {
+                    candidates.push(candidate);
+                }
+            });
+        });
+        return candidates;
+    }
+
+
+    function finishPartialGroup(group, placed, blockers, terrainState) {
+        const resolvedById = new Map();
+        group.forEach((unit) => {
+            if (placed.has(unit.id)) {
+                resolvedById.set(unit.id, placed.get(unit.id));
             }
-            const targetRotation = outlineFacingRotation(geometry.getUnitCenter(unit), enemyUnit);
-            const oriented = geometry.rotateUnitsAroundCenter([unit], targetRotation);
-            const forward = geometry.getForwardVector(targetRotation);
-            const slid = slideToOutlineContact(oriented, enemyUnit, blockers, terrain, forward, outlineSlideLimit([unit]));
+        });
+        let failed = false;
+        group.forEach((unit) => {
+            if (resolvedById.has(unit.id) || failed) {
+                return;
+            }
+            const shifted = findMinimalOrthogonalShift(unit, blockers.concat(Array.from(resolvedById.values())), terrainState);
+            if (!shifted) {
+                failed = true;
+                return;
+            }
+            resolvedById.set(unit.id, shifted);
+        });
+        if (failed || resolvedById.size !== group.length) {
+            return null;
+        }
+        const units = group.map((unit) => resolvedById.get(unit.id));
+        if (!isLegalFormUpPosition(units, blockers, terrainState)) {
+            return null;
+        }
+        return units;
+    }
+
+
+    function splitCandidate(group, enemy, foes, blockers, terrainState, option) {
+        const placed = new Map();
+        const stats = [];
+        group.forEach((unit) => {
+            const pose = poseOnEdge(
+                [unit],
+                unit,
+                enemy,
+                option,
+                blockers.concat(Array.from(placed.values())),
+                terrainState,
+                formUpReach
+            );
+            if (!pose || changedIds([unit], pose.units).length === 0) {
+                return;
+            }
+            placed.set(unit.id, pose.units[0]);
+            stats.push(pose);
+        });
+        if (placed.size === 0) {
+            return null;
+        }
+        const units = finishPartialGroup(group, placed, blockers, terrainState);
+        if (!units) {
+            return null;
+        }
+        const reference = group.find((unit) => placed.has(unit.id));
+        const preferred = getPreferredFormUpApproach(reference, enemy);
+        return poseToCandidate(group, {
+            units,
+            trigger: Math.min(...stats.map((pose) => pose.trigger)),
+            translation: Math.max(...stats.map((pose) => pose.translation))
+        }, foes, {
+            approachPenalty: option.kind === preferred ? 0 : 1,
+            keepsFormation: false
+        });
+    }
+
+
+    function splitCandidates(group, enemy, foes, blockers, terrainState) {
+        const options = new Map();
+        group.forEach((unit) => {
+            getFormUpOrientationOptions(unit, enemy).forEach((option) => {
+                options.set(option.kind, option);
+            });
+        });
+        const candidates = [];
+        options.forEach((option) => {
+            const candidate = splitCandidate(group, enemy, foes, blockers, terrainState, option);
+            if (candidate) {
+                candidates.push(candidate);
+            }
+        });
+        return candidates;
+    }
+
+
+    function perUnitOpposing(group, foes, blockers, terrainState) {
+        const opposing = foes.filter((enemy) => (
+            !geometry.hasOutline(enemy) && areOpposingLines(group[0].rotation, enemy.rotation)
+        ));
+        if (opposing.length === 0) {
+            return null;
+        }
+        const placed = new Map();
+        const stats = [];
+        group.forEach((unit) => {
+            let best = null;
+            opposing.forEach((enemy) => {
+                if (!enemyIsInReach([unit], enemy, formUpReach)) {
+                    return;
+                }
+                const preferred = getPreferredFormUpApproach(unit, enemy);
+                getFormUpOrientationOptions(unit, enemy).forEach((option) => {
+                    const pose = poseOnEdge(
+                        [unit],
+                        unit,
+                        enemy,
+                        option,
+                        blockers.concat(Array.from(placed.values())),
+                        terrainState,
+                        formUpReach
+                    );
+                    if (!pose || changedIds([unit], pose.units).length === 0) {
+                        return;
+                    }
+                    if (!dressedTravelAllowed(group, unit, pose.units[0], pose.trigger)) {
+                        return;
+                    }
+                    const approachPenalty = option.kind === preferred ? 0 : 1;
+                    if (!best
+                        || approachPenalty < best.approachPenalty
+                        || (approachPenalty === best.approachPenalty && pose.translation < best.pose.translation - data.COLLISION_EPSILON)) {
+                        best = { approachPenalty, pose };
+                    }
+                });
+            });
+            if (best) {
+                placed.set(unit.id, best.pose.units[0]);
+                stats.push(best.pose);
+            }
+        });
+        if (placed.size === 0) {
+            return null;
+        }
+        const units = finishPartialGroup(group, placed, blockers, terrainState);
+        if (!units) {
+            return null;
+        }
+        return poseToCandidate(group, {
+            units,
+            trigger: Math.min(...stats.map((pose) => pose.trigger)),
+            translation: Math.max(...stats.map((pose) => pose.translation))
+        }, foes, {
+            approachPenalty: 0,
+            keepsFormation: false
+        });
+    }
+
+
+    function findBestFormUpCandidate(groupUnits, allUnits, activePlayerId, terrainState) {
+        if (groupUnits.length === 0) {
+            return null;
+        }
+        const enemyUnits = allUnits.filter((unit) => getPlayerId(unit) !== activePlayerId);
+        const otherUnits = allUnits.filter((unit) => !groupUnits.some((groupUnit) => groupUnit.id === unit.id));
+        const candidates = [];
+
+        enemyUnits.forEach((enemy) => {
+            if (geometry.hasOutline(enemy)) {
+                const outline = findOutlineGroupFormUp(groupUnits, enemy, otherUnits, terrainState);
+                if (outline) {
+                    candidates.push(outline);
+                }
+                return;
+            }
+            if (!enemyIsInReach(groupUnits, enemy, formUpReach)) {
+                return;
+            }
+            const angled = shouldUseSplitFormUp(groupUnits[0].rotation, enemy.rotation)
+                && !areOpposingLines(groupUnits[0].rotation, enemy.rotation);
+            const next = angled
+                ? splitCandidates(groupUnits, enemy, enemyUnits, otherUnits, terrainState)
+                : rigidCandidates(groupUnits, enemy, enemyUnits, otherUnits, terrainState);
+            next.forEach((candidate) => candidates.push(candidate));
+        });
+
+        const perUnit = perUnitOpposing(groupUnits, enemyUnits, otherUnits, terrainState);
+        if (perUnit) {
+            candidates.push(perUnit);
+        }
+        return chooseBest(candidates);
+    }
+
+
+    function snapCollidingUnit(unit, enemy, option, blockers, terrainState) {
+        if (geometry.hasOutline(enemy)) {
+            const oriented = geometry.rotateUnitsAroundCenter([unit], outlineFacingRotation(geometry.getUnitCenter(unit), enemy));
+            const forward = geometry.getForwardVector(oriented[0].rotation);
+            const slid = slideToContact(oriented, enemy, blockers, terrainState, forward, slideLimit([unit]));
             if (!slid) {
                 return null;
             }
             return {
-                unit: slid.units[0],
-                triggerDistance,
-                translationDistance: geometry.distance(geometry.getUnitCenter(unit), geometry.getUnitCenter(slid.units[0]))
+                triggerDistance: frontReach(unit, enemy),
+                translationDistance: geometry.distance(geometry.getUnitCenter(unit), geometry.getUnitCenter(slid.units[0])),
+                unit: slid.units[0]
             };
         }
-        const currentFriendlyCorners = geometry.getUnitCorners(unit);
-        const currentOriginCorners = [currentFriendlyCorners.frontLeft, currentFriendlyCorners.frontRight];
-        const orientedUnit = geometry.rotateUnitsAroundCenter([unit], option.targetRotation)[0];
-        const orientedFriendlyCorners = geometry.getUnitCorners(orientedUnit);
-        const orientedOriginCorners = [orientedFriendlyCorners.frontLeft, orientedFriendlyCorners.frontRight];
+        const currentCorners = geometry.getUnitCorners(unit);
+        const currentFront = [currentCorners.frontLeft, currentCorners.frontRight];
+        const oriented = geometry.rotateUnitsAroundCenter([unit], option.targetRotation)[0];
+        const orientedCorners = geometry.getUnitCorners(oriented);
+        const orientedFront = [orientedCorners.frontLeft, orientedCorners.frontRight];
+        const edge = getSideByName(enemy, option.kind);
+        const targets = option.kind === 'front'
+            ? geometry.cornersToPoints(geometry.getUnitCorners(enemy))
+            : [edge.start, edge.end];
         let best = null;
-        const triggerLimit = Number.isFinite(maxTriggerDistance) ? maxTriggerDistance : data.FORM_UP_DISTANCE + 0.5;
-        const translationLimit = Number.isFinite(maxTranslationDistance) ? maxTranslationDistance : Number.POSITIVE_INFINITY;
-
-        orientedOriginCorners.forEach((orientedOriginPoint, index) => {
-            const triggerOriginPoint = currentOriginCorners[index];
-            option.targetPoints.forEach((targetPoint) => {
-                const triggerDistance = geometry.distance(triggerOriginPoint, targetPoint);
-                if (triggerDistance > triggerLimit) {
+        orientedFront.forEach((orientedPoint, index) => {
+            targets.forEach((targetPoint) => {
+                const triggerDistance = geometry.distance(currentFront[index], targetPoint);
+                if (triggerDistance > formUpReach) {
                     return;
                 }
-                const delta = geometry.subtract(targetPoint, orientedOriginPoint);
-                const shiftedUnit = {
-                    ...orientedUnit,
-                    x: orientedUnit.x + delta.x,
-                    y: orientedUnit.y + delta.y
+                const shifted = {
+                    ...oriented,
+                    x: oriented.x + (targetPoint.x - orientedPoint.x),
+                    y: oriented.y + (targetPoint.y - orientedPoint.y)
                 };
-                if (!isUnitLegalAtPosition(shiftedUnit, blockers, terrain)) {
+                if (!isUnitLegalAtPosition(shifted, blockers, terrainState)) {
                     return;
                 }
-                const translationDistance = geometry.distance(orientedOriginPoint, targetPoint);
-                if (translationDistance > translationLimit) {
-                    return;
-                }
+                const translationDistance = geometry.distance(orientedPoint, targetPoint);
                 if (!best
                     || triggerDistance < best.triggerDistance - data.COLLISION_EPSILON
                     || (Math.abs(triggerDistance - best.triggerDistance) <= data.COLLISION_EPSILON
                         && translationDistance < best.translationDistance - data.COLLISION_EPSILON)) {
-                    best = {
-                        unit: shiftedUnit,
-                        triggerDistance,
-                        translationDistance
-                    };
+                    best = { unit: shifted, triggerDistance, translationDistance };
                 }
             });
         });
-
         return best;
     }
 
 
-    function findBestProjectedSingleUnitFormUpCandidate(unit, enemyUnits, blockers, terrain) {
+    function findBestProjectedSingleUnitFormUpCandidate(unit, enemyUnits, blockers, terrainState) {
         let best = null;
-
         enemyUnits.forEach((enemyUnit) => {
             if (getLineAngleDelta(unit.rotation, enemyUnit.rotation) <= data.FORM_UP_SPLIT_ANGLE) {
                 return;
@@ -406,30 +815,29 @@
             if (!geometry.unitsOverlap(unit, enemyUnit)) {
                 return;
             }
-            const preferredApproach = getPreferredFormUpApproach(unit, enemyUnit);
+            const preferred = getPreferredFormUpApproach(unit, enemyUnit);
             getFormUpOrientationOptions(unit, enemyUnit).forEach((option) => {
-                const candidate = findBestSingleUnitFormUpCandidate(unit, enemyUnit, option, blockers, terrain, Number.POSITIVE_INFINITY);
-                if (!candidate) {
+                const pose = snapCollidingUnit(unit, enemyUnit, option, blockers, terrainState);
+                if (!pose) {
                     return;
                 }
-                const approachPenalty = option.kind === preferredApproach ? 0 : 1;
+                const approachPenalty = option.kind === preferred ? 0 : 1;
                 if (!best
                     || approachPenalty < best.approachPenalty
                     || (approachPenalty === best.approachPenalty && (
-                        candidate.translationDistance < best.translationDistance - data.COLLISION_EPSILON
-                        || (Math.abs(candidate.translationDistance - best.translationDistance) <= data.COLLISION_EPSILON
-                            && candidate.triggerDistance < best.triggerDistance - data.COLLISION_EPSILON)
+                        pose.translationDistance < best.translationDistance - data.COLLISION_EPSILON
+                        || (Math.abs(pose.translationDistance - best.translationDistance) <= data.COLLISION_EPSILON
+                            && pose.triggerDistance < best.triggerDistance - data.COLLISION_EPSILON)
                     ))) {
                     best = {
                         approachPenalty,
-                        triggerDistance: candidate.triggerDistance,
-                        translationDistance: candidate.translationDistance,
-                        unit: candidate.unit
+                        triggerDistance: pose.triggerDistance,
+                        translationDistance: pose.translationDistance,
+                        unit: pose.unit
                     };
                 }
             });
         });
-
         return best;
     }
 
@@ -445,15 +853,12 @@
     function findProjectedCollisionPose(originUnit, projectedUnit, enemyUnits) {
         let previousT = 0;
         let collisionT = null;
-        let collidingEnemies = [];
 
         for (let step = 1; step <= data.PATH_SAMPLES; step += 1) {
             const t = step / data.PATH_SAMPLES;
             const sample = geometry.interpolateUnitPose(originUnit, projectedUnit, t);
-            const sampleCollisions = getEligibleProjectedCollisionEnemies(sample, enemyUnits);
-            if (sampleCollisions.length > 0) {
+            if (getEligibleProjectedCollisionEnemies(sample, enemyUnits).length > 0) {
                 collisionT = t;
-                collidingEnemies = sampleCollisions;
                 break;
             }
             previousT = t;
@@ -468,10 +873,8 @@
         for (let iteration = 0; iteration < 12; iteration += 1) {
             const mid = (low + high) / 2;
             const sample = geometry.interpolateUnitPose(originUnit, projectedUnit, mid);
-            const sampleCollisions = getEligibleProjectedCollisionEnemies(sample, enemyUnits);
-            if (sampleCollisions.length > 0) {
+            if (getEligibleProjectedCollisionEnemies(sample, enemyUnits).length > 0) {
                 high = mid;
-                collidingEnemies = sampleCollisions;
             } else {
                 low = mid;
             }
@@ -486,7 +889,7 @@
     }
 
 
-    function resolveAngledRankMoveContact(originUnits, projectedUnits, allUnits, activePlayerId, terrain) {
+    function resolveAngledRankMoveContact(originUnits, projectedUnits, allUnits, activePlayerId, terrainState) {
         if (!originUnits || !projectedUnits || projectedUnits.length === 0) {
             return null;
         }
@@ -530,7 +933,7 @@
 
         collisionInfos.forEach((entry) => {
             const blockers = otherUnits.concat(Array.from(resolvedById.values()));
-            const candidate = findBestProjectedSingleUnitFormUpCandidate(entry.collisionUnit, entry.enemyUnits, blockers, terrain);
+            const candidate = findBestProjectedSingleUnitFormUpCandidate(entry.collisionUnit, entry.enemyUnits, blockers, terrainState);
             if (candidate) {
                 resolvedById.set(entry.projectedUnit.id, candidate.unit);
                 formedUnitIds.push(entry.projectedUnit.id);
@@ -550,8 +953,8 @@
             if (!formedIdSet.has(unitId)) {
                 return;
             }
-            applyRankPushChain(orderedIds, index - 1, -1, formedIdSet, resolvedById, otherUnits, terrain);
-            applyRankPushChain(orderedIds, index + 1, 1, formedIdSet, resolvedById, otherUnits, terrain);
+            applyRankPushChain(orderedIds, index - 1, -1, formedIdSet, resolvedById, otherUnits, terrainState);
+            applyRankPushChain(orderedIds, index + 1, 1, formedIdSet, resolvedById, otherUnits, terrainState);
         });
 
         return {
@@ -561,8 +964,8 @@
     }
 
 
-    function findMinimalOrthogonalShift(unit, blockers, terrain) {
-        if (isUnitLegalAtPosition(unit, blockers, terrain)) {
+    function findMinimalOrthogonalShift(unit, blockers, terrainState) {
+        if (isUnitLegalAtPosition(unit, blockers, terrainState)) {
             return unit;
         }
         const right = geometry.getRightVector(unit.rotation);
@@ -577,7 +980,7 @@
                 y: unit.y + (right.y * high * direction)
             };
 
-            while (high <= 200 && !isUnitLegalAtPosition(candidate, blockers, terrain)) {
+            while (high <= 200 && !isUnitLegalAtPosition(candidate, blockers, terrainState)) {
                 low = high;
                 high *= 2;
                 candidate = {
@@ -587,7 +990,7 @@
                 };
             }
 
-            if (high > 200 || !isUnitLegalAtPosition(candidate, blockers, terrain)) {
+            if (high > 200 || !isUnitLegalAtPosition(candidate, blockers, terrainState)) {
                 return;
             }
 
@@ -598,7 +1001,7 @@
                     x: unit.x + (right.x * mid * direction),
                     y: unit.y + (right.y * mid * direction)
                 };
-                if (isUnitLegalAtPosition(probe, blockers, terrain)) {
+                if (isUnitLegalAtPosition(probe, blockers, terrainState)) {
                     high = mid;
                     candidate = probe;
                 } else {
@@ -616,8 +1019,8 @@
     }
 
 
-    function findDirectedOrthogonalShift(unit, blockers, terrain, directionSign) {
-        if (isUnitLegalAtPosition(unit, blockers, terrain)) {
+    function findDirectedOrthogonalShift(unit, blockers, terrainState, directionSign) {
+        if (isUnitLegalAtPosition(unit, blockers, terrainState)) {
             return unit;
         }
         if (!directionSign) {
@@ -632,7 +1035,7 @@
             y: unit.y + (right.y * high * directionSign)
         };
 
-        while (high <= 200 && !isUnitLegalAtPosition(candidate, blockers, terrain)) {
+        while (high <= 200 && !isUnitLegalAtPosition(candidate, blockers, terrainState)) {
             low = high;
             high *= 2;
             candidate = {
@@ -642,7 +1045,7 @@
             };
         }
 
-        if (high > 200 || !isUnitLegalAtPosition(candidate, blockers, terrain)) {
+        if (high > 200 || !isUnitLegalAtPosition(candidate, blockers, terrainState)) {
             return null;
         }
 
@@ -653,7 +1056,7 @@
                 x: unit.x + (right.x * mid * directionSign),
                 y: unit.y + (right.y * mid * directionSign)
             };
-            if (isUnitLegalAtPosition(probe, blockers, terrain)) {
+            if (isUnitLegalAtPosition(probe, blockers, terrainState)) {
                 high = mid;
                 candidate = probe;
             } else {
@@ -677,7 +1080,7 @@
     }
 
 
-    function applyRankPushChain(orderedIds, startIndex, direction, formedIdSet, resolvedById, otherUnits, terrain) {
+    function applyRankPushChain(orderedIds, startIndex, direction, formedIdSet, resolvedById, otherUnits, terrainState) {
         const pushedIds = new Set();
 
         for (let index = startIndex; index >= 0 && index < orderedIds.length; index += direction) {
@@ -686,315 +1089,17 @@
                 break;
             }
             const unit = resolvedById.get(unitId);
-            const blockers = otherUnits.concat(
+            const shiftBlockers = otherUnits.concat(
                 Array.from(resolvedById.entries())
                     .filter(([otherId]) => otherId !== unitId && (formedIdSet.has(otherId) || pushedIds.has(otherId)))
                     .map(([, otherUnit]) => otherUnit)
             );
-            const shiftedUnit = findDirectedOrthogonalShift(unit, blockers, terrain, direction);
+            const shiftedUnit = findDirectedOrthogonalShift(unit, shiftBlockers, terrainState, direction);
             if (shiftedUnit) {
                 resolvedById.set(unitId, shiftedUnit);
             }
             pushedIds.add(unitId);
         }
-    }
-
-
-    function buildSplitFormUpCandidate(groupUnits, enemyUnit, option, otherUnits, terrain) {
-        const movedUnitsById = new Map();
-        const movedStats = [];
-
-        groupUnits.forEach((groupUnit) => {
-            const blockers = otherUnits.concat(Array.from(movedUnitsById.values()));
-            const candidate = findBestSingleUnitFormUpCandidate(groupUnit, enemyUnit, option, blockers, terrain);
-            if (!candidate) {
-                return;
-            }
-            movedUnitsById.set(groupUnit.id, candidate.unit);
-            movedStats.push(candidate);
-        });
-
-        if (movedUnitsById.size === 0) {
-            return null;
-        }
-
-        const resolvedUnitsById = new Map();
-        const movedUnitIds = [];
-
-        groupUnits.forEach((groupUnit) => {
-            if (movedUnitsById.has(groupUnit.id)) {
-                resolvedUnitsById.set(groupUnit.id, movedUnitsById.get(groupUnit.id));
-                movedUnitIds.push(groupUnit.id);
-                return;
-            }
-            const blockers = otherUnits.concat(Array.from(resolvedUnitsById.values()));
-            const shiftedUnit = findMinimalOrthogonalShift(groupUnit, blockers, terrain);
-            if (!shiftedUnit) {
-                resolvedUnitsById.clear();
-                return;
-            }
-            resolvedUnitsById.set(groupUnit.id, shiftedUnit);
-            if (!geometry.sameFootprint(groupUnit, shiftedUnit)) {
-                movedUnitIds.push(groupUnit.id);
-            }
-        });
-
-        if (resolvedUnitsById.size !== groupUnits.length) {
-            return null;
-        }
-
-        const resolvedUnits = groupUnits.map((groupUnit) => resolvedUnitsById.get(groupUnit.id));
-        if (!isLegalFormUpPosition(resolvedUnits, otherUnits, terrain)) {
-            return null;
-        }
-
-        return {
-            movedCount: movedStats.length,
-            triggerDistance: movedStats.reduce((total, entry) => total + entry.triggerDistance, 0),
-            translationDistance: movedStats.reduce((total, entry) => total + entry.translationDistance, 0),
-            unitIds: movedUnitIds,
-            units: resolvedUnits
-        };
-    }
-
-
-    function findBestPerUnitOpposingFormUpCandidate(groupUnits, enemyUnits, otherUnits, terrain) {
-        const opposingEnemies = enemyUnits.filter((enemyUnit) => (
-            areOpposingLines(groupUnits[0].rotation, enemyUnit.rotation)
-        ));
-        if (opposingEnemies.length === 0) {
-            return null;
-        }
-
-        const movedUnitsById = new Map();
-        const movedStats = [];
-
-        groupUnits.forEach((groupUnit) => {
-            let unitBest = null;
-            const dressedWithNeighbor = isDressedWithRankNeighbor(groupUnit, groupUnits);
-            opposingEnemies.forEach((enemyUnit) => {
-                const preferredApproach = getPreferredFormUpApproach(groupUnit, enemyUnit);
-                getFormUpOrientationOptions(groupUnit, enemyUnit).forEach((option) => {
-                    const blockers = otherUnits.concat(Array.from(movedUnitsById.values()));
-                    const candidate = findBestSingleUnitFormUpCandidate(
-                        groupUnit,
-                        enemyUnit,
-                        option,
-                        blockers,
-                        terrain
-                    );
-                    if (!candidate) {
-                        return;
-                    }
-                    if (dressedWithNeighbor
-                        && candidate.triggerDistance <= data.COLLISION_EPSILON
-                        && candidate.translationDistance > data.FORM_UP_DISTANCE + 0.5) {
-                        return;
-                    }
-                    if (!candidate) {
-                        return;
-                    }
-                    const approachPenalty = option.kind === preferredApproach ? 0 : 1;
-                    if (!unitBest
-                        || approachPenalty < unitBest.approachPenalty
-                        || (approachPenalty === unitBest.approachPenalty && (
-                            candidate.triggerDistance < unitBest.triggerDistance - data.COLLISION_EPSILON
-                            || (Math.abs(candidate.triggerDistance - unitBest.triggerDistance) <= data.COLLISION_EPSILON
-                                && candidate.translationDistance < unitBest.translationDistance - data.COLLISION_EPSILON)
-                        ))) {
-                        unitBest = {
-                            approachPenalty,
-                            triggerDistance: candidate.triggerDistance,
-                            translationDistance: candidate.translationDistance,
-                            unit: candidate.unit
-                        };
-                    }
-                });
-            });
-            if (unitBest) {
-                movedUnitsById.set(groupUnit.id, unitBest.unit);
-                movedStats.push(unitBest);
-            }
-        });
-
-        if (movedUnitsById.size === 0) {
-            return null;
-        }
-
-        const resolvedUnitsById = new Map();
-        const movedUnitIds = [];
-
-        groupUnits.forEach((groupUnit) => {
-            if (movedUnitsById.has(groupUnit.id)) {
-                resolvedUnitsById.set(groupUnit.id, movedUnitsById.get(groupUnit.id));
-                movedUnitIds.push(groupUnit.id);
-                return;
-            }
-            const blockers = otherUnits.concat(Array.from(resolvedUnitsById.values()));
-            const shiftedUnit = findMinimalOrthogonalShift(groupUnit, blockers, terrain);
-            if (!shiftedUnit) {
-                resolvedUnitsById.clear();
-                return;
-            }
-            resolvedUnitsById.set(groupUnit.id, shiftedUnit);
-            if (!geometry.sameFootprint(groupUnit, shiftedUnit)) {
-                movedUnitIds.push(groupUnit.id);
-            }
-        });
-
-        if (resolvedUnitsById.size !== groupUnits.length) {
-            return null;
-        }
-
-        const resolvedUnits = groupUnits.map((groupUnit) => resolvedUnitsById.get(groupUnit.id));
-        if (!isLegalFormUpPosition(resolvedUnits, otherUnits, terrain)) {
-            return null;
-        }
-
-        return {
-            movedCount: movedStats.length,
-            triggerDistance: movedStats.reduce((total, entry) => total + entry.triggerDistance, 0),
-            translationDistance: movedStats.reduce((total, entry) => total + entry.translationDistance, 0),
-            unitIds: movedUnitIds,
-            units: resolvedUnits
-        };
-    }
-
-
-    function findBestFormUpCandidate(groupUnits, allUnits, activePlayerId, terrain) {
-        if (groupUnits.length === 0) {
-            return null;
-        }
-        const enemyUnits = allUnits.filter((unit) => getPlayerId(unit) !== activePlayerId);
-        const otherUnits = allUnits.filter((unit) => !groupUnits.some((groupUnit) => groupUnit.id === unit.id));
-        let best = null;
-
-        enemyUnits.forEach((enemyUnit) => {
-            if (geometry.hasOutline(enemyUnit)) {
-                const outlineCandidate = findOutlineGroupFormUp(groupUnits, enemyUnit, otherUnits, terrain);
-                if (!outlineCandidate) {
-                    return;
-                }
-                if (!best
-                    || outlineCandidate.movedCount > (best.movedCount || 0)
-                    || (outlineCandidate.movedCount === (best.movedCount || 0) && (
-                        outlineCandidate.approachPenalty < best.approachPenalty
-                        || (outlineCandidate.approachPenalty === best.approachPenalty && (
-                            outlineCandidate.triggerDistance < best.triggerDistance - data.COLLISION_EPSILON
-                            || (Math.abs(outlineCandidate.triggerDistance - best.triggerDistance) <= data.COLLISION_EPSILON
-                                && outlineCandidate.translationDistance < best.translationDistance - data.COLLISION_EPSILON)
-                        ))
-                    ))) {
-                    best = outlineCandidate;
-                }
-                return;
-            }
-            const splitFormUpForEnemy = shouldUseSplitFormUp(groupUnits[0].rotation, enemyUnit.rotation)
-                && !areOpposingLines(groupUnits[0].rotation, enemyUnit.rotation);
-            groupUnits.forEach((groupUnit) => {
-                const currentFriendlyCorners = geometry.getUnitCorners(groupUnit);
-                const currentOriginCorners = [currentFriendlyCorners.frontLeft, currentFriendlyCorners.frontRight];
-                const preferredApproach = getPreferredFormUpApproach(groupUnit, enemyUnit);
-                getFormUpOrientationOptions(groupUnit, enemyUnit).forEach((option) => {
-                    if (splitFormUpForEnemy) {
-                        const splitCandidate = buildSplitFormUpCandidate(groupUnits, enemyUnit, option, otherUnits, terrain);
-                        if (!splitCandidate) {
-                            return;
-                        }
-                        const approachPenalty = option.kind === preferredApproach ? 0 : 1;
-                        if (!best
-                            || splitCandidate.movedCount > (best.movedCount || 0)
-                            || (splitCandidate.movedCount === (best.movedCount || 0) && (
-                                approachPenalty < best.approachPenalty
-                                || (approachPenalty === best.approachPenalty && (
-                                    splitCandidate.triggerDistance < best.triggerDistance - data.COLLISION_EPSILON
-                                    || (Math.abs(splitCandidate.triggerDistance - best.triggerDistance) <= data.COLLISION_EPSILON
-                                        && splitCandidate.translationDistance < best.translationDistance - data.COLLISION_EPSILON)
-                                ))
-                            ))) {
-                            best = {
-                                movedCount: splitCandidate.movedCount,
-                                approachPenalty,
-                                triggerDistance: splitCandidate.triggerDistance,
-                                translationDistance: splitCandidate.translationDistance,
-                                unitIds: splitCandidate.unitIds,
-                                units: splitCandidate.units
-                            };
-                        }
-                        return;
-                    }
-                    const orientedGroup = geometry.rotateUnitsAroundCenter(groupUnits, option.targetRotation);
-                    const orientedUnit = orientedGroup.find((unit) => unit.id === groupUnit.id);
-                    const orientedFriendlyCorners = geometry.getUnitCorners(orientedUnit);
-                    const orientedOriginCorners = [orientedFriendlyCorners.frontLeft, orientedFriendlyCorners.frontRight];
-
-                    orientedOriginCorners.forEach((orientedOriginPoint, index) => {
-                        const triggerOriginPoint = currentOriginCorners[index];
-                        option.targetPoints.forEach((targetPoint) => {
-                            const triggerDistance = geometry.distance(triggerOriginPoint, targetPoint);
-                            if (triggerDistance > data.FORM_UP_DISTANCE + 0.5) {
-                                return;
-                            }
-                            const delta = geometry.subtract(targetPoint, orientedOriginPoint);
-                            const shiftedGroup = translateUnits(orientedGroup, delta);
-                            if (!isLegalFormUpPosition(shiftedGroup, otherUnits, terrain)) {
-                                return;
-                            }
-                            const approachPenalty = option.kind === preferredApproach ? 0 : 1;
-                            const translationDistance = geometry.distance(orientedOriginPoint, targetPoint);
-                            if (!best
-                                || approachPenalty < best.approachPenalty
-                                || (approachPenalty === best.approachPenalty && (
-                                    triggerDistance < best.triggerDistance - data.COLLISION_EPSILON
-                                    || (Math.abs(triggerDistance - best.triggerDistance) <= data.COLLISION_EPSILON && translationDistance < best.translationDistance - data.COLLISION_EPSILON)
-                                ))) {
-                                best = {
-                                    approachPenalty,
-                                    triggerDistance,
-                                    translationDistance,
-                                    unitIds: groupUnits.map((unit) => unit.id),
-                                    units: shiftedGroup
-                                };
-                            }
-                        });
-                    });
-                });
-            });
-        });
-
-        const perUnitOpposing = findBestPerUnitOpposingFormUpCandidate(groupUnits, enemyUnits, otherUnits, terrain);
-        if (perUnitOpposing && (!best || perUnitOpposing.movedCount > (best.movedCount || 0))) {
-            best = {
-                movedCount: perUnitOpposing.movedCount,
-                approachPenalty: best?.approachPenalty ?? 0,
-                triggerDistance: perUnitOpposing.triggerDistance,
-                translationDistance: perUnitOpposing.translationDistance,
-                unitIds: perUnitOpposing.unitIds,
-                units: perUnitOpposing.units
-            };
-        }
-
-        return best;
-    }
-
-
-    function isLegalFormUpPosition(groupUnits, otherUnits, terrain) {
-        for (let index = 0; index < groupUnits.length; index += 1) {
-            for (let inner = index + 1; inner < groupUnits.length; inner += 1) {
-                if (geometry.unitsOverlap(groupUnits[index], groupUnits[inner])) {
-                    return false;
-                }
-            }
-            if (severityFromTerrain(sampleUnitTerrain(groupUnits[index], terrain)) === TERRAIN_SEVERITY.impassable) {
-                return false;
-            }
-            for (const otherUnit of otherUnits) {
-                if (geometry.unitsOverlap(groupUnits[index], otherUnit)) {
-                    return false;
-                }
-            }
-        }
-        return true;
     }
 
 

@@ -78,6 +78,10 @@
                     <input id="formUpPreviewCheckbox" type="checkbox">
                     Form-Up Preview
                 </label>
+                <label id="zoneOfControlLabel">
+                    <input id="zoneOfControlCheckbox" type="checkbox">
+                    Zones of Control
+                </label>
                 <label id="cornerRotationLabel">
                     <input id="cornerRotationCheckbox" type="checkbox">
                     Corner Rotation
@@ -167,6 +171,17 @@
                 </header>
                 <div id="modeTileGrid" class="mode-tile-grid"></div>
             </section>
+            <section id="aiAnalysis" class="mode-stub ai-analysis" hidden aria-labelledby="aiAnalysisTitle">
+                <header class="setup-header">
+                    <p class="setup-kicker">AI Analysis</p>
+                    <h1 id="aiAnalysisTitle">Army trials</h1>
+                    <p>Each faction gets a set of frozen armies. Play every matchup, or give each army a shorter random schedule.</p>
+                </header>
+                <div id="aiAnalysisBody"></div>
+                <footer class="setup-actions">
+                    <button id="aiAnalysisBackButton" type="button">Back to Games</button>
+                </footer>
+            </section>
             <section id="modeStub" class="mode-stub" hidden aria-labelledby="modeStubTitle">
                 <header class="setup-header">
                     <p class="setup-kicker">Coming later</p>
@@ -202,6 +217,10 @@
                 <div id="armyColumns" class="army-columns"></div>
                 <footer class="setup-actions">
                     <p id="armyIdentityHint" class="army-identity-hint" hidden></p>
+                    <label id="competitionSeedLabel" class="defender-choice" hidden>
+                        Seed
+                        <input id="competitionSeedInput" type="number" min="1" step="1" inputmode="numeric">
+                    </label>
                     <label class="defender-choice">
                         Defender
                         <select id="defenderChoiceSelect">
@@ -460,6 +479,10 @@
     <script src="src/ai/move-apply.js"></script>
     <script src="src/ai/move.js"></script>
     <script src="src/ai/shooting.js"></script>
+    <script src="src/ai/analysis-stats.js"></script>
+    <script src="src/ai/analysis-game.js"></script>
+    <script src="src/ai/task-pool.js"></script>
+    <script src="src/ai/analysis-ui.js"></script>
     <script src="src/ai-evaluation.js"></script>
     <script src="src/controller.js"></script>
     <script src="src/selection-panel.js"></script>

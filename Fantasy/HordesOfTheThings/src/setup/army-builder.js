@@ -248,8 +248,7 @@
                             || player.colorId;
                     }
                     if (player.faction === data.RANDOM_IDENTITY) {
-                        const factions = [...data.FACTIONS];
-                        player.faction = factions[Math.floor(random() * factions.length)] || player.faction;
+                        player.faction = data.FACTIONS[Math.floor(random() * data.FACTIONS.length)] || player.faction;
                         this.pruneArmyToAllowedTypes(playerId);
                     }
                 });
@@ -305,9 +304,8 @@
             randomizeArmyPresentation(playerId, random = Math.random) {
                 const opponent = this.getPlayer(this.getOpponentPlayerId(playerId));
                 const colorIds = Object.keys(data.PLAYER_COLORS).filter((colorId) => colorId !== opponent?.colorId);
-                const factions = [...data.FACTIONS];
                 this.state.players[playerId].colorId = colorIds[Math.floor(random() * colorIds.length)] || this.state.players[playerId].colorId;
-                this.state.players[playerId].faction = factions[Math.floor(random() * factions.length)] || this.state.players[playerId].faction;
+                this.state.players[playerId].faction = data.FACTIONS[Math.floor(random() * data.FACTIONS.length)] || this.state.players[playerId].faction;
                 this.syncUiFromState();
             },
 

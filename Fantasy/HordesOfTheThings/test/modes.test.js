@@ -62,11 +62,52 @@ test('hotseat, single, and AI competition open the army builder with matching co
     app.returnToModeSelect();
     app.selectGameMode('single');
     assert.equal(app.state.players['player-2'].controller, 'computer');
+    assert.equal(app.state.players['player-1'].faction, 'Panda');
+    assert.equal(app.state.players['player-2'].faction, 'Undead');
 
     app.returnToModeSelect();
     app.selectGameMode('ai-competition');
     assert.equal(app.state.players['player-1'].controller, 'computer');
     assert.equal(app.state.players['player-2'].controller, 'computer');
+    assert.equal(app.state.players['player-1'].faction, data.RANDOM_IDENTITY);
+    assert.equal(app.state.players['player-2'].faction, data.RANDOM_IDENTITY);
+    assert.equal(app.getArmyDraft('player-1').random, true);
+    assert.equal(app.getArmyDraft('player-2').random, true);
+    assert.equal(app.state.players['player-1'].colorId, 'blue');
+    assert.equal(app.state.players['player-2'].colorId, 'red');
+    assert.ok(app.state.setup.competitionSeed > 0);
+});
+
+test('the same AI competition seed reproduces the armies and the defender', () => {
+    function roll(seed) {
+        const app = createModeApp();
+        app.chooseRandomArmy = function chooseRandomArmy(playerId, random) {
+            return HordesPrototype.prototype.chooseRandomArmy.call(this, playerId, random);
+        };
+        app.initializeTerrainPlacement = function initializeTerrainPlacement(random) {
+            return HordesPrototype.prototype.initializeTerrainPlacement.call(this, random);
+        };
+        app.renderTerrainPlacement = () => {};
+        app.selectGameMode('ai-competition');
+        app.state.setup.competitionSeed = seed;
+        app.state.setup.confirmation = 'armies';
+        app.confirmSetupStage();
+        const snapshot = {
+            factions: data.PLAYER_IDS.map((playerId) => app.state.players[playerId].faction),
+            counts: data.PLAYER_IDS.map((playerId) => app.getArmyDraft(playerId).counts),
+            generals: data.PLAYER_IDS.map((playerId) => app.getArmyDraft(playerId).generalType),
+            defender: app.getTerrainSetup().defenderPlayerId,
+            terrainKinds: app.getTerrainSetup().offers.map((offer) => offer.kind)
+        };
+        app.clearCompetitionRandom();
+        return snapshot;
+    }
+
+    const first = roll(424242);
+    const second = roll(424242);
+    const other = roll(424243);
+    assert.deepEqual(second, first);
+    assert.notDeepEqual(other, first);
 });
 
 test('gauntlet locks a random computer opponent and keeps the player army across battles', () => {
@@ -88,11 +129,16 @@ test('gauntlet locks a random computer opponent and keeps the player army across
     assert.equal(app.state.players['player-2'].faction, data.FACTIONS[1]);
 });
 
-test('AI analysis and campaign stay stubs', () => {
+test('AI analysis rolls armies and campaign stays a stub', () => {
     const app = createModeApp();
     app.selectGameMode('ai-analysis');
-    assert.equal(app.state.setupStage, 'mode-stub');
-    assert.equal(app.state.setup.stub.title, 'AI Analysis');
+    assert.equal(app.state.setupStage, 'ai-analysis');
+    assert.equal(app.state.setup.analysis.armies.length, data.FACTIONS.length * 5);
+    app.state.setup.analysis.armies.forEach((army) => {
+        assert.ok(data.FACTIONS.includes(army.faction));
+        assert.equal(army.points, 24);
+        assert.ok(army.generalType);
+    });
 
     app.returnToModeSelect();
     app.selectGameMode('campaign');

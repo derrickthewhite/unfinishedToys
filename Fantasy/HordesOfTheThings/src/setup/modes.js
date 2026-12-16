@@ -6,6 +6,15 @@
     root.HordesGameModes = factory(root.HordesData, root.HordesBlueNoise);
 }(typeof globalThis !== 'undefined' ? globalThis : this, function (data, blueNoise) {
     const SEASONS = Object.freeze(['spring', 'summer', 'fall', 'winter']);
+    let restoredRandom = null;
+
+    function normalizeCompetitionSeed(value) {
+        const seed = Math.floor(Number(value));
+        if (!Number.isFinite(seed) || seed <= 0) {
+            return (Math.floor(Math.random() * 1000000000) || 1) >>> 0;
+        }
+        return seed >>> 0;
+    }
     const GAME_MODES = Object.freeze([
         {
             id: 'hotseat',
@@ -44,8 +53,8 @@
         {
             id: 'ai-analysis',
             title: 'AI Analysis',
-            summary: 'Tools for inspecting computer play. Not built yet.',
-            kind: 'stub'
+            summary: 'Roll armies for every faction and play each army against each other army.',
+            kind: 'analysis'
         },
         {
             id: 'campaign',
@@ -131,9 +140,16 @@
                     this.beginSandboxCampaign();
                     return true;
                 }
+                if (mode.kind === 'analysis') {
+                    this.beginAiAnalysis();
+                    return true;
+                }
                 this.applyBattleModeControllers(mode);
                 if (mode.kind === 'gauntlet') {
                     this.beginGauntletSetup();
+                }
+                if (mode.id === 'ai-competition') {
+                    this.beginAiCompetitionSetup();
                 }
                 this.state.setupStage = 'army-builder';
                 this.updateStatus('Build the armies for this battle.');
@@ -150,6 +166,7 @@
             },
 
             returnToModeSelect() {
+                this.clearCompetitionRandom();
                 this.state.setupStage = 'mode-select';
                 if (this.state.setup) {
                     this.state.setup.confirmation = null;
@@ -157,6 +174,96 @@
                 }
                 this.updateStatus('Choose a kind of game.');
                 return true;
+            },
+
+            beginAiCompetitionSetup() {
+                this.clearCompetitionRandom();
+                data.PLAYER_IDS.forEach((playerId) => {
+                    this.state.players[playerId].faction = data.RANDOM_IDENTITY;
+                    const draft = this.getArmyDraft(playerId);
+                    draft.random = true;
+                    draft.counts = {};
+                    draft.generalType = null;
+                });
+                this.state.setup.competitionSeed = normalizeCompetitionSeed(null);
+            },
+
+            readCompetitionSeed() {
+                return normalizeCompetitionSeed(this.state.setup?.competitionSeed);
+            },
+
+            setCompetitionSeed(value) {
+                if (!this.state.setup) {
+                    return;
+                }
+                this.state.setup.competitionSeed = normalizeCompetitionSeed(value);
+            },
+
+            installCompetitionRandom() {
+                if (this.state.setup?.gameMode !== 'ai-competition' || this.state.setup.competitionRandomInstalled) {
+                    return;
+                }
+                const seed = this.readCompetitionSeed();
+                this.state.setup.competitionSeed = seed;
+                if (!restoredRandom) {
+                    restoredRandom = Math.random;
+                }
+                Math.random = blueNoise.mulberry32(seed);
+                this.state.setup.competitionRandomInstalled = true;
+            },
+
+            installCompetitionArmy(playerId, army) {
+                const player = this.state.players[playerId];
+                player.faction = army.faction;
+                player.colorId = playerId === 'player-1' ? 'blue' : 'red';
+                player.controller = 'computer';
+                const draft = this.getArmyDraft(playerId);
+                draft.random = false;
+                draft.counts = { ...(army.counts || {}) };
+                draft.generalType = army.generalType || null;
+            },
+
+            settleCompetitionReplay() {
+                const replay = this.state.setup?.competitionReplay;
+                if (!replay || replay.settled || this.state.setup?.gameMode !== 'ai-competition') {
+                    return;
+                }
+                const defender = Math.random() < 0.5 ? replay.home : replay.away;
+                const attacker = defender === replay.home ? replay.away : replay.home;
+                this.installCompetitionArmy('player-1', defender);
+                this.installCompetitionArmy('player-2', attacker);
+                this.state.setup.defenderChoice = 'player-1';
+                replay.settled = true;
+            },
+
+            beginCompetitionReplay(replay) {
+                if (!replay?.home || !replay?.away || !replay.seed) {
+                    return;
+                }
+                this.selectGameMode('ai-competition');
+                const seed = normalizeCompetitionSeed(replay.seed);
+                this.state.setup.competitionSeed = seed;
+                this.state.setup.competitionReplay = {
+                    home: replay.home,
+                    away: replay.away,
+                    settled: false
+                };
+                this.installCompetitionArmy('player-1', replay.home);
+                this.installCompetitionArmy('player-2', replay.away);
+                this.state.setup.defenderChoice = 'coin-flip';
+                this.state.setup.confirmation = 'armies';
+                this.confirmSetupStage();
+                this.updateStatus(`AI competition. Seed ${seed}.`);
+            },
+
+            clearCompetitionRandom() {
+                if (restoredRandom) {
+                    Math.random = restoredRandom;
+                    restoredRandom = null;
+                }
+                if (this.state.setup) {
+                    this.state.setup.competitionRandomInstalled = false;
+                }
             },
 
             beginGauntletSetup() {

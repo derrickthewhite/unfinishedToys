@@ -22,14 +22,15 @@
             require('./ai/move.js'),
             require('./ai/shooting.js'),
             require('./ai-evaluation.js'),
+            require('./ai/analysis-ui.js'),
             require('./controller.js'),
             require('./selection-panel.js'),
             require('./victory.js')
         );
         return;
     }
-    root.HordesPrototypeApp = factory(root.HordesData, root.HordesGeometry, root.HordesRules, root.HordesHistory, root.HordesTerrainPlacement, root.HordesArmyBuilder, root.HordesGameModes, root.HordesPersistence, root.HordesGameSettings, root.HordesBoardInput, root.HordesBoardInteraction, root.HordesBoardRender, root.HordesGameFlow, root.HordesReserve, root.HordesLurkers, root.HordesSetupCamera, root.HordesUnitDeployment, root.HordesAi, root.HordesMoveAi, root.HordesShootingAi, root.HordesAiEvaluation, root.HordesController, root.HordesSelectionPanel, root.HordesVictory);
-}(typeof globalThis !== 'undefined' ? globalThis : this, function (data, geometry, rules, history, terrainPlacement, armyBuilder, gameModes, persistence, gameSettings, boardInput, boardInteraction, boardRender, gameFlow, reserve, lurkers, setupCamera, unitDeployment, ai, moveAi, shootingAi, aiEvaluation, controller, selectionPanel, victory) {
+    root.HordesPrototypeApp = factory(root.HordesData, root.HordesGeometry, root.HordesRules, root.HordesHistory, root.HordesTerrainPlacement, root.HordesArmyBuilder, root.HordesGameModes, root.HordesPersistence, root.HordesGameSettings, root.HordesBoardInput, root.HordesBoardInteraction, root.HordesBoardRender, root.HordesGameFlow, root.HordesReserve, root.HordesLurkers, root.HordesSetupCamera, root.HordesUnitDeployment, root.HordesAi, root.HordesMoveAi, root.HordesShootingAi, root.HordesAiEvaluation, root.HordesAiAnalysis, root.HordesController, root.HordesSelectionPanel, root.HordesVictory);
+}(typeof globalThis !== 'undefined' ? globalThis : this, function (data, geometry, rules, history, terrainPlacement, armyBuilder, gameModes, persistence, gameSettings, boardInput, boardInteraction, boardRender, gameFlow, reserve, lurkers, setupCamera, unitDeployment, ai, moveAi, shootingAi, aiEvaluation, aiAnalysis, controller, selectionPanel, victory) {
     class HordesPrototype {
         constructor() {
             this.canvas = document.getElementById('boardCanvas');
@@ -80,6 +81,9 @@
                 modeStubTitle: document.getElementById('modeStubTitle'),
                 modeStubBody: document.getElementById('modeStubBody'),
                 modeStubBackButton: document.getElementById('modeStubBackButton'),
+                aiAnalysis: document.getElementById('aiAnalysis'),
+                aiAnalysisBody: document.getElementById('aiAnalysisBody'),
+                aiAnalysisBackButton: document.getElementById('aiAnalysisBackButton'),
                 sandboxCampaign: document.getElementById('sandboxCampaign'),
                 sandboxCanvas: document.getElementById('sandboxCanvas'),
                 sandboxSeasonLabel: document.getElementById('sandboxSeasonLabel'),
@@ -92,6 +96,8 @@
                 armyColumns: document.getElementById('armyColumns'),
                 armyIdentityHint: document.getElementById('armyIdentityHint'),
                 defenderChoiceSelect: document.getElementById('defenderChoiceSelect'),
+                competitionSeedLabel: document.getElementById('competitionSeedLabel'),
+                competitionSeedInput: document.getElementById('competitionSeedInput'),
                 acceptArmiesButton: document.getElementById('acceptArmiesButton'),
                 setupPending: document.getElementById('setupPending'),
                 setupPendingText: document.getElementById('setupPendingText'),
@@ -151,6 +157,8 @@
                 snapLabel: document.getElementById('snapLabel'),
                 formUpPreviewCheckbox: document.getElementById('formUpPreviewCheckbox'),
                 formUpPreviewLabel: document.getElementById('formUpPreviewLabel'),
+                zoneOfControlCheckbox: document.getElementById('zoneOfControlCheckbox'),
+                zoneOfControlLabel: document.getElementById('zoneOfControlLabel'),
                 cornerRotationCheckbox: document.getElementById('cornerRotationCheckbox'),
                 cornerRotationLabel: document.getElementById('cornerRotationLabel'),
                 rangedAreaCheckbox: document.getElementById('rangedAreaCheckbox'),
@@ -260,6 +268,7 @@
                 gameSettingsModalOpen: false,
                 snapEnabled: true,
                 showFormUpPreview: false,
+                showZoneOfControl: false,
                 singleRotationMode: 'center',
                 showRangedArea: false,
                 showGeneralReach: false,
@@ -363,6 +372,12 @@
                 }
                 this.confirmTerrainPlacement();
                 return;
+            }
+            if (typeof this.installCompetitionRandom === 'function') {
+                this.installCompetitionRandom();
+            }
+            if (typeof this.settleCompetitionReplay === 'function') {
+                this.settleCompetitionReplay();
             }
             this.resolveRandomArmySetup();
             if (typeof this.snapshotGauntletPlayer === 'function') {
@@ -504,6 +519,9 @@
             if (this.ui.modeStubBackButton) {
                 this.ui.modeStubBackButton.addEventListener('click', () => this.returnToModeSelect());
             }
+            if (this.ui.aiAnalysisBackButton) {
+                this.ui.aiAnalysisBackButton.addEventListener('click', () => this.returnToModeSelect());
+            }
             if (this.ui.sandboxBackButton) {
                 this.ui.sandboxBackButton.addEventListener('click', () => this.returnToModeSelect());
             }
@@ -515,6 +533,12 @@
             }
             if (this.ui.defenderChoiceSelect) {
                 this.ui.defenderChoiceSelect.addEventListener('change', () => this.setDefenderChoice(this.ui.defenderChoiceSelect.value));
+            }
+            if (this.ui.competitionSeedInput) {
+                this.ui.competitionSeedInput.addEventListener('change', () => {
+                    this.setCompetitionSeed(this.ui.competitionSeedInput.value);
+                    this.ui.competitionSeedInput.value = String(this.state.setup?.competitionSeed || '');
+                });
             }
             if (this.ui.flipBoardButton) {
                 this.ui.flipBoardButton.addEventListener('click', () => this.toggleBoardView());
@@ -617,6 +641,14 @@
                 this.requestRender();
                 this.updateStatus(`Form-up preview ${this.state.showFormUpPreview ? 'enabled' : 'disabled'}.`);
             });
+            if (this.ui.zoneOfControlCheckbox) {
+                this.ui.zoneOfControlCheckbox.addEventListener('change', () => {
+                    this.state.showZoneOfControl = this.ui.zoneOfControlCheckbox.checked;
+                    this.syncUiFromState();
+                    this.requestRender();
+                    this.updateStatus(`Zones of control ${this.state.showZoneOfControl ? 'shown' : 'hidden'}.`);
+                });
+            }
             this.ui.cornerRotationCheckbox.addEventListener('change', () => {
                 this.state.singleRotationMode = this.ui.cornerRotationCheckbox.checked ? 'front-corner' : 'center';
                 this.updateStatus(`Single-unit rotation mode: ${this.state.singleRotationMode === 'front-corner' ? 'front corner' : 'center'}.`);
@@ -867,17 +899,21 @@
         }
 
         syncCanvasResolution() {
-            const displayWidth = Math.max(900, Math.round(this.canvas.clientWidth * window.devicePixelRatio));
-            const displayHeight = Math.max(600, Math.round(this.canvas.clientHeight * window.devicePixelRatio));
-            if (this.canvas.width === displayWidth && this.canvas.height === displayHeight) {
-                return false;
+            const cssWidth = Math.max(1, this.canvas.clientWidth || 0);
+            const cssHeight = Math.max(1, this.canvas.clientHeight || 0);
+            const pixelRatio = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
+            const displayWidth = Math.max(1, Math.round(cssWidth * pixelRatio));
+            const displayHeight = Math.max(1, Math.round(cssHeight * pixelRatio));
+            const resized = this.canvas.width !== displayWidth || this.canvas.height !== displayHeight;
+            if (resized) {
+                this.canvas.width = displayWidth;
+                this.canvas.height = displayHeight;
             }
-            this.canvas.width = displayWidth;
-            this.canvas.height = displayHeight;
-            this.ctx.setTransform(1, 0, 0, 1, 0, 0);
-            this.ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
-            this.requestRender();
-            return true;
+            this.ctx.setTransform(displayWidth / cssWidth, 0, 0, displayHeight / cssHeight, 0, 0);
+            if (resized) {
+                this.requestRender();
+            }
+            return resized;
         }
 
         getUnitById(unitId) {
@@ -916,6 +952,10 @@
             }
             if (this.ui.modeSelect) this.ui.modeSelect.hidden = this.state.setupStage !== 'mode-select';
             if (this.ui.modeStub) this.ui.modeStub.hidden = this.state.setupStage !== 'mode-stub';
+            if (this.ui.aiAnalysis) this.ui.aiAnalysis.hidden = this.state.setupStage !== 'ai-analysis';
+            if (this.state.setupStage === 'ai-analysis' && typeof this.renderAiAnalysis === 'function') {
+                this.renderAiAnalysis();
+            }
             if (this.ui.sandboxCampaign) this.ui.sandboxCampaign.hidden = this.state.setupStage !== 'sandbox';
             if (this.ui.armyBuilder) this.ui.armyBuilder.hidden = this.state.setupStage !== 'army-builder';
             if (this.ui.terrainPlacement) this.ui.terrainPlacement.hidden = this.state.setupStage !== 'terrain-placement';
@@ -955,6 +995,14 @@
             }
             if (this.state.setupStage === 'army-builder') {
                 this.renderArmyBuilder();
+                const showSeed = this.state.setup?.gameMode === 'ai-competition';
+                if (this.ui.competitionSeedLabel) {
+                    this.ui.competitionSeedLabel.hidden = !showSeed;
+                }
+                const seedFocused = typeof document !== 'undefined' && document.activeElement === this.ui.competitionSeedInput;
+                if (this.ui.competitionSeedInput && showSeed && !seedFocused) {
+                    this.ui.competitionSeedInput.value = String(this.state.setup.competitionSeed || '');
+                }
                 const identityConflict = this.getArmyIdentityConflict();
                 if (this.ui.acceptArmiesButton) this.ui.acceptArmiesButton.disabled = !this.canAcceptArmies();
                 if (this.ui.armyIdentityHint) {
@@ -1020,6 +1068,9 @@
             this.ui.stepMoveButton.hidden = this.state.mode !== 'game' || this.state.phase !== 'move' || !localActive;
             this.ui.snapLabel.hidden = false;
             this.ui.formUpPreviewLabel.hidden = false;
+            if (this.ui.zoneOfControlLabel) {
+                this.ui.zoneOfControlLabel.hidden = false;
+            }
             this.ui.cornerRotationLabel.hidden = false;
             this.ui.rangedAreaLabel.hidden = false;
             if (this.ui.generalReachLabel) {
@@ -1083,6 +1134,9 @@
                 || this.state.draft.invalidIds.size > 0;
             this.ui.snapCheckbox.checked = this.state.snapEnabled;
             this.ui.formUpPreviewCheckbox.checked = this.state.showFormUpPreview;
+            if (this.ui.zoneOfControlCheckbox) {
+                this.ui.zoneOfControlCheckbox.checked = Boolean(this.state.showZoneOfControl);
+            }
             this.ui.cornerRotationCheckbox.checked = this.state.singleRotationMode === 'front-corner';
             this.ui.rangedAreaCheckbox.checked = this.state.showRangedArea;
             if (this.ui.generalReachCheckbox) {
@@ -1167,6 +1221,7 @@
     ai.install(HordesPrototype);
     moveAi.install(HordesPrototype);
     aiEvaluation.install(HordesPrototype);
+    aiAnalysis.install(HordesPrototype);
     shootingAi.install(HordesPrototype);
     controller.install(HordesPrototype);
     selectionPanel.install(HordesPrototype);

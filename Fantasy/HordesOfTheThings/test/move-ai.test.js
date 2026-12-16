@@ -4,9 +4,11 @@ const assert = require('node:assert/strict');
 const moveAi = require('../src/ai/move.js');
 const {
     data,
+    geometry,
     rules,
     createBlade,
     createArtillery,
+    createRankPair,
     createAppHarness
 } = require('./harness.js');
 
@@ -88,6 +90,49 @@ test('scoreFightQuality rewards stacked support and matchup on a new contact', (
     assert.ok(quality.modifiers > 0);
     assert.ok(quality.matchup > 0);
     assert.ok(quality.newContact > 0);
+});
+
+test('scoreFightQuality credits a delivered flank or rear and penalizes receiving one', () => {
+    const terrain = createEmptyTerrain();
+    const flanker = {
+        ...createBlade('atk', 100, 200),
+        rotation: Math.PI / 2
+    };
+    const flanked = {
+        ...createBlade('def', 100, 200, 'player-2'),
+        type: 'Hero',
+        depth: 40,
+        troopClass: 'mounted',
+        rotation: 0,
+        strength: { infantry: 5, mounted: 5 }
+    };
+    const delivered = moveAi.scoreFightQuality(
+        [{ ...flanker, y: 400 }, flanked],
+        [flanker, flanked],
+        'player-1',
+        terrain,
+        ['atk']
+    );
+    const suffered = moveAi.scoreFightQuality(
+        [{ ...flanked, playerId: 'player-1', y: 400 }, { ...flanker, playerId: 'player-2' }],
+        [{ ...flanked, playerId: 'player-1' }, { ...flanker, playerId: 'player-2' }],
+        'player-1',
+        terrain,
+        ['def']
+    );
+    const rearAttacker = createBlade('rear', 100, 220);
+    const rearTarget = { ...createBlade('front', 100, 200, 'player-2'), rotation: 0 };
+    const rear = moveAi.scoreFightQuality(
+        [{ ...rearAttacker, y: 400 }, rearTarget],
+        [rearAttacker, rearTarget],
+        'player-1',
+        terrain,
+        ['rear']
+    );
+
+    assert.equal(delivered.modifiers, 1);
+    assert.equal(suffered.modifiers, -1);
+    assert.equal(rear.modifiers, 1);
 });
 
 test('scoreFormationSupport rewards dressing a straggler into an existing rank', () => {
@@ -887,12 +932,13 @@ test('scoreRangedOpportunity penalizes moving a Magician away from a valid targe
     assert.equal(bladeOpp, 0, 'non-ranged units should have zero ranged opportunity score');
 });
 
-test('findBestAutoMove does not move a Magician that already has a target in range', () => {
+test('findBestAutoMove reserves a Magician shot instead of moving when a target is in range', () => {
     // Magician at y=300 facing up; enemy Blade at y=200 (100mm away, within 150mm range).
-    // The AI has 4 moves. Moving the Magician costs 2 PIPs and wastes the attack.
+    // Reserving the shot should beat advancing the Magician or a distant friendly.
     const mag = createMagician('m1', 100, 300);
+    const spear = createSpear('s1', 400, 500);
     const enemy = { ...createBlade('e1', 100, 200), playerId: 'player-2', rotation: Math.PI };
-    const units = [mag, enemy];
+    const units = [mag, spear, enemy];
     const terrain = createEmptyTerrain();
 
     const suggestion = moveAi.findBestAutoMove({
@@ -903,13 +949,104 @@ test('findBestAutoMove does not move a Magician that already has a target in ran
         getPlayerId
     });
 
-    // Either no move, or the Magician was not moved.
-    if (suggestion) {
-        assert.ok(
-            !suggestion.unitIds.includes('m1'),
-            `Magician should not be moved when it already has a target in range (got: ${JSON.stringify(suggestion.unitIds)})`
-        );
-    }
+    assert.ok(suggestion);
+    assert.equal(suggestion.moveKind, 'hold-magician-shot');
+    assert.deepEqual(suggestion.unitIds, ['m1']);
+    assert.ok(suggestion.score >= 6, `expected a high reservation score, got ${suggestion.score}`);
+    const after = suggestion.afterUnits.find((unit) => unit.id === 'm1');
+    assert.equal(after.x, mag.x);
+    assert.equal(after.y, mag.y);
+    assert.equal(after.heldShot, true);
+    assert.equal(mag.heldShot, undefined);
+});
+
+test('findBestAutoMove prefers reserving the Magician who can shoot the better target', () => {
+    const heroMagician = createMagician('m-hero', 100, 300);
+    const bladeMagician = createMagician('m-blade', 700, 300);
+    const hero = {
+        ...createHero('hero', 100, 200, 'player-2'),
+        rotation: Math.PI
+    };
+    const blade = { ...createBlade('blade', 700, 200, 'player-2'), rotation: Math.PI };
+    const suggestion = moveAi.findBestAutoMove({
+        units: [bladeMagician, heroMagician, hero, blade],
+        terrain: createEmptyTerrain(),
+        activePlayerId: 'player-1',
+        remainingMoves: 4,
+        getPlayerId
+    });
+
+    assert.equal(suggestion.moveKind, 'hold-magician-shot');
+    assert.deepEqual(suggestion.unitIds, ['m-hero']);
+});
+
+test('findBestAutoMove does not reserve a Magician shot without a target or enough PIPs', () => {
+    const mag = createMagician('m1', 100, 300);
+    const farEnemy = { ...createBlade('e1', 100, 900), playerId: 'player-2', rotation: Math.PI };
+    const outOfRange = moveAi.collectHoldMagicianShotCandidates({
+        units: [mag, farEnemy],
+        terrain: createEmptyTerrain(),
+        activePlayerId: 'player-1',
+        remainingMoves: 4,
+        getPlayerId
+    });
+    assert.equal(outOfRange.length, 0);
+
+    const inRange = { ...createBlade('e2', 100, 200), playerId: 'player-2', rotation: Math.PI };
+    const shortOnPips = moveAi.collectHoldMagicianShotCandidates({
+        units: [mag, inRange],
+        terrain: createEmptyTerrain(),
+        activePlayerId: 'player-1',
+        remainingMoves: 1,
+        getPlayerId
+    });
+    assert.equal(shortOnPips.length, 0);
+
+    mag.heldShot = true;
+    const alreadyHeld = moveAi.collectHoldMagicianShotCandidates({
+        units: [mag, inRange],
+        terrain: createEmptyTerrain(),
+        activePlayerId: 'player-1',
+        remainingMoves: 4,
+        getPlayerId
+    });
+    assert.equal(alreadyHeld.length, 0);
+});
+
+test('playComputerMove reserves a Magician shot and undo releases it', async () => {
+    const mag = createMagician('m1', 100, 300);
+    const enemy = { ...createBlade('e1', 100, 200), playerId: 'player-2', rotation: Math.PI };
+    const app = createAppHarness({
+        state: {
+            setupStage: 'game',
+            mode: 'game',
+            phase: 'move',
+            activePlayerId: 'player-1',
+            remainingMoves: 4,
+            units: [mag, enemy],
+            terrain: createEmptyTerrain(),
+            homeEdgeByPlayerId: { 'player-1': 'bottom', 'player-2': 'top' }
+        }
+    });
+    app.state.players['player-1'].controller = 'computer';
+    app._skipControllerDelay = true;
+    wireDraftValidation(app);
+    app.resetControllerRuntime();
+
+    const result = await app.playComputerMove();
+
+    assert.equal(result, 'moved');
+    assert.equal(mag.heldShot, true);
+    assert.equal(mag.movedThisTurn, false);
+    assert.equal(app.state.remainingMoves, 2);
+    assert.equal(app.state.phase, 'move');
+    assert.equal(app.getShootingDeclareCost(mag, false), 0);
+    assert.equal(app.getComputerMoveArrows().length, 0);
+
+    app.undoFinishedMove();
+    assert.equal(mag.heldShot, false);
+    assert.equal(app.state.remainingMoves, 4);
+    app.resetControllerRuntime();
 });
 
 test('findBestAutoMoveAsync scores move candidates after form-up without melee preview crash', async () => {
@@ -1071,4 +1208,38 @@ test('findBestAutoMoveAsync steps a blade up to the line when the rest have alre
         result.suggestion.breakdown.lineStep > 0,
         `expected the blade to close up on the line, got lineStep ${result.suggestion.breakdown.lineStep}`
     );
+});
+
+test('evaluation labels and ghosts cover every unit in a formation move', () => {
+    const aiEvaluation = require('../src/ai-evaluation.js');
+    const blades = createRankPair('a', 'b', 100, 200, 0);
+    const label = moveAi.describeMoveEvaluationLabel({
+        analysis: { type: 'rank' },
+        unitIds: ['a', 'b'],
+        moveKind: 'forward',
+        distance: 50,
+        afterUnits: blades
+    });
+    assert.equal(label, 'Blade ×2 · rank · forward 50 mm');
+
+    const decorated = aiEvaluation.decorateEvaluationCandidates([{
+        label,
+        score: 1.2,
+        elapsedMs: 4,
+        moveKind: 'forward',
+        distance: 50,
+        unitIds: ['a', 'b'],
+        afterUnits: blades
+    }], 'a');
+    assert.equal(decorated.length, 1);
+    assert.deepEqual(decorated[0].afterUnits.map((unit) => unit.id), ['a', 'b']);
+
+    const app = createAppHarness();
+    app.state.aiEvaluationMode = true;
+    app.state.moveEvaluation = { loading: false, candidates: decorated };
+    const [marker] = app.getMoveEvaluationMarkers();
+    const left = geometry.getUnitCenter(blades[0]);
+    const right = geometry.getUnitCenter(blades[1]);
+    assert.ok(Math.abs(marker.center.x - ((left.x + right.x) / 2)) < 0.01);
+    assert.ok(Math.abs(marker.center.y - ((left.y + right.y) / 2)) < 0.01);
 });

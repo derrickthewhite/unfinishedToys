@@ -313,6 +313,14 @@
                     }
                 });
             }
+            if (entry.kind === 'hold-magician-shot') {
+                entry.unitIds.forEach((unitId) => {
+                    const heldUnit = this.getUnitById(unitId);
+                    if (heldUnit) {
+                        heldUnit.heldShot = false;
+                    }
+                });
+            }
             this.state.remainingMoves += entry.moveCost;
             if (this.state.autoMoveGhost && geometry.sameIdSet(this.state.autoMoveGhost.unitIds, entry.unitIds)) {
                 this.state.autoMoveGhost = null;
@@ -1087,6 +1095,9 @@
                 () => this.rollDie(),
                 this.state.activePlayerId
             );
+            if (typeof this.recordAnalysisCombat === 'function') {
+                this.recordAnalysisCombat('shooting', result);
+            }
             this.state.units = result.units;
             this.recordLosses(result.destroyedUnits);
             this.state.combatResolution = this.buildCombatResolution(snapshot, result, 'shooting');
@@ -1144,6 +1155,9 @@
                 const committed = committedFlyerIds.has(unit.id) || Boolean(unit.grounded);
                 unit.grounded = committed && postMelee.participantIds.has(unit.id);
             });
+            if (typeof this.recordAnalysisCombat === 'function') {
+                this.recordAnalysisCombat('melee', result);
+            }
             this.state.units = result.units;
             this.recordLosses(result.destroyedUnits);
             this.state.combatResolution = this.buildCombatResolution(snapshot, result, 'melee');
@@ -1373,6 +1387,7 @@
             const result = rules.validateDraftState(this.state.draft, this.state.units, this.state.terrain);
             this.state.draft.invalidIds = result.invalidIds;
             this.state.draft.reasonById = result.reasonById;
+            this.state.draft.labelsById = result.labelsById;
             this.state.draft.cornerViolations = result.cornerViolations;
             this.syncUiFromState();
         }

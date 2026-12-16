@@ -105,6 +105,25 @@ test('army builder random actions create an exact army and can clear it', () => 
     assert.equal(app.getArmyValue('player-1'), 0);
 });
 
+test('random factions are rolled separately and may match', () => {
+    const app = createAppHarness({
+        state: { setupStage: 'army-builder', setup: { armies: Object.create(HordesPrototype.prototype).createArmyDrafts(), confirmation: null } }
+    });
+    app.state.players['player-1'].faction = data.RANDOM_IDENTITY;
+    app.state.players['player-2'].faction = data.RANDOM_IDENTITY;
+
+    app.resolveRandomArmySetup(() => 0);
+    assert.equal(app.state.players['player-1'].faction, data.FACTIONS[0]);
+    assert.equal(app.state.players['player-2'].faction, data.FACTIONS[0]);
+
+    app.state.players['player-1'].faction = data.RANDOM_IDENTITY;
+    app.state.players['player-2'].faction = data.RANDOM_IDENTITY;
+    const draws = [0, 0.99];
+    app.resolveRandomArmySetup(() => draws.shift());
+    assert.equal(app.state.players['player-1'].faction, data.FACTIONS[0]);
+    assert.equal(app.state.players['player-2'].faction, data.FACTIONS[data.FACTIONS.length - 1]);
+});
+
 test('a random faction forces a random army and locks composition', () => {
     const app = createAppHarness({
         state: { setupStage: 'army-builder', setup: { armies: Object.create(HordesPrototype.prototype).createArmyDrafts(), confirmation: null } }

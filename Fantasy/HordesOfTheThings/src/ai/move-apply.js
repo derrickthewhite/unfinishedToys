@@ -189,6 +189,63 @@
     }
 
 
+    function takeTaskPool() {
+        if (typeof globalThis === 'undefined' || globalThis.hordesDisableTaskPool) {
+            return null;
+        }
+        if (!globalThis.hordesTaskPool && typeof globalThis.HordesTaskPool?.getTaskPool === 'function') {
+            globalThis.HordesTaskPool.getTaskPool();
+        }
+        const pool = globalThis.hordesTaskPool;
+        if (!pool || pool.healthy === false || typeof pool.scoreCandidates !== 'function') {
+            return null;
+        }
+        return pool;
+    }
+
+
+    function serializeSearchContext(context) {
+        return {
+            units: context.units,
+            terrain: context.terrain,
+            activePlayerId: context.activePlayerId,
+            remainingMoves: context.remainingMoves,
+            snapEnabled: context.snapEnabled,
+            reserveUnits: context.reserveUnits || [],
+            homeEdgeByPlayerId: {
+                'player-1': context.getHomeEdge?.('player-1') || null,
+                'player-2': context.getHomeEdge?.('player-2') || null
+            }
+        };
+    }
+
+
+    function trackScoredCandidate(context, scored, trackers) {
+        if (!scored) {
+            return;
+        }
+        if (!trackers.best || scored.score > trackers.best.score) {
+            trackers.best = scored;
+        }
+        if (scored.moveKind === 'reserve-deploy'
+            && (!trackers.bestReserveDeploy || scored.score > trackers.bestReserveDeploy.score)) {
+            trackers.bestReserveDeploy = scored;
+        }
+        if (scored.moveKind === 'ensorcelled-return'
+            && (!trackers.bestEnsorcelledReturn || scored.score > trackers.bestEnsorcelledReturn.score)) {
+            trackers.bestEnsorcelledReturn = scored;
+        }
+        if (improvesBadTerrain(context.units, scored, context.terrain)
+            && (!trackers.bestTerrainEscape || scored.score > trackers.bestTerrainEscape.score)) {
+            trackers.bestTerrainEscape = scored;
+        }
+        if (clearsWaterExposure(context.units, scored, context.terrain)
+            && (!trackers.bestWaterClear || scored.score > trackers.bestWaterClear.score)) {
+            trackers.bestWaterClear = scored;
+        }
+    }
+
+
     async function findBestAutoMoveAsync(context, hooks = {}) {
         const {
             shouldCancel,
@@ -210,12 +267,13 @@
         }
 
         const candidates = collectExtendedMoveCandidates(context);
-        const forwardCache = new Map();
-        let best = null;
-        let bestTerrainEscape = null;
-        let bestWaterClear = null;
-        let bestReserveDeploy = null;
-        let bestEnsorcelledReturn = null;
+        const trackers = {
+            best: null,
+            bestTerrainEscape: null,
+            bestWaterClear: null,
+            bestReserveDeploy: null,
+            bestEnsorcelledReturn: null
+        };
 
         onProgress?.({
             phase: 'searching',
@@ -229,6 +287,45 @@
             return { cancelled: true, suggestion: null };
         }
 
+        const pool = candidates.length >= 8 ? takeTaskPool() : null;
+        if (pool) {
+            try {
+                const scoredList = await pool.scoreCandidates(serializeSearchContext(context), candidates);
+                if (shouldCancel?.()) {
+                    return { cancelled: true, suggestion: null };
+                }
+                scoredList.forEach((scored) => trackScoredCandidate(context, scored, trackers));
+                onProgress?.({
+                    phase: 'evaluating',
+                    message: `Scored ${candidates.length} candidates`,
+                    current: candidates.length,
+                    total: candidates.length,
+                    bestScore: trackers.best?.score ?? null
+                });
+                return {
+                    cancelled: false,
+                    suggestion: resolveBestCandidate(
+                        context,
+                        trackers.best,
+                        trackers.bestTerrainEscape,
+                        trackers.bestWaterClear,
+                        trackers.bestReserveDeploy,
+                        trackers.bestEnsorcelledReturn
+                    )
+                };
+            } catch (error) {
+                if (typeof pool.fail === 'function') {
+                    pool.fail(error);
+                }
+                trackers.best = null;
+                trackers.bestTerrainEscape = null;
+                trackers.bestWaterClear = null;
+                trackers.bestReserveDeploy = null;
+                trackers.bestEnsorcelledReturn = null;
+            }
+        }
+
+        const forwardCache = new Map();
         for (let index = 0; index < candidates.length; index += 1) {
             if (shouldCancel?.()) {
                 return { cancelled: true, suggestion: null };
@@ -243,31 +340,11 @@
                 message: `Scoring ${moveLabel} (${index + 1}/${candidates.length})`,
                 current: index + 1,
                 total: candidates.length,
-                bestScore: best?.score ?? null
+                bestScore: trackers.best?.score ?? null
             });
 
             const scored = simulateMoveCandidate(context, candidate, forwardCache);
-            if (scored) {
-                if (!best || scored.score > best.score) {
-                    best = scored;
-                }
-                if (candidate.moveKind === 'reserve-deploy'
-                    && (!bestReserveDeploy || scored.score > bestReserveDeploy.score)) {
-                    bestReserveDeploy = scored;
-                }
-                if (candidate.moveKind === 'ensorcelled-return'
-                    && (!bestEnsorcelledReturn || scored.score > bestEnsorcelledReturn.score)) {
-                    bestEnsorcelledReturn = scored;
-                }
-                if (improvesBadTerrain(context.units, scored, context.terrain)
-                    && (!bestTerrainEscape || scored.score > bestTerrainEscape.score)) {
-                    bestTerrainEscape = scored;
-                }
-                if (clearsWaterExposure(context.units, scored, context.terrain)
-                    && (!bestWaterClear || scored.score > bestWaterClear.score)) {
-                    bestWaterClear = scored;
-                }
-            }
+            trackScoredCandidate(context, scored, trackers);
 
             if (index % yieldEvery === yieldEvery - 1 || index === candidates.length - 1) {
                 await yieldToBrowser();
@@ -279,11 +356,11 @@
 
         const suggestion = resolveBestCandidate(
             context,
-            best,
-            bestTerrainEscape,
-            bestWaterClear,
-            bestReserveDeploy,
-            bestEnsorcelledReturn
+            trackers.best,
+            trackers.bestTerrainEscape,
+            trackers.bestWaterClear,
+            trackers.bestReserveDeploy,
+            trackers.bestEnsorcelledReturn
         );
         return { cancelled: false, suggestion };
     }
@@ -343,14 +420,42 @@
         if (moveKind === 'ensorcelled-return') {
             return 'ensorcelled return';
         }
+        if (moveKind === 'hold-magician-shot') {
+            return 'reserve shot';
+        }
         return moveKind;
+    }
+
+
+    function describeFormationRoster(scored) {
+        const byId = new Map((scored.afterUnits || []).map((unit) => [unit.id, unit]));
+        const types = (scored.unitIds || [])
+            .map((unitId) => byId.get(unitId)?.type)
+            .filter(Boolean);
+        if (types.length === 0) {
+            return null;
+        }
+        const groups = [];
+        types.forEach((type) => {
+            const last = groups[groups.length - 1];
+            if (last && last.type === type) {
+                last.count += 1;
+                return;
+            }
+            groups.push({ type, count: 1 });
+        });
+        return groups
+            .map((group) => (group.count > 1 ? `${group.type} ×${group.count}` : group.type))
+            .join(', ');
     }
 
 
     function describeMoveEvaluationLabel(scored) {
         const formation = scored.analysis?.type || 'group';
-        const count = scored.unitIds.length;
-        const formationLabel = count > 1 ? `${formation}×${count}` : formation;
+        const roster = describeFormationRoster(scored);
+        const formationLabel = roster
+            ? `${roster} · ${formation}`
+            : ((scored.unitIds || []).length > 1 ? `${formation}×${scored.unitIds.length}` : formation);
         return `${formationLabel} · ${describeAutoMoveAction(scored)}`;
     }
 
@@ -461,6 +566,7 @@
             formatBreakdownValue('pinch', suggestion.breakdown.pinchRelief),
             formatBreakdownValue('reserve', suggestion.breakdown.reserveEntry),
             formatBreakdownValue('ensorcel', suggestion.breakdown.ensorcelledReturn),
+            formatBreakdownValue('shot', suggestion.breakdown.heldMagicianShot),
             formatBreakdownValue('advance', suggestion.breakdown.advance),
             formatBreakdownValue('line', suggestion.breakdown.lineStep),
             formatBreakdownValue('cohesion', suggestion.breakdown.cohesion),
@@ -555,6 +661,37 @@
                 }
                 const computerActive = typeof this.canLocallyControl === 'function'
                     && !this.canLocallyControl(this.state.activePlayerId);
+                if (suggestion.moveKind === 'hold-magician-shot') {
+                    const unit = this.getUnitById(suggestion.unitIds[0]);
+                    const cost = rules.getAttackDeclareCost(unit);
+                    if (!unit || unit.type !== 'Magician' || unit.heldShot || cost <= 0 || this.state.remainingMoves < cost) {
+                        this.updateStatus('Auto Move: the magician shot could not be reserved.');
+                        return false;
+                    }
+                    if (!this.state.moveHistory) {
+                        this.state.moveHistory = [];
+                    }
+                    this.state.moveHistory.push({
+                        unitIds: [unit.id],
+                        positionsBefore: geometry.snapshotPositions([unit.id], this.state.units),
+                        movedThisTurnBefore: { [unit.id]: Boolean(unit.movedThisTurn) },
+                        moveCost: cost,
+                        kind: 'hold-magician-shot'
+                    });
+                    this.state.remainingMoves -= cost;
+                    unit.heldShot = true;
+                    if (computerActive) {
+                        this.appendComputerMoveReview(suggestion.unitIds, {});
+                    }
+                    this.updateStatus(formatAutoMoveStatus(suggestion, this.state.units));
+                    if (this.state.phase === 'move'
+                        && this.state.remainingMoves === 0
+                        && !(typeof this.shouldHoldComputerMoveReview === 'function' && this.shouldHoldComputerMoveReview())) {
+                        this.beginFormUpPhase();
+                    }
+                    return true;
+                }
+
                 if (suggestion.moveKind === 'reserve-deploy' || suggestion.moveKind === 'ensorcelled-return') {
                     const reserveUnit = this.getReserveUnits().find((entry) => entry.id === suggestion.reserveUnitId);
                     let reserveGhost = null;
@@ -727,7 +864,13 @@
                 if (!searchResult.suggestion) {
                     return 'end-phase';
                 }
+                const pendingMove = typeof this.captureAnalysisMove === 'function'
+                    ? this.captureAnalysisMove(searchResult.suggestion)
+                    : null;
                 const applied = this.applyAutoMoveSuggestion(searchResult.suggestion);
+                if (applied && pendingMove && Array.isArray(this._analysisMoveLog)) {
+                    this._analysisMoveLog.push(pendingMove);
+                }
                 this.syncUiFromState();
                 this.requestRender();
                 if (!applied || this.state.remainingMoves <= 0) {

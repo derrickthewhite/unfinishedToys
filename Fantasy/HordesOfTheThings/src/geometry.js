@@ -172,6 +172,23 @@
         return [corners.frontLeft, corners.frontRight, corners.backRight, corners.backLeft];
     }
 
+    function zoneOfControlPolygon(unit) {
+        const size = data.ZONE_OF_CONTROL_SIZE;
+        const forward = getForwardVector(unit.rotation);
+        const right = getRightVector(unit.rotation);
+        const corners = getUnitCorners(unit);
+        const mid = midpoint(corners.frontLeft, corners.frontRight);
+        const rearLeft = add(mid, scaleVector(right, -size / 2));
+        const rearRight = add(mid, scaleVector(right, size / 2));
+        return [
+            rearLeft,
+            rearRight,
+            add(rearRight, scaleVector(forward, size)),
+            add(rearLeft, scaleVector(forward, size))
+        ];
+    }
+
+
     function getUnitCenter(unit) {
         const corners = getUnitCorners(unit);
         return {
@@ -821,17 +838,58 @@
         }));
     }
 
-    function getTerrainFeaturePoints(feature, pointCount = 48) {
+    const terrainOutlineCache = new WeakMap();
+
+    function terrainOutlineKey(feature, pointCount) {
+        return [
+            feature.shape || 'blob',
+            pointCount,
+            feature.cx,
+            feature.cy,
+            feature.rx,
+            feature.ry,
+            feature.rotation || 0,
+            feature.wobble || 0
+        ].join('|');
+    }
+
+    function getTerrainFeatureOutline(feature, pointCount = 48) {
+        const key = terrainOutlineKey(feature, pointCount);
+        const cached = terrainOutlineCache.get(feature);
+        if (cached && cached.key === key) {
+            return cached;
+        }
         tryLoadTerrainCatalogSync();
         const shape = feature.shape || 'blob';
         const localPoints = shape === 'blob'
             ? getTerrainShapeLocalPoints('blob', pointCount, { wobble: feature.wobble || 0 })
             : (catalogPointsForShape(shape, 'original') || getTerrainShapeLocalPoints(shape, pointCount));
-        return applyTerrainOutlineWave(feature, transformTerrainLocalPoints(feature, localPoints));
+        const points = applyTerrainOutlineWave(feature, transformTerrainLocalPoints(feature, localPoints));
+        let minX = Infinity;
+        let minY = Infinity;
+        let maxX = -Infinity;
+        let maxY = -Infinity;
+        points.forEach((outlinePoint) => {
+            minX = Math.min(minX, outlinePoint.x);
+            minY = Math.min(minY, outlinePoint.y);
+            maxX = Math.max(maxX, outlinePoint.x);
+            maxY = Math.max(maxY, outlinePoint.y);
+        });
+        const outline = { key, points, minX, minY, maxX, maxY };
+        terrainOutlineCache.set(feature, outline);
+        return outline;
+    }
+
+    function getTerrainFeaturePoints(feature, pointCount = 48) {
+        return getTerrainFeatureOutline(feature, pointCount).points;
     }
 
     function pointInBlob(point, feature) {
-        const points = getTerrainFeaturePoints(feature);
+        const outline = getTerrainFeatureOutline(feature);
+        if (point.x < outline.minX || point.x > outline.maxX || point.y < outline.minY || point.y > outline.maxY) {
+            return false;
+        }
+        const points = outline.points;
         let inside = false;
         for (let index = 0, previous = points.length - 1; index < points.length; previous = index, index += 1) {
             const current = points[index];
@@ -1310,6 +1368,7 @@
         getForwardVector,
         getRightVector,
         getUnitCorners,
+        zoneOfControlPolygon,
         cornersToPoints,
         getUnitCenter,
         buildUnitFromCenter,

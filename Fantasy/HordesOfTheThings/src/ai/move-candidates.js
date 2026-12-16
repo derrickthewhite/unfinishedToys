@@ -529,6 +529,47 @@
     }
 
 
+    function collectHoldMagicianShotCandidates(context) {
+        const {
+            units = [],
+            terrain,
+            activePlayerId,
+            getPlayerId,
+            remainingMoves = 0
+        } = context;
+        const candidates = [];
+        units.forEach((unit) => {
+            if (!unit || getPlayerId(unit) !== activePlayerId || unit.inReserve || unit.heldShot) {
+                return;
+            }
+            if (!rules.isMagicianUnit(unit)) {
+                return;
+            }
+            const cost = rules.getAttackDeclareCost(unit);
+            if (cost <= 0 || remainingMoves < cost) {
+                return;
+            }
+            if (rules.getValidShootingTargets(unit, units, terrain, activePlayerId).length === 0) {
+                return;
+            }
+            candidates.push({
+                unitIds: [unit.id],
+                analysis: {
+                    type: 'single',
+                    invalid: false,
+                    reason: '',
+                    forward: geometry.getForwardVector(unit.rotation),
+                    right: geometry.getRightVector(unit.rotation)
+                },
+                moveKind: 'hold-magician-shot',
+                moveParam: null,
+                declareCost: cost
+            });
+        });
+        return candidates;
+    }
+
+
     function collectExtendedMoveCandidates(context) {
         const {
             units,
@@ -567,6 +608,10 @@
                 || isGroupInBadTerrain(units, group.unitIds, context.terrain)) {
                 candidates.push({ ...group, moveKind: 'reverse', moveParam: null });
             }
+        });
+
+        collectHoldMagicianShotCandidates(context).forEach((candidate) => {
+            candidates.push(candidate);
         });
 
         if (remainingMoves > 0) {
@@ -620,6 +665,7 @@
         isEnsorcelledLocalReturnLegal,
         getPartialForwardFractions,
         collectPartialForwardCandidates,
-        collectEnsorcelledReturnCandidates
+        collectEnsorcelledReturnCandidates,
+        collectHoldMagicianShotCandidates
     };
 }));

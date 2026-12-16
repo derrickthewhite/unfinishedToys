@@ -222,6 +222,7 @@
                     showStatus: this.state.showStatus !== false,
                     aiEvaluationMode: this.state.aiEvaluationMode,
                     showFormUpPreview: this.state.showFormUpPreview,
+                    showZoneOfControl: this.state.showZoneOfControl,
                     nextUnitId: this.nextUnitId
                 }
             };
@@ -480,6 +481,7 @@
             this.state.victoryModalDismissed = Boolean(snapshot.victoryModalDismissed);
             this.state.snapEnabled = snapshot.snapEnabled !== false;
             this.state.showFormUpPreview = Boolean(snapshot.showFormUpPreview);
+            this.state.showZoneOfControl = Boolean(snapshot.showZoneOfControl);
             this.state.singleRotationMode = snapshot.singleRotationMode === 'front-corner' ? 'front-corner' : 'center';
             this.state.showRangedArea = Boolean(snapshot.showRangedArea);
             this.state.showGeneralReach = Boolean(snapshot.showGeneralReach);

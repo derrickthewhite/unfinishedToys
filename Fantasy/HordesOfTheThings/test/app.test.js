@@ -542,10 +542,10 @@ test('keyboard shortcuts toggle snap and rotation modes and step a single draft'
 });
 
 test('collectGhostUnits includes future form-up positions when preview is enabled in move phase', () => {
-    const blue = createBlade('b1', 140, 280);
+    const blue = createBlade('b1', 100, 228);
     blue.playerId = 'player-1';
-    blue.rotation = Math.PI / 2;
-    const red = { ...createBlade('r1', 185.66, 314.34), playerId: 'player-2', rotation: Math.PI };
+    blue.rotation = 0.1;
+    const red = { ...createBlade('r1', 100, 220), playerId: 'player-2', rotation: Math.PI };
     const app = createAppHarness({
         state: {
             mode: 'game',
@@ -562,8 +562,9 @@ test('collectGhostUnits includes future form-up positions when preview is enable
 
     assert.equal(ghosts.length, 1);
     assert.equal(ghosts[0].id, 'b1');
-    assert.notEqual(ghosts[0].x, blue.x);
+    assert.notEqual(ghosts[0].y, blue.y);
     assert.notEqual(ghosts[0].rotation, blue.rotation);
+    assert.ok(Math.abs(ghosts[0].rotation - blue.rotation) <= 0.2);
 });
 
 test('collectGhostUnits omits future form-up positions when preview is disabled', () => {
@@ -588,10 +589,10 @@ test('collectGhostUnits omits future form-up positions when preview is disabled'
 });
 
 test('collectGhostUnits includes future form-up positions when preview is enabled in edit mode', () => {
-    const blue = createBlade('b1', 140, 280);
+    const blue = createBlade('b1', 100, 228);
     blue.playerId = 'player-1';
-    blue.rotation = Math.PI / 2;
-    const red = { ...createBlade('r1', 185.66, 314.34), playerId: 'player-2', rotation: Math.PI };
+    blue.rotation = 0.1;
+    const red = { ...createBlade('r1', 100, 220), playerId: 'player-2', rotation: Math.PI };
     const app = createAppHarness({
         state: {
             mode: 'edit',
@@ -608,7 +609,7 @@ test('collectGhostUnits includes future form-up positions when preview is enable
 
     assert.equal(ghosts.length, 1);
     assert.equal(ghosts[0].id, 'b1');
-    assert.notEqual(ghosts[0].x, blue.x);
+    assert.notEqual(ghosts[0].y, blue.y);
 });
 
 test('keyboard shortcut toggles form-up preview and persists the checkbox state through sync', () => {
@@ -2294,6 +2295,43 @@ test('combat acknowledgement places strength, dice, and modifier marks on the un
     assert.ok(texts.includes('-2'));
     assert.equal(texts.includes('4'), false);
     assert.equal(arcs.length, 6);
+});
+
+test('board canvas bitmap matches the element instead of a fixed floor', () => {
+    const app = createAppHarness();
+    const transforms = [];
+    app.canvas.clientWidth = 801;
+    app.canvas.clientHeight = 400;
+    app.canvas.width = 0;
+    app.canvas.height = 0;
+    app.ctx = {
+        setTransform(...args) {
+            transforms.push(args);
+        }
+    };
+    const previousWindow = globalThis.window;
+    globalThis.window = { devicePixelRatio: 1.25 };
+    try {
+        const resized = app.syncCanvasResolution();
+        assert.equal(resized, true);
+        assert.equal(app.canvas.width, 1001);
+        assert.equal(app.canvas.height, 500);
+        assert.deepEqual(transforms.at(-1), [1001 / 801, 0, 0, 500 / 400, 0, 0]);
+
+        app.canvas.clientWidth = 500;
+        app.canvas.clientHeight = 320;
+        globalThis.window = { devicePixelRatio: 1 };
+        app.syncCanvasResolution();
+        assert.equal(app.canvas.width, 500);
+        assert.equal(app.canvas.height, 320);
+        assert.deepEqual(transforms.at(-1), [1, 0, 0, 1, 0, 0]);
+    } finally {
+        if (previousWindow === undefined) {
+            delete globalThis.window;
+        } else {
+            globalThis.window = previousWindow;
+        }
+    }
 });
 
 test('render draws combat summaries after units', () => {

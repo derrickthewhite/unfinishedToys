@@ -525,6 +525,46 @@
             moveParam
         } = candidate;
 
+        if (moveKind === 'hold-magician-shot') {
+            const unit = units.find((entry) => entry.id === unitIds[0]);
+            const cost = rules.getAttackDeclareCost(unit);
+            if (!unit || unit.heldShot || cost <= 0 || remainingMoves < cost) {
+                return null;
+            }
+            if (rules.getValidShootingTargets(unit, units, terrain, activePlayerId).length === 0) {
+                return null;
+            }
+            const afterUnits = cloneUnits(units);
+            const posed = afterUnits.find((entry) => entry.id === unit.id);
+            posed.heldShot = true;
+            const scoring = scoreCandidate(
+                units,
+                afterUnits,
+                activePlayerId,
+                enemyPlayerId,
+                getPlayerId,
+                [],
+                terrain,
+                {
+                    moveKind,
+                    distance: 0,
+                    remainingMoves,
+                    heldShotUnitId: unit.id
+                }
+            );
+            return {
+                unitIds: [unit.id],
+                analysis,
+                moveKind,
+                moveParam: null,
+                declareCost: cost,
+                distance: 0,
+                afterUnits,
+                score: scoring.total,
+                breakdown: scoring.breakdown
+            };
+        }
+
         if (moveKind === 'reserve-deploy') {
             if (remainingMoves < 1) {
                 return null;

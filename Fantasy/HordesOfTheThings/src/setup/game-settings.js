@@ -244,6 +244,9 @@
             },
 
             startNewGame() {
+                if (typeof this.clearCompetitionRandom === 'function') {
+                    this.clearCompetitionRandom();
+                }
                 this.closeGameSettingsModal(false);
                 this.closeStorageModal(false);
                 this.nextUnitId = 1;

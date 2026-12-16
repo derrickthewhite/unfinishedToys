@@ -35,6 +35,7 @@
         lineStep: 1.2,
         lateralReposition: 1,
         ensorcelledReturn: 1,
+        heldMagicianShot: 1,
         stationaryShooter: 2,
         rangeBand: 1.5,
         rangedOpportunity: 1.5
@@ -68,6 +69,12 @@
     const STUCK_FORWARD_SIDESTEP_BONUS = 0.2;
 
     const ENSORCELLED_RETURN_VALUE_SCALE = 2.5;
+
+    // Reserving a live Magician shot should beat routine advances and shuffles,
+    // and still lose to a clearly better fight, a stronghold assault, or an ensorcelled return.
+    const HELD_MAGICIAN_SHOT_BASE = 6;
+
+    const HELD_MAGICIAN_SHOT_TARGET_SCALE = 0.5;
 
     const ENSORCELLED_SIX_PIP_BONUS = 6;
 
@@ -186,13 +193,24 @@
     }
 
 
-    function getModifierQuality(side) {
-        return side.modifiers.reduce((sum, modifier) => {
-            if (modifier.id === 'stacked' || modifier.id === 'flank-attacked' || modifier.id === 'overlapped') {
-                return sum + modifier.value;
-            }
-            return sum;
-        }, 0);
+    const POSITIONAL_MODIFIER_IDS = new Set(['flank-attacked', 'rear-attacked', 'overlapped']);
+
+
+    function sumMatchingModifiers(side, ids) {
+        return (side?.modifiers || []).reduce((sum, modifier) => (
+            ids.has(modifier.id) ? sum + modifier.value : sum
+        ), 0);
+    }
+
+
+    // Stacking is only a bonus for the side that has it. Flank, rear, and overlap
+    // are penalties on the side that suffers them, and they survive the turn to face,
+    // so delivering one is worth as much as receiving one costs.
+    function getModifierQuality(active, opponent) {
+        const stacked = sumMatchingModifiers(active, new Set(['stacked']));
+        const suffered = sumMatchingModifiers(active, POSITIONAL_MODIFIER_IDS);
+        const inflicted = sumMatchingModifiers(opponent, POSITIONAL_MODIFIER_IDS);
+        return stacked + suffered - inflicted;
     }
 
 
@@ -235,14 +253,14 @@
 
             const beforePreview = beforeByFingerprint.get(getCombatFingerprint(afterPreview));
             if (beforePreview) {
-                modifiers += getModifierQuality(afterSides.active);
+                modifiers += getModifierQuality(afterSides.active, afterSides.opponent);
                 const afterMatchup = data.getDeploymentMatchupScore(
                     afterSides.active.primaryType,
                     afterSides.opponent.primaryType
                 ) * MATCHUP_SCALE;
                 const beforeSides = getActivePreviewSide(beforePreview, activePlayerId);
                 if (beforeSides) {
-                    modifiers -= getModifierQuality(beforeSides.active);
+                    modifiers -= getModifierQuality(beforeSides.active, beforeSides.opponent);
                     matchup += afterMatchup - (
                         data.getDeploymentMatchupScore(
                             beforeSides.active.primaryType,
@@ -263,7 +281,7 @@
                 return;
             }
 
-            modifiers += getModifierQuality(afterSides.active);
+            modifiers += getModifierQuality(afterSides.active, afterSides.opponent);
             matchup += data.getDeploymentMatchupScore(
                 afterSides.active.primaryType,
                 afterSides.opponent.primaryType
@@ -465,7 +483,7 @@
             if (!sides) {
                 return sum;
             }
-            return sum + getModifierQuality(sides.active);
+            return sum + sumMatchingModifiers(sides.active, new Set(['stacked']));
         }, 0);
     }
 
@@ -783,6 +801,33 @@
     }
 
 
+    function scoreHeldMagicianShot(unit, units, terrain, activePlayerId) {
+        if (!rules.isMagicianUnit(unit) || unit.heldShot) {
+            return 0;
+        }
+        const targetIds = rules.getValidShootingTargets(unit, units, terrain, activePlayerId);
+        let bestQuality = 0;
+        targetIds.forEach((targetId) => {
+            const target = units.find((entry) => entry.id === targetId);
+            if (!target) {
+                return;
+            }
+            let quality = target.value || 1;
+            if (target.isGeneral || target.combat?.lossEndsGame) {
+                quality += 4;
+            }
+            if (target.type === 'Hero' || target.type === 'Magician' || target.type === 'Behemoth') {
+                quality += 2;
+            }
+            bestQuality = Math.max(bestQuality, quality);
+        });
+        if (bestQuality <= 0) {
+            return 0;
+        }
+        return HELD_MAGICIAN_SHOT_BASE + (bestQuality * HELD_MAGICIAN_SHOT_TARGET_SCALE);
+    }
+
+
     function scoreEnsorcelledReturn(ensorcelledUnit, returnCost, remainingMoves) {
         if (!ensorcelledUnit || ensorcelledUnit.ensorcelledByUnitId === undefined) {
             return 0;
@@ -875,6 +920,14 @@
                     opts.ensorcelledReturnCost ?? 0,
                     opts.remainingMoves ?? 0
                 )
+                : 0,
+            heldMagicianShot: opts.moveKind === 'hold-magician-shot'
+                ? scoreHeldMagicianShot(
+                    (beforeUnits || []).find((unit) => unit.id === opts.heldShotUnitId),
+                    beforeUnits,
+                    terrain,
+                    activePlayerId
+                )
                 : 0
         };
         const total = (
@@ -899,6 +952,7 @@
             + breakdown.lineStep * AUTO_MOVE_WEIGHTS.lineStep
             + breakdown.lateralReposition * AUTO_MOVE_WEIGHTS.lateralReposition
             + breakdown.ensorcelledReturn * AUTO_MOVE_WEIGHTS.ensorcelledReturn
+            + breakdown.heldMagicianShot * AUTO_MOVE_WEIGHTS.heldMagicianShot
         );
         return { total, breakdown };
     }
@@ -1019,6 +1073,7 @@
         scoreRangeBand,
         scoreRangedOpportunity,
         scoreEnsorcelledReturn,
+        scoreHeldMagicianShot,
         formatBreakdownValue,
         getFormUpPreviewCombats,
         getActivePreviewSide,

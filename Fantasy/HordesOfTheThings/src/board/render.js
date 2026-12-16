@@ -67,9 +67,11 @@
             this.syncCanvasResolution();
             const ctx = this.ctx;
             const rect = this.canvas.getBoundingClientRect();
-            ctx.clearRect(0, 0, rect.width, rect.height);
+            const width = this.canvas.clientWidth || rect.width;
+            const height = this.canvas.clientHeight || rect.height;
+            ctx.clearRect(0, 0, width, height);
             ctx.save();
-            ctx.translate(rect.width / 2, rect.height / 2);
+            ctx.translate(width / 2, height / 2);
             ctx.scale(this.state.camera.scale, this.state.camera.scale);
             ctx.translate(-this.state.camera.x, -this.state.camera.y);
             if (typeof this.applyBoardViewRotation === 'function') {
@@ -78,6 +80,7 @@
             this.drawBoard(ctx);
             this.drawReserveZones(ctx);
             this.drawTerrain(ctx);
+            this.drawZoneOfControlOverlays(ctx);
             this.drawGeneralReachOverlays(ctx);
             this.drawDraftLandingZones(ctx);
             this.drawGhostUnits(ctx);
@@ -86,6 +89,7 @@
             this.drawComputerMoveArrows(ctx);
             this.drawCornerTravelViolations(ctx);
             this.drawSelectionHandles(ctx);
+            this.drawIllegalMoveLabels(ctx);
             this.drawBattleStatOverlays(ctx);
             this.drawMoveEvaluationOverlays(ctx);
             if (this.state.combatResolution) {
@@ -274,6 +278,30 @@
                 data.pacesToMm(data.GENERAL_WOOD_COMMAND_PACES),
                 data.pacesToMm(data.GENERAL_COMMAND_PACES)
             ];
+        }
+
+        drawZoneOfControlOverlays(ctx) {
+            if (!this.state.showZoneOfControl) {
+                return;
+            }
+            (this.state.units || []).forEach((unit) => {
+                if (!unit || unit.inReserve || !Number.isFinite(unit.width) || !Number.isFinite(unit.depth)) {
+                    return;
+                }
+                const colors = this.getPlayerColors(this.getUnitPlayerId(unit));
+                const polygon = geometry.zoneOfControlPolygon(unit);
+                ctx.save();
+                ctx.beginPath();
+                geometry.tracePointPolygon(ctx, polygon);
+                ctx.globalAlpha = 0.28;
+                ctx.fillStyle = colors?.fill || '#cab88e';
+                ctx.fill();
+                ctx.globalAlpha = 0.9;
+                ctx.lineWidth = 1.25 / Math.max(this.state.camera?.scale || 1, 0.001);
+                ctx.strokeStyle = colors?.stroke || '#5c564e';
+                ctx.stroke();
+                ctx.restore();
+            });
         }
 
         drawGeneralReachOverlays(ctx) {
@@ -996,7 +1024,12 @@
             const evaluation = this.state.moveEvaluation;
             const stackCounts = new Map();
             return evaluation.candidates.map((entry, rank) => {
-                const center = geometry.getUnitCenter(entry.afterUnit);
+                const formationUnits = entry.afterUnits?.length ? entry.afterUnits : [entry.afterUnit];
+                const centers = formationUnits.map((unit) => geometry.getUnitCenter(unit));
+                const center = {
+                    x: centers.reduce((sum, point) => sum + point.x, 0) / centers.length,
+                    y: centers.reduce((sum, point) => sum + point.y, 0) / centers.length
+                };
                 const stackKey = `${center.x.toFixed(0)}:${center.y.toFixed(0)}`;
                 const stackIndex = stackCounts.get(stackKey) || 0;
                 stackCounts.set(stackKey, stackIndex + 1);
@@ -1084,11 +1117,21 @@
             }
             const markers = this.getMoveEvaluationMarkers();
             markers.forEach((marker) => {
-                this.drawEvaluationGhostUnit(ctx, marker.entry.afterUnit, marker.score, marker.rank);
+                const formationUnits = marker.entry.afterUnits?.length
+                    ? marker.entry.afterUnits
+                    : [marker.entry.afterUnit];
+                formationUnits.forEach((unit) => {
+                    this.drawEvaluationGhostUnit(ctx, unit, marker.score, marker.rank);
+                });
             });
             markers.forEach((marker) => {
-                const unit = marker.entry.afterUnit;
-                const baseY = geometry.getUnitCenter(unit).y - unit.depth / 2 - 8 / this.state.camera.scale;
+                const formationUnits = marker.entry.afterUnits?.length
+                    ? marker.entry.afterUnits
+                    : [marker.entry.afterUnit];
+                const top = Math.min(...formationUnits.map((unit) => (
+                    geometry.getUnitCenter(unit).y - unit.depth / 2
+                )));
+                const baseY = top - 8 / this.state.camera.scale;
                 const stackOffset = marker.stackIndex * (42 / this.state.camera.scale);
                 const colors = this.getEvaluationScoreColors(marker.score, marker.rank);
                 this.drawEvaluationBubble(
@@ -1711,6 +1754,56 @@
                 ? 'rgba(160,160,160,0.95)'
                 : 'rgba(248, 244, 237, 0.95)';
             ctx.fillText(unit.type, 0, 0);
+            ctx.restore();
+        }
+
+        drawIllegalMoveLabels(ctx) {
+            const draft = this.state.draft;
+            if (!draft) {
+                return;
+            }
+            const selectedIds = new Set(this.state.selectedIds);
+            this.state.units.forEach((unit) => {
+                if (!selectedIds.has(unit.id)) {
+                    return;
+                }
+                const labels = rules.illegalMoveLabels(draft, unit.id);
+                if (labels.length === 0) {
+                    return;
+                }
+                this.drawMoveReasonBox(ctx, unit, labels);
+            });
+        }
+
+        drawMoveReasonBox(ctx, unit, labels) {
+            const corners = geometry.getUnitCorners(unit);
+            const backMid = geometry.midpoint(corners.backLeft, corners.backRight);
+            const forward = geometry.getForwardVector(unit.rotation);
+            const fontSize = 16 / this.state.camera.scale;
+            const padX = 8 / this.state.camera.scale;
+            const padY = 5 / this.state.camera.scale;
+            const lineHeight = fontSize * 1.25;
+            ctx.save();
+            ctx.font = `${fontSize}px Georgia`;
+            const width = Math.max(...labels.map((label) => ctx.measureText(label).width)) + (padX * 2);
+            const height = (labels.length * lineHeight) + (padY * 2);
+            const center = geometry.add(backMid, geometry.scaleVector(forward, -(52 + (height / 2))));
+            ctx.translate(center.x, center.y);
+            ctx.rotate(this.uprightOnFlippedBoard(0));
+            ctx.fillStyle = 'rgba(255, 248, 236, 0.95)';
+            ctx.strokeStyle = 'rgba(120, 36, 28, 0.95)';
+            ctx.lineWidth = 1.25 / this.state.camera.scale;
+            ctx.beginPath();
+            ctx.rect(-width / 2, -height / 2, width, height);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(90, 24, 18, 0.96)';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            labels.forEach((label, index) => {
+                const y = (-height / 2) + padY + (lineHeight / 2) + (index * lineHeight);
+                ctx.fillText(label, 0, y);
+            });
             ctx.restore();
         }
 
