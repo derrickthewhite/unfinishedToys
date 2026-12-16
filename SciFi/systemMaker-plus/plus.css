@@ -1,0 +1,79 @@
+/* System strip stays the whole drawing. Sector is the map you work in. */
+.map-hint { display: none !important; }
+
+.map-scroll { overflow: hidden; display: block; }
+
+.map-block:first-child .map-scroll { width: min(100%, 860px); }
+
+#systemCanvas { width: 100%; max-width: 860px; height: auto; display: block; }
+
+.atlas {
+	display: grid;
+	grid-template-columns: 560px minmax(0, 1fr);
+	gap: 8px 16px;
+	align-items: start;
+	width: min(100%, 860px);
+}
+
+.atlas > .map-block:first-child { width: auto; max-width: none; }
+
+#sectorFrame {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 1;
+	cursor: grab;
+	touch-action: none;
+}
+
+#sectorFrame:active { cursor: grabbing; }
+
+#sectorCanvas {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	transform-origin: 0 0;
+}
+
+.atlas > .map-block:last-child {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	gap: 4px 8px;
+}
+
+.atlas > .map-block:last-child .map-caption { flex: 1 0 100%; }
+
+#planetFrame { width: 150px; }
+#planetCanvas { width: 150px; height: auto; }
+
+.chart-tools {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin-left: auto;
+}
+
+.chart-tools button { min-height: 22px; padding: 0 7px; }
+
+.chart-hint {
+	margin-left: 6px;
+	color: var(--muted);
+	font-size: 11px;
+	white-space: nowrap;
+}
+
+.legend { width: 132px; }
+.catalog-search { margin: 4px 0; }
+.empty { margin: 2px 0; color: var(--muted); }
+
+@media (max-width: 800px) {
+	.atlas { grid-template-columns: 1fr; width: 100%; }
+	.atlas > .map-block:first-child,
+	#sectorFrame { width: 100%; }
+	.chart-hint { display: none; }
+	#planetFrame,
+	#planetCanvas { width: min(100%, 150px); }
+	.legend,
+	.legend img { width: 100%; max-width: 150px; }
+}

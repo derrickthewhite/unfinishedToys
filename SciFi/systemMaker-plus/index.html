@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>System Maker</title>
+<link href="main.css" rel="stylesheet">
+<link href="plus.css" rel="stylesheet">
+<script src="../../../Tools/knockout-3.4.0.js"></script>
+<script src="../../../Tools/seededGenerator.js"></script>
+<script src="../../../Tools/mersenne-twister.js"></script>
+<script src="../systemMaker/main.js"></script>
+<script src="../systemMaker/planet.js"></script>
+<script src="../systemMaker/star.js"></script>
+<script src="../systemMaker/system.js"></script>
+<script src="../systemMaker/draw.js"></script>
+<script src="../systemMaker/names.js"></script>
+	<script >
+		
+		function Orbit ( distance, eccentricty, center){
+			var orbit = {};
+			
+			orbit.eccentricty= ko.observable(eccentricty);
+			orbit.baseDistance = ko.observable(distance);
+			orbit.distance = ko.pureComputed(function (){
+				var multiplier = orbit.center() && orbit.center().orbitAdjustment 
+					? orbit.center().orbitAdjustment()
+					: 1;
+				return orbit.baseDistance()*multiplier;
+			});
+			orbit.center = ko.observable(center);
+			
+			orbit.minDistance = ko.pureComputed(()=>(1-Number(orbit.eccentricty()))*orbit.distance());
+			orbit.maxDistance = ko.pureComputed(()=>(1+Number(orbit.eccentricty()))*orbit.distance());
+			
+			orbit.dryCopy = function () {
+				var copy = {};
+				copy.eccentricty = orbit.eccentricty();
+				copy.baseDistance = orbit.baseDistance();
+				copy.center = orbit.center()?orbit.center().guid: undefined;
+				return copy;
+			}
+			orbit.water = function (oStruct) {
+				orbit.eccentricty(oStruct.eccentricty);
+				orbit.baseDistance(oStruct.baseDistance);
+				orbit.center(oStruct.center);
+			}
+			orbit.connect = function (guidMap) {
+				orbit.center(guidMap[orbit.center()]);
+			}
+			
+			return orbit;
+		}
+		function sigFigs(number, precision){
+			return parseFloat(number.toPrecision(precision))
+		}
+		function formatNumberWithMagnitude(number) {
+			  const absNumber = Math.abs(number);
+			  if (absNumber >= 1e12) {
+				return (number / 1e12).toFixed(1) + 'T';
+			  } else if (absNumber >= 1e9) {
+				return (number / 1e9).toFixed(1) + 'B';
+			  } else if (absNumber >= 1e6) {
+				return (number / 1e6).toFixed(1) + 'M';
+			  } else if (absNumber >= 1e3) {
+				return (number / 1e3).toFixed(1) + 'K';
+			  } else {
+				return number.toFixed(0);
+			  }
+		}
+		function formatTechLevel (level) {
+			if(level < 7) return level + " (primitive)"
+			if(level%1 ==0) return level;
+			if(level%1 ==.75) return Math.round(level)+ " (Delayed)";
+			if(level%1 ==.25) return Math.round(level)+ " (Advanced)";
+			return level + " (confused)"
+			
+		}
+		var root = {};
+		
+		root.seed = ko.observable(0);
+		root.newSeed = function () {
+			root.seed(Math.random().toString(36).slice(2));
+		}
+		root.regenerate = function () {
+			document.getElementById("regenButton").disabled = true;
+			root.generation.message("Regenerating Sector");
+			root.generation.processing(true);
+			setTimeout(() => root.finishRegenerateSector(),0);
+		}
+		root.finishRegenerateSector = function () {
+			//make sure it gets restarted from the beginning
+			root.names.currentNameMethod = ""
+			if(!root.seed())
+				root.seed(Math.random().toString(36).slice(2));
+			Math.seedrandom(root.seed());
+			
+			root.cosmos.systems([]);
+			for(var i =0;i< root.generation.systemCount();i++)
+			{
+				root.cosmos.systems.push(generateSystem());
+			}
+			
+			root.currentSystem(root.cosmos.systems()[0]);
+			root.currentStar(root.currentSystem().stars()[0]);
+			root.currentPlanet(root.currentSystem().planets()[0]);
+			draw();
+			document.getElementById("regenButton").disabled = false;
+			root.generation.processing(false);
+			root.generation.message("");
+		}
+		root.names = names;
+		root.generation = {};
+		root.generation.nameMethod = ko.observable("Constellation-Grid");
+		root.generation.systemCount = ko.observable(100);
+		root.generation.TL = ko.observable(10);
+		root.generation.colonyAgeMin = ko.observable(300);
+		root.generation.colonyAgeMax = ko.observable(500);
+		root.generation.govGenerator = ko.observable(random.AllianceGovs);
+		root.generation.processing = ko.observable(false);
+		root.generation.message = ko.observable("");
+		root.random = random;
+		root.sorting = {};
+		root.sorting.sortByName = function () {
+			root.cosmos.systems(root.cosmos.systems().sort((a,b) => {
+				return a.name().localeCompare(b.name())
+			}));
+			draw();
+		}
+		root.sorting.sortBySize = function () {
+			root.cosmos.systems(root.cosmos.systems().sort((a,b) => {
+				return b.stars()[0].size().mass - a.stars()[0].size().mass;
+			}));
+			draw();
+		}
+		root.sorting.sortByHabitability = function () {
+			root.cosmos.systems(root.cosmos.systems().sort((a,b) => {
+				return b.habitability() - a.habitability();
+			}));
+			draw();
+		}
+		root.sorting.sortByAffinity = function () {
+			root.cosmos.systems(root.cosmos.systems().sort((a,b) => {
+				return b.affinity() - a.affinity();
+			}));
+			draw();
+		}
+		root.sorting.sortByPopulation = function () {
+			root.cosmos.systems(root.cosmos.systems().sort((a,b) => {
+				return b.population() - a.population();
+			}));
+			draw();
+		}
+		root.sorting.sortByResource = function () {
+			root.cosmos.systems(root.cosmos.systems().sort((a,b) => {
+				return b.resourceValue() - a.resourceValue();
+			}));
+			draw();
+		}
+		
+		root.display = {};
+		root.display.spaceIsBlack = ko.observable(true);
+		
+		root.newSystem = function () {
+			//TODO: only reset seed if its new
+			if(!root.seed() || lastSystemSeed != root.seed()){
+				root.seed(Math.random().toString(36).slice(2));
+				Math.seedrandom(root.seed());
+			}
+			var system = generateSystem();
+			root.currentSystem(system);
+			root.currentStar(root.currentSystem().stars()[0]);
+			root.currentPlanet(root.currentSystem().planets()[0]);
+			draw();
+		}
+		root.addSystem = function () {
+			if(!root.cosmos.systems().includes(root.currentSystem())){
+				root.cosmos.systems.push(root.currentSystem());
+			} else {
+				//TODO: report this is already done somehow
+			}
+		}
+		root.saveSystem = function () {
+			var dryCopy = [root.currentSystem().dryCopy()];
+			root.saveJson(dryCopy);
+		}
+		root.saveJson = function (dryCopy) {
+			var json = JSON.stringify(dryCopy);
+			var blob = new Blob ([json], {type: "text/string"});
+			var saveName = document.getElementById("saveName").value;
+			saveName = saveName?saveName:"DefaultStars";
+			const a = document.createElement("a");
+			a.href = URL.createObjectURL(blob);
+			a.setAttribute("download", saveName+ ".json");
+			document.body.appendChild(a);
+			a.click();
+			document.body.removeChild(a);
+		}
+		root.saveSector = function () {
+			var dryCopy = [];
+			for(var system of root.cosmos.systems()){
+				dryCopy.push(system.dryCopy());
+			}
+			root.saveJson(dryCopy);
+		}
+		function load ()
+		{
+			root.cosmos = {
+				systems: ko.observableArray([])
+			};
+			root.events = {};
+			root.lookup = lookup;
+			
+			var seed = Math.random().toString(36).slice(2)
+			root.seed(seed);
+			//seed = "8amg8nwwzw8"; //double system
+			//seed = "1eiaerxkugq"; //moons
+			//seed = "xyh7y38a27"; //asteroids
+			//seed = "8to99ljgojc"; //Gallelei ... retarded tech techocracy on most populous planet
+			Math.seedrandom(seed);
+			//console.log("using", seed);
+			//var starcount = 100;
+			var starcount = 1;
+			for(var i =0;i< starcount;i++)
+			{
+				root.cosmos.systems.push(generateSystem());
+			}
+			
+			root.currentSystem = ko.observable(root.cosmos.systems()[0]);
+			root.currentStar = ko.observable(root.currentSystem().stars()[0]);
+			root.currentPlanet = ko.observable(root.currentSystem().planets()[0]);
+			
+			root.editStar = ko.observable(false);
+			root.editPlanet = ko.observable(false);
+			
+			//TODO: undo this
+			root.events.planetClick = function (data){
+				root.currentPlanet(data);
+				draw();
+			};
+			root.events.starClick = function (data){
+				root.currentStar(data);
+				draw();
+			};
+			root.events.systemClick = function (data){
+				root.currentSystem(data);
+				root.currentStar(data.stars()[0]);
+				root.currentPlanet(data.planets()[0]);
+				draw();
+			};
+			
+			root.deletePlanet = function (){
+				console.log(root.currentSystem().planets());
+				root.currentSystem().planets.remove(root.currentPlanet());
+				console.log(root.currentSystem().planets());
+				root.currentSystem().planets().filter(p => p.orbit().center() == root.currentPlanet())
+					.forEach(moon => root.currentSystem().planets.remove(moon));
+				console.log(root.currentSystem().planets());
+				root.currentPlanet(root.currentSystem().planets()[0]);
+				draw();
+			}
+			root.addMoon = function (){
+				var planet = root.currentPlanet();
+				if(planet.orbit().center()!=planet.star()) 
+				{
+					//TODO: perhaps add sister moon?
+					console.log("THIS IS ALREADY A MOON!")
+					return;
+				}
+				var moon = Planet("terrestrial",1,new Orbit(planet.majorMoons(),0,planet));
+				planet.majorMoons(planet.majorMoons()+1);
+				root.currentSystem().planets.push(moon);
+				draw();
+			}
+			root.addPlanet = function (){
+				var planet = generatePlanet(
+					root.currentSystem().gasGiantArrangement(),
+					root.currentSystem().nextBestOrbit()
+						[root.currentStar().guid],
+					root.currentStar());
+				if(planet.size() == -1){ //empty orbit
+					root.addPlanet();
+				} else {
+					root.currentSystem().planets.push(planet);
+					root.currentPlanet(planet);
+					draw();
+				}
+			}
+			
+			root.valueChanged = function () {
+				draw();
+			}
+			
+			ko.applyBindings(root,document.getElementById('content'));
+			draw();
+		}
+	
+		// being saved mostly as a backup
+		function save() {
+			var dryCopy = [];
+			for(var system of root.cosmos.systems()){
+				dryCopy.push(system.dryCopy());
+			}
+			var json = JSON.stringify(dryCopy);
+			var blob = new Blob ([json], {type: "text/string"});
+			var saveName = document.getElementById("saveName").value;
+			saveName = saveName?saveName:"DefaultStars";
+			const a = document.createElement("a");
+			a.href = URL.createObjectURL(blob);
+			a.setAttribute("download", saveName+ ".json");
+			document.body.appendChild(a);
+			a.click();
+			document.body.removeChild(a);
+		}
+		//TODO: refactor these together!
+		function loadSector(){
+			var fileReader = new FileReader();
+			fileReader.onload = (event) => {
+				console.log("onload", event);
+				var bigStruct = JSON.parse(event.target.result);
+				console.log(bigStruct);
+				var systems = bigStruct.map(systemStruct => {
+					var system = System();
+					system.water(systemStruct);
+					return system;
+				});
+				root.cosmos.systems(systems);
+				root.currentSystem(root.cosmos.systems()[0]);
+				root.currentStar(root.currentSystem().stars()[0]);
+				root.currentPlanet(root.currentSystem().planets()[0]);
+				draw();
+			}
+			fileReader.onerror = (error) => console.log("onload", error);
+			fileReader.readAsText(document.getElementById("up").files[0]);
+		}
+		function loadSystems () {
+			var fileReader = new FileReader();
+			fileReader.onload = (event) => {
+				console.log("onload", event);
+				var bigStruct = JSON.parse(event.target.result);
+				console.log(bigStruct);
+				var systems = bigStruct.map(systemStruct => {
+					var system = System();
+					system.water(systemStruct);
+					return system;
+				});
+				root.cosmos.systems(root.cosmos.systems().concat(systems));
+				root.currentSystem(root.cosmos.systems()[0]);
+				root.currentStar(root.currentSystem().stars()[0]);
+				root.currentPlanet(root.currentSystem().planets()[0]);
+				draw();
+			}
+			fileReader.onerror = (error) => console.log("onload", error);
+			fileReader.readAsText(document.getElementById("up").files[0]);
+		}
+	</script>
+</head>
+<body onload="load()">
+<div id="content" class="app">
+	<header class="topbar">
+		<div class="topbar-row">
+			<div>
+				<p class="brand">System Maker</p>
+				<h1 class="sysname">
+					<!-- ko ifnot:$root.editStar -->
+					<span data-bind="text:currentSystem().name()"></span>
+					<!-- /ko -->
+					<!-- ko if:$root.editStar -->
+					<input aria-label="System name" data-bind="value:currentSystem().name"/>
+					<!-- /ko -->
+				</h1>
+				<div class="coords">
+					<span class="chip">
+						<span class="key">X</span>
+						<!-- ko ifnot:$root.editStar -->
+						<span data-bind="text:currentSystem().location.x().toFixed(1)"></span>
+						<!-- /ko -->
+						<!-- ko if:$root.editStar -->
+						<input aria-label="X coordinate" data-bind="value:currentSystem().location.x"/>
+						<!-- /ko -->
+					</span>
+					<span class="chip">
+						<span class="key">Y</span>
+						<!-- ko ifnot:$root.editStar -->
+						<span data-bind="text:currentSystem().location.y().toFixed(1)"></span>
+						<!-- /ko -->
+						<!-- ko if:$root.editStar -->
+						<input aria-label="Y coordinate" data-bind="value:currentSystem().location.y"/>
+						<!-- /ko -->
+					</span>
+				</div>
+			</div>
+		</div>
+		<nav class="jumps" aria-label="Sections">
+			<a href="#maps">Maps</a>
+			<a href="#textInterface">Profile</a>
+			<a href="#admin">Setup</a>
+			<a href="#catalog">Catalog</a>
+		</nav>
+		<div class="actionbar">
+			<button type="button" data-bind="click: newSeed">New seed</button>
+			<input id="seed" aria-label="Seed" data-bind="value:seed">
+			<button type="button" id="copySeed">Copy</button>
+			<button type="button" class="primary" id="regenButton" data-bind="click: regenerate">Regenerate</button>
+			<button type="button" data-bind="click: newSystem">New system</button>
+			<button type="button" data-bind="click: addSystem">Add</button>
+		</div>
+	</header>
+
+	<div class="busy" data-bind="if:generation.processing">
+		<p data-bind="text:generation.message"></p>
+	</div>
+
+	<div class="split-top">
+		<section id="maps" class="card">
+			<div class="map-block">
+				<div class="map-caption">
+					<h2>System</h2>
+				</div>
+				<p class="map-hint">Swipe the chart sideways. The drawing stays full size so taps still land on the right world.</p>
+				<div id="systemFrame" class="map-scroll" data-bind="click: systemCanvasClick">
+					<canvas width="800" height="300" id="systemCanvas"></canvas>
+				</div>
+			</div>
+			<div class="atlas">
+				<div class="map-block">
+					<div class="map-caption">
+						<h2>Sector</h2>
+						<div class="chart-tools">
+							<button type="button" id="chartZoomOut" aria-label="Zoom out">−</button>
+							<button type="button" id="chartZoomIn" aria-label="Zoom in">+</button>
+							<button type="button" id="chartZoomFit">Fit</button>
+							<span class="chart-hint">Drag to pan, scroll to zoom</span>
+						</div>
+					</div>
+					<div id="sectorFrame" class="map-scroll" data-bind="click: sectorCanvasClick">
+						<canvas width="500" height="500" id="sectorCanvas"></canvas>
+					</div>
+				</div>
+				<div class="map-block">
+					<div class="map-caption">
+						<h2>Planet</h2>
+						<label class="switch">
+							<input type="checkbox" data-bind="checked:display.spaceIsBlack, event: { change: valueChanged }">
+							Space is black
+						</label>
+					</div>
+					<div id="planetFrame" class="map-scroll" data-bind="click: planetCanvasClick">
+						<canvas width="300" height="300" id="planetCanvas"></canvas>
+					</div>
+					<div class="legend" data-bind="if: display.spaceIsBlack">
+						<img src="../systemMaker/MapLegend.svg" alt="Legend for colors on a black map">
+					</div>
+					<div class="legend" data-bind="if: !display.spaceIsBlack()">
+						<img src="../systemMaker/MapLegendWhite.svg" alt="Legend for colors on a white map">
+					</div>
+				</div>
+			</div>
+		</section>
+
+		<div id="textInterface" class="dossiers">
+			<article data-bind="with: currentStar" id="star" class="card">
+				<div class="card-head">
+					<div>
+						<p class="kicker">Star</p>
+						<h2 data-bind="text: name"></h2>
+						<p class="sub"><span data-bind="text:size().starclass"></span> · <span data-bind="text:stage"></span></p>
+					</div>
+					<label class="switch">
+						<input type="checkbox" value="true" data-bind="checked:$root.editStar">
+						Edit
+					</label>
+				</div>
+
+				<div class="fact">
+					<span class="key">name</span>
+					<div class="val">
+						<span data-bind="text: name"></span>
+						<!-- ko if:$root.editStar -->
+						<input data-bind="value:name"/>
+						<!-- /ko -->
+					</div>
+				</div>
+				<div class="fact">
+					<span class="key">mass</span>
+					<div class="val">
+						<span data-bind="text:mass"></span> Solar Masses
+						<!-- ko if:$root.editStar -->
+						<input type="number" min=".1" max="2" step=".05" data-bind="value:mass, event: { change: $root.valueChanged }"/>
+						<input type="range" min=".1" max="2" step=".05" aria-label="mass" data-bind="value:mass, event: { change: $root.valueChanged }"/>
+						<!-- /ko -->
+					</div>
+				</div>
+				<div class="fact">
+					<span class="key">luminosity</span>
+					<div class="val"><span data-bind="text:sigFigs(luminosity(), 3)"></span> of Sun</div>
+				</div>
+				<div class="fact">
+					<span class="key">stage</span>
+					<div class="val" data-bind="text:stage"></div>
+				</div>
+				<div class="fact">
+					<span class="key">type</span>
+					<div class="val" data-bind="text:size().starclass"></div>
+				</div>
+				<div class="fact">
+					<span class="key">age</span>
+					<div class="val">
+						<span data-bind="text:sigFigs(Number(age()),3)"></span> Billion Years
+						<!-- ko if:$root.editStar -->
+						<input type="number" min="0" max="13.5" step=".5" data-bind="value:age, event: { change: $root.valueChanged }"/>
+						<input type="range" min="0" max="13.5" step=".5" aria-label="age" data-bind="value:age, event: { change: $root.valueChanged }"/>
+						<!-- /ko -->
+					</div>
+				</div>
+				<div class="fact">
+					<span class="key">radius</span>
+					<div class="val"><span data-bind="text:sigFigs(radius(), 3)"></span> of Sun</div>
+				</div>
+				<!-- ko if:orbit().maxDistance() > 0 -->
+				<div class="fact">
+					<span class="key">Orbit</span>
+					<div class="val"><span data-bind="text:orbit().minDistance"></span> AU to <span data-bind="text:orbit().maxDistance"></span> AU</div>
+				</div>
+				<!-- /ko -->
+				<div class="fact">
+					<span class="key">Planet limits</span>
+					<div class="val"><span data-bind="text:sigFigs(innerLimit(), 3)"></span> AU to <span data-bind="text:sigFigs(outerLimit(), 3)"></span> AU</div>
+				</div>
+				<!-- ko if:$root.editStar -->
+				<div class="fact">
+					<span class="key">shift planets</span>
+					<div class="val">
+						<input type="number" step=".1" data-bind="value:planetAdjustment, event: { change: $root.valueChanged }"/>
+					</div>
+				</div>
+				<div class="card-actions">
+					<button type="button" class="danger" data-bind="click:$root.deletePlanet, event: { change: $root.valueChanged }">Delete Planet</button>
+					<button type="button" data-bind="click:$root.addPlanet, event: { change: $root.valueChanged }">Add Planet</button>
+				</div>
+				<!-- /ko -->
+			</article>
+
+			<article data-bind="with: currentPlanet" id="planet" class="card">
+				<div class="card-head">
+					<div>
+						<p class="kicker">Planet</p>
+						<h2 data-bind="text: name"></h2>
+						<p class="sub"><span data-bind="text: sizeName"></span> <span data-bind="text:terrain"></span></p>
+					</div>
+					<label class="switch">
+						<input type="checkbox" value="true" data-bind="checked:$root.editPlanet">
+						Edit
+					</label>
+				</div>
+
+				<div class="fact">
+					<span class="key">name</span>
+					<div class="val">
+						<span data-bind="text: name"></span>
+						<!-- ko if:$root.editPlanet -->
+						<input data-bind="value:name"/>
+						<!-- /ko -->
+					</div>
+				</div>
+				<div class="fact">
+					<span class="key">type</span>
+					<div class="val">
+						<span data-bind="text: sizeName"></span> <span data-bind="text:terrain"></span>
+						<!-- ko if:$root.editPlanet -->
+						<select data-bind="options:$root.lookup.planetTypes, value:type, event: { change: $root.valueChanged }"></select>
+						<!-- /ko -->
+					</div>
+				</div>
+				<!-- ko if:$root.editPlanet -->
+				<div class="fact">
+					<span class="key">size</span>
+					<div class="val">
+						<input type="number" min="1" step="1" data-bind="value:size, attr: {max: type()=='giant'? 3: 4}, event: { change: $root.valueChanged }"/>
+					</div>
+				</div>
+				<!-- ko if: size() >2 && (terrain() == 'Garden' || terrain() == 'Ocean') -->
+				<div class="fact">
+					<span class="key">Age to Garden</span>
+					<div class="val">
+						<input type="number" min="0" max="6" step=".5" data-bind="value:ageToGarden, event: { change: $root.valueChanged }"> Billion Years
+					</div>
+				</div>
+				<!-- /ko -->
+				<!-- ko if:isMoon() && size() == 1 -->
+				<label class="switch">
+					<input type="checkbox" value="true" data-bind="checked:canBeSulfur, event: { change: $root.valueChanged }">
+					Can be Sulfur
+				</label>
+				<!-- /ko -->
+				<!-- /ko -->
+				<div class="fact">
+					<span class="key">temperature</span>
+					<div class="val">
+						<span data-bind="text:temperature"></span> F
+						(<span data-bind="text:temperatureCelcius"></span> C)
+					</div>
+				</div>
+				<!-- ko if:temperature() > -40 && temperature() < 180 -->
+				<div class="fact">
+					<span class="key">climate</span>
+					<div class="val" data-bind="text:temperatureRange, event: { change: $root.valueChanged }"></div>
+				</div>
+				<!-- /ko -->
+				<!-- ko if:type()=='terrestrial' -->
+				<div class="fact">
+					<span class="key">pressure</span>
+					<div class="val">
+						<span data-bind="text:atmosphere.pressureClass"></span>
+						(<span data-bind="text:sigFigs(atmosphere.pressure(),3)"></span> atm)
+					</div>
+				</div>
+				<div class="fact">
+					<span class="key">gravity</span>
+					<div class="val"><span data-bind="text:gravity"></span> G's</div>
+				</div>
+				<!-- ko if:$root.editPlanet -->
+				<div class="fact">
+					<span class="key">atmospheric mass</span>
+					<div class="val">
+						<input type="number" min="0" max="2.0" step=".1" data-bind="value:atmosphere.naturalMass, event: { change: $root.valueChanged }"/>
+					</div>
+				</div>
+				<!-- /ko -->
+				<div class="fact">
+					<span class="key">tags</span>
+					<div class="val chips" data-bind="foreach:atmosphere.tags">
+						<span data-bind="text:$data"></span>
+					</div>
+				</div>
+				<!-- ko if:terrain() =="Garden" -->
+				<div class="fact">
+					<span class="key">atmosphere</span>
+					<div class="val">
+						<span data-bind="if:atmosphere.marginal">Marginal Atmosphere</span>
+						<span data-bind="if:!atmosphere.marginal()">Not a Marginal Atmosphere</span>
+						<!-- ko if: $root.editPlanet -->
+						<label class="switch">
+							<input type="checkbox" value="true" data-bind="checked:atmosphere.canBeMarginal, event: { change: $root.valueChanged }">
+							Marginal Atmosphere
+						</label>
+						<!-- /ko -->
+						<!-- ko if:$root.editPlanet() && atmosphere.marginal() -->
+						<select data-bind="options: $root.random.marginalAtmosphereType, optionsText: 'value', value: atmosphere.marginalValueRoll, optionsValue: 'start'"></select>
+						<!-- /ko -->
+					</div>
+				</div>
+				<!-- /ko -->
+				<!-- ko if:hasHydrographicCoverage -->
+				<div class="fact">
+					<span class="key">Ocean Coverage</span>
+					<div class="val">
+						<span data-bind="text:sigFigs(hydrographicCoverage()*100,2)"></span>%
+						<!-- ko if:$root.editPlanet -->
+						<!-- ko if:usesSingleHydroDice -->
+						<input type="range" min="1" max="6" aria-label="ocean coverage" data-bind="value:hydrographicDice1, event: { change: $root.valueChanged }"/>
+						(<span data-bind="text:hydrographicDice1"></span>)
+						<!-- /ko -->
+						<!-- ko if:!usesSingleHydroDice() -->
+						<input type="range" min="2" max="12" aria-label="ocean coverage" data-bind="value:hydrographicDice2, event: { change: $root.valueChanged }"/>
+						(<span data-bind="text:hydrographicDice2"></span>)
+						<!-- /ko -->
+						<!-- /ko -->
+					</div>
+				</div>
+				<!-- /ko -->
+				<div class="fact">
+					<span class="key">Vulcanism</span>
+					<div class="val">
+						<span data-bind="text:vulcanism"></span>
+						<!-- ko if:$root.editPlanet -->
+						<input type="range" min="3" max="18" aria-label="vulcanism" data-bind="value:vulcanismRoll, event: { change: $root.valueChanged }"/>
+						(<span data-bind="text:vulcanismRoll"></span>)
+						<!-- /ko -->
+					</div>
+				</div>
+				<div class="fact">
+					<span class="key">Tectonic Activity</span>
+					<div class="val">
+						<span data-bind="text:tectonics"></span>
+						<!-- ko if:$root.editPlanet -->
+						<input type="range" min="3" max="18" aria-label="tectonic activity" data-bind="value:tectonicRoll, event: { change: $root.valueChanged }"/>
+						(<span data-bind="text:tectonicRoll"></span>)
+						<!-- /ko -->
+					</div>
+				</div>
+				<div class="fact">
+					<span class="key">Habitability</span>
+					<div class="val" data-bind="text:habitability"></div>
+				</div>
+				<!-- /ko -->
+				<!-- ko if:type()=='terrestrial'  || type() == 'asteroid' -->
+				<div class="fact">
+					<span class="key">resource Value</span>
+					<div class="val">
+						<span data-bind="text:resourceValue"></span>
+						<!-- ko if:$root.editPlanet -->
+						<input type="range" min="3" max="18" step="1" aria-label="resource value" data-bind="value: resourceValueRoll"/>
+						(<span data-bind="text:resourceValueRoll"></span>)
+						<!-- /ko -->
+					</div>
+				</div>
+				<div class="fact">
+					<span class="key">affinity</span>
+					<div class="val" data-bind="text:affinity"></div>
+				</div>
+				<div class="fact">
+					<span class="key">Settlement</span>
+					<div class="val">
+						<span data-bind="text:settlementType"></span>
+						<!-- ko if:$root.editPlanet -->
+						<select data-bind="value: settlementType, options: $root.lookup.settlementTypes"></select>
+						<!-- /ko -->
+					</div>
+				</div>
+				<!-- ko if: settlementType() != "none" -->
+				<div class="fact">
+					<span class="key">World Unity</span>
+					<div class="val">
+						<span data-bind="text:worldUnity"></span>
+						<!-- ko if:$root.editPlanet -->
+						<select data-bind="value: worldUnity, options: $root.lookup.worldUnity"></select>
+						<!-- /ko -->
+					</div>
+				</div>
+				<div class="fact">
+					<span class="key">Government</span>
+					<div class="val">
+						<span data-bind="text:government"></span>
+						<!-- ko if:$root.editPlanet -->
+						<select data-bind="value: government, options: $root.lookup.governmentTypes"></select>
+						<!-- /ko -->
+						<!-- ko if:worldUnity() == "World Gov*" -->
+						<span data-bind="text: specialGov"></span>
+						<select data-bind="value: specialGov, options: $root.lookup.specialGovs"></select>
+						<!-- /ko -->
+					</div>
+				</div>
+				<!-- ko if: government() != "none" -->
+				<div class="fact">
+					<span class="key">Control Rating</span>
+					<div class="val" data-bind="text:controlRating"></div>
+				</div>
+				<!-- /ko -->
+				<div class="fact">
+					<span class="key">Tech Level</span>
+					<div class="val">
+						<span data-bind="text:formatTechLevel(techLevel())"></span>
+						<!-- ko if:$root.editPlanet -->
+						<label class="switch">
+							<input type="checkbox" data-bind="checked: useCustomTechLevel, event: { change: $root.valueChanged }">
+							Use Custom Tech Level
+						</label>
+						<!-- ko if:useCustomTechLevel -->
+						<input type="number" aria-label="Custom Tech Level" data-bind="value: customTechLevel, event: { change: $root.valueChanged }">
+						<!-- /ko -->
+						<!-- ko if:!useCustomTechLevel() -->
+						<input type="range" min="3" max="18" aria-label="Tech Level Roll" data-bind="value: techLevelRoll, event: { change: $root.valueChanged }">
+						<!-- ko if: techLevel() <= 6 -->
+						<input type="range" min="3" max="18" aria-label="Primitive Tech Level Roll" data-bind="value: primitiveTechLevelRoll, event: { change: $root.valueChanged }">
+						<!-- /ko -->
+						<!-- /ko -->
+						<!-- /ko -->
+					</div>
+				</div>
+				<div class="fact">
+					<span class="key">Population</span>
+					<div class="val">
+						<span data-bind="text:formatNumberWithMagnitude(population())"></span>
+						<!-- ko if:$root.editPlanet -->
+						<!-- ko if: settlementType() == "colony" || settlementType() == "outpost" -->
+						<input type="range" min="3" max="18" aria-label="population roll" data-bind="value: populationRoll, event: { change: $root.valueChanged }">
+						<!-- /ko -->
+						<!-- ko if: settlementType() == "homeworld" -->
+						<input type="range" min="3" max="18" aria-label="homeworld population roll" data-bind="value: homeworldPopulationRoll, event: { change: $root.valueChanged }">
+						<!-- /ko -->
+						<!-- /ko -->
+					</div>
+				</div>
+				<div class="fact">
+					<span class="key">Wealth</span>
+					<div class="val" data-bind="text:formatNumberWithMagnitude(averageWealth())"></div>
+				</div>
+				<div class="fact">
+					<span class="key">Economic Volume</span>
+					<div class="val" data-bind="text:formatNumberWithMagnitude(economicVolume())"></div>
+				</div>
+				<!-- ko if:settlementType() == "colony" -->
+				<div class="fact">
+					<span class="key">Colony Age</span>
+					<div class="val">
+						<span data-bind="text:colonyAge"></span>
+						<!-- ko if:$root.editPlanet -->
+						<input type="number" data-bind="value: colonyAge, event: { change: $root.valueChanged }">
+						<!-- /ko -->
+						years
+					</div>
+				</div>
+				<!-- /ko -->
+				<!-- /ko -->
+				<div class="fact">
+					<span class="key">Carrying Capacity</span>
+					<div class="val" data-bind="text:formatNumberWithMagnitude(carryingCapacity())"></div>
+				</div>
+				<!-- /ko -->
+				<div class="fact">
+					<span class="key">orbital length</span>
+					<div class="val">
+						<span data-bind="text:yearDayLength().toFixed(1)"></span> days
+						(<span data-bind="text:yearLength().toFixed(2)"></span> years)
+					</div>
+				</div>
+				<div class="fact">
+					<span class="key">diameter</span>
+					<div class="val">
+						<span data-bind="text:sigFigs(diameter(),3)"></span> of Earth
+						<!-- ko if:$root.editPlanet() && type()=='terrestrial' -->
+						<input type="range" min="0" max="1.0" step=".1" aria-label="diameter" data-bind="value:diameterSeed, event: { change: $root.valueChanged }"/>
+						<!-- /ko -->
+					</div>
+				</div>
+				<div class="fact">
+					<span class="key">density</span>
+					<div class="val">
+						<span data-bind="text:density"></span> of Earth
+						<!-- ko if:$root.editPlanet() && type()=='terrestrial' -->
+						<input type="range" min=".3" max=".7" step=".1" aria-label="density" data-bind="value:densitySeed, event: { change: $root.valueChanged }"/>
+						<!-- /ko -->
+					</div>
+				</div>
+				<div class="fact">
+					<span class="key">mass</span>
+					<div class="val">
+						<span data-bind="text:sigFigs(mass(),3)"></span> of Earth
+						<!-- ko if:$root.editPlanet() && type()=='giant' -->
+						<select data-bind="options: $root.random.GasGiantMassSelect[size()-1], optionsText: 'mass', value: gasGiantMassSeed, optionsValue: 'value'"></select>
+						Earth Masses
+						<!-- /ko -->
+					</div>
+				</div>
+				<!-- ko if: !isMoon() -->
+				<div class="fact">
+					<span class="key">distance from star</span>
+					<div class="val">
+						<span data-bind="text: sigFigs(orbit().distance(), 3)"></span>
+						<!-- ko if:$root.editPlanet -->
+						<input type="number" data-bind="value:orbit().baseDistance, attr:{step:orbit().baseDistance()/10}, event: { change: $root.valueChanged }"/>
+						<!-- /ko -->
+						AU
+					</div>
+				</div>
+				<div class="fact">
+					<span class="key">Orbital eccentricity</span>
+					<div class="val">
+						<span data-bind="text: orbit().eccentricty"></span>
+						<!-- ko if:$root.editPlanet -->
+						<input type="range" min="0" max="1" step=".05" aria-label="Orbital eccentricity" data-bind="value:orbit().eccentricty, event: { change: $root.valueChanged }">
+						<input type="number" min="0" max="1" step=".05" aria-label="Orbital eccentricity value" data-bind="value:orbit().eccentricty, event: { change: $root.valueChanged }">
+						<!-- /ko -->
+					</div>
+				</div>
+				<div class="fact">
+					<span class="key">Min Distance</span>
+					<div class="val"><span data-bind="text: sigFigs(orbit().minDistance(),3)"></span> AU</div>
+				</div>
+				<div class="fact">
+					<span class="key">Max Distance</span>
+					<div class="val"><span data-bind="text: sigFigs(orbit().maxDistance(),3)"></span> AU</div>
+				</div>
+				<div class="fact">
+					<span class="key">minor moons</span>
+					<div class="val" data-bind="text:minorMoons"></div>
+				</div>
+				<div class="fact">
+					<span class="key">major moons</span>
+					<div class="val" data-bind="text:majorMoons"></div>
+				</div>
+				<!-- /ko -->
+				<!-- ko if:$root.editPlanet -->
+				<div class="fact">
+					<span class="key">blackbody</span>
+					<div class="val"><span data-bind="text:sigFigs(blackBody(),4)"></span> K</div>
+				</div>
+				<!-- /ko -->
+				<div class="fact">
+					<span class="key">Day Length</span>
+					<div class="val">
+						<span data-bind="text:sigFigs(rotation(),3)"></span> Hours
+						(<span data-bind="text:sigFigs(rotationInDays(),3)"></span> Days)
+						<span data-bind="if:tideLocked">Tide Locked</span>
+						<!-- ko if:$root.editPlanet -->
+						<input type="range" min="3" max="18" step="1" aria-label="short Rotation Rate" data-bind="value:baseRotationRate">
+						(<span data-bind="text:baseRotationRate"></span>)
+						<input type="range" min="2" max="12" step="1" aria-label="Long Rotation Multiplier Roll" data-bind="value:specialRotationTableRoll">
+						(<span data-bind="text:Distribution($root.random.specialRotation).get(specialRotationTableRoll())"></span>)
+						<input type="number" min="1" max="6" step="1" aria-label="Long Rotation Roll" data-bind="value:specialRotationRoll">
+						(<span data-bind="text:specialRotationRoll"></span>)
+						<!-- /ko -->
+					</div>
+				</div>
+				<div class="fact">
+					<span class="key">Axial Tilt</span>
+					<div class="val">
+						<span data-bind="text:axialTilt"></span>%
+						<!-- ko if:$root.editPlanet -->
+						<input type="number" min="0" max="90" data-bind="value:axialTilt, event: { change: $root.valueChanged }"/>
+						<!-- /ko -->
+					</div>
+				</div>
+				<!-- ko if: isMoon -->
+				<div class="fact">
+					<span class="key">distance from planet</span>
+					<div class="val">
+						<span data-bind="text: sigFigs(distanceFromPlanet(),3)"></span> Earth Diameters
+						<!-- ko if:$root.editPlanet -->
+						<input type="number" min="0" step=".5" aria-label="Planet Radii Away" data-bind="value:moonDistanceInDiam, event: { change: $root.valueChanged }">
+						<!-- /ko -->
+					</div>
+				</div>
+				<!-- /ko -->
+				<div class="fact fact-stack">
+					<span class="key">Tidal Effects</span>
+					<div class="tide-list" data-bind="foreach:tidalEffects">
+						<div>
+							<!-- ko if:$index() == 0 -->
+							<span class="key" data-bind="text:$parent.isMoon()?'Lunar': 'Solar'"></span>
+							<!-- /ko -->
+							<!-- ko if:$index() != 0 -->
+							<span class="key" data-bind="text:'Moon '+$index()"></span>
+							<!-- /ko -->
+							<span data-bind="text:sigFigs($data,3)"></span> of Earth-Lunar Tide
+						</div>
+					</div>
+					<!-- ko if:$root.editPlanet -->
+					<div>Total <span data-bind="text:sigFigs(totalTidalEffect(),3)"></span></div>
+					<!-- /ko -->
+				</div>
+				<div class="fact fact-stack">
+					<span class="key">notes</span>
+					<div class="note" data-bind="text:notes"></div>
+					<!-- ko if:$root.editPlanet -->
+					<textarea data-bind="value:notes" aria-label="notes"></textarea>
+					<!-- /ko -->
+				</div>
+				<!-- ko if:$root.editPlanet -->
+				<div class="card-actions">
+					<button type="button" data-bind="click:$root.addMoon, event: { change: $root.valueChanged }">add moon</button>
+					<button type="button" class="danger" data-bind="click:$root.deletePlanet, event: { change: $root.valueChanged }">delete Planet</button>
+				</div>
+				<!-- /ko -->
+			</article>
+		</div>
+	</div>
+
+	<section id="admin" class="admin">
+		<div class="card">
+			<p class="kicker">Files</p>
+			<h2>Save and load</h2>
+			<div class="field" style="margin-top:10px">
+				<label for="saveName">Save as</label>
+				<input id="saveName" value="defaultGalaxy">
+			</div>
+			<div class="toolbar" style="margin-top:10px">
+				<button type="button" data-bind="click:save">Save</button>
+				<button type="button" data-bind="click:saveSystem">Save System</button>
+			</div>
+			<div class="field" style="margin-top:12px">
+				<label for="up">Load file</label>
+				<input type="file" id="up">
+			</div>
+			<div class="toolbar" style="margin-top:10px">
+				<button type="button" data-bind="click:loadSector">Load Sector</button>
+				<button type="button" data-bind="click:loadSystems">Load Systems</button>
+			</div>
+		</div>
+		<div class="card">
+			<p class="kicker">Generation</p>
+			<h2>Sector setup</h2>
+			<div class="settings-grid" style="margin-top:10px">
+				<label class="field">Number of Systems
+					<input class="shortInput" type="number" data-bind="value: generation.systemCount">
+				</label>
+				<label class="field">TL
+					<input class="shortInput" type="number" min="0" max="12" data-bind="value: generation.TL">
+				</label>
+				<label class="field field-wide">Names
+					<select data-bind="options: names.options, value: generation.nameMethod"></select>
+				</label>
+				<label class="field field-wide">Colony Age Range
+					<span class="pair">
+						<input class="shortInput" type="number" min="0" aria-label="Colony age minimum" data-bind="value: generation.colonyAgeMin">
+						<span aria-hidden="true">–</span>
+						<input class="shortInput" type="number" min="0" aria-label="Colony age maximum" data-bind="value: generation.colonyAgeMax">
+					</span>
+				</label>
+				<label class="field field-wide">Sector Governance
+					<select data-bind="options: lookup.govGenerators, optionsText: 'name', optionsValue: 'value', value: generation.govGenerator"></select>
+				</label>
+			</div>
+		</div>
+	</section>
+
+	<section id="catalog" class="card">
+		<div class="card-head">
+			<div>
+				<p class="kicker">Catalog</p>
+				<h2>Systems</h2>
+			</div>
+			<p class="count"><span data-bind="text: visibleSystems().length"></span> shown · <span data-bind="text: cosmos.systems().length"></span> in this sector</p>
+		</div>
+		<label class="field catalog-search">Find a system
+			<input type="search" placeholder="Type a name" autocomplete="off" data-bind="textInput: catalogQuery">
+		</label>
+		<p class="empty" data-bind="visible: catalogQuery().length > 0 && visibleSystems().length === 0">No systems match that search.</p>
+		<div class="sortbar">
+			<span>Sort by</span>
+			<button type="button" data-bind="click:sorting.sortByName, css: { 'is-on': sorting.key() === 'name' }, text: sorting.label('name', 'Name')"></button>
+			<button type="button" data-bind="click:sorting.sortBySize, css: { 'is-on': sorting.key() === 'size' }, text: sorting.label('size', 'Size')"></button>
+			<button type="button" data-bind="click:sorting.sortByResource, css: { 'is-on': sorting.key() === 'resource' }, text: sorting.label('resource', 'Resource')"></button>
+			<button type="button" data-bind="click:sorting.sortByHabitability, css: { 'is-on': sorting.key() === 'habitability' }, text: sorting.label('habitability', 'Habitability')"></button>
+			<button type="button" data-bind="click:sorting.sortByAffinity, css: { 'is-on': sorting.key() === 'affinity' }, text: sorting.label('affinity', 'Affinity')"></button>
+			<button type="button" data-bind="click:sorting.sortByPopulation, css: { 'is-on': sorting.key() === 'population' }, text: sorting.label('population', 'Population')"></button>
+		</div>
+		<div class="systemList">
+			<div class="systemHead" aria-hidden="true">
+				<span>Name</span>
+				<span>Class</span>
+				<span>St</span>
+				<span>Pl</span>
+				<span>Af</span>
+				<span>Pop</span>
+				<span data-bind="text: sorting.extraLabel, visible: sorting.extraLabel"></span>
+			</div>
+			<div class="systemHead systemHead-mirror" aria-hidden="true">
+				<span>Name</span>
+				<span>Class</span>
+				<span>St</span>
+				<span>Pl</span>
+				<span>Af</span>
+				<span>Pop</span>
+				<span data-bind="text: sorting.extraLabel, visible: sorting.extraLabel"></span>
+			</div>
+			<div data-bind="foreach:visibleSystems" class="systemRows">
+				<div class="systemRow" tabindex="0" role="button" data-bind="click: $root.events.systemClick, event: { keydown: $root.onRowKey }, css: { 'is-current': $data === $root.currentSystem() }, attr: { 'aria-label': name }">
+					<span data-bind="text:name" class="systemRowName"></span>
+					<span data-bind="with: stars()[0]" class="systemRowStar">
+						<span data-bind="text:size().starclass"></span>
+						<span class="swatch" data-bind="style: {background:drawnColor}"></span>
+					</span>
+					<span class="systemRowStarCount" data-bind="text:stars().length"></span>
+					<span class="systemRowPlanetCount" data-bind="text:planets().length"></span>
+					<span class="systemRowAffinity" data-bind="text:affinity"></span>
+					<span class="systemRowPopulation" data-bind="text:formatNumberWithMagnitude(population())"></span>
+					<span class="systemRowExtra" data-bind="text: $root.sorting.extraText($data), visible: $root.sorting.extraLabel"></span>
+				</div>
+			</div>
+		</div>
+	</section>
+</div>
+<script src="plus.js"></script>
+</body>
+
+</html>

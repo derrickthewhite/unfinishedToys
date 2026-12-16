@@ -9,7 +9,13 @@ html, body {
 }
 
 body {
-  position: relative;
+  position: fixed;
+  top: var(--app-top, 0px);
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  height: var(--app-height, 100dvh);
 }
 
 button,
@@ -23,8 +29,12 @@ select {
   grid-template-columns: minmax(84px, 112px) 1fr minmax(84px, 112px);
   grid-template-rows: repeat(11, minmax(0, 1fr));
   gap: 12px;
-  height: 100vh;
-  padding: 12px;
+  height: 100%;
+  padding:
+    calc(12px + env(safe-area-inset-top, 0px))
+    calc(12px + env(safe-area-inset-right, 0px))
+    calc(12px + env(safe-area-inset-bottom, 0px))
+    calc(12px + env(safe-area-inset-left, 0px));
   box-sizing: border-box;
   background:
     radial-gradient(circle at top, rgba(39, 88, 173, 0.3), transparent 34%),
@@ -325,7 +335,11 @@ canvas {
   .game-shell {
     grid-template-columns: 80px 1fr 80px;
     gap: 8px;
-    padding: 8px;
+    padding:
+      calc(8px + env(safe-area-inset-top, 0px))
+      calc(8px + env(safe-area-inset-right, 0px))
+      calc(8px + env(safe-area-inset-bottom, 0px))
+      calc(8px + env(safe-area-inset-left, 0px));
   }
 
   .answer-button {

@@ -50,6 +50,11 @@ const config = {
   problemSpeed: 0.5
 };
 
+const ROCK_SPAWN_Y = -50;
+// Upright Moto G (2025), 412×917 CSS px: the playfield is 816px tall and the panel is 120Hz.
+const MOTO_G_FALL_HEIGHT = 816;
+const MOTO_G_FRAMES_PER_SECOND = 120;
+
 const DEFAULT_LEVEL = 4;
 const DEFAULT_ROUND_COUNT = 5;
 const MAX_ROUND_OPTIONS = 10;
@@ -94,15 +99,13 @@ function getFinalVictoryMessage() {
 }
 
 const initialRoundAsteroids = 10;
-const buildingWidth = 40;
-const buildingHeight = 20;
 
 let asteroids = [];
 let asteroidsComing = initialRoundAsteroids;
 let totalAsteroidsThisRound = initialRoundAsteroids;
-let buildings = 3;
 let cooldown = false;
-let laserBeams = [];
+let lastFxTime = 0;
+const combat = window.MathAsteroidsShow.create(canvas, () => resumeSharedAudio());
 let lastAsteroidTime = 0;
 let paused = false;
 let animation = null;
@@ -123,45 +126,60 @@ class Asteroid {
     this.y = y;
     this.radius = 40;
     this.destroyed = false;
-    this.lit = false;
-    this.litTimer = 0;
+    combat.dress(this);
   }
 
-  draw() {
-    ctx.fillStyle = this.lit ? "#ffdf70" : "#5d6777";
-    ctx.beginPath();
-    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "white";
-    ctx.textAlign = "center";
-    ctx.font = "20px sans-serif";
-    ctx.fillText(this.problem.text, this.x, this.y + 6);
-  }
-
-  update() {
-    this.y += config.problemSpeed;
-    if (this.lit) {
-      this.litTimer -= 1;
-      if (this.litTimer <= 0) {
-        this.lit = false;
-      }
+  update(dt) {
+    if (!this.alive) {
+      return;
     }
-    this.draw();
+    const distance = Math.max(1, canvas.height - ROCK_SPAWN_Y);
+    const reference = MOTO_G_FALL_HEIGHT - ROCK_SPAWN_Y;
+    this.y += config.problemSpeed * (distance / reference) * MOTO_G_FRAMES_PER_SECOND * dt;
+    this.angle += 0.012;
   }
 }
 
 function resizeCanvas() {
-  const { clientWidth, clientHeight } = canvas;
-  canvas.width = clientWidth;
-  canvas.height = clientHeight;
+  canvas.width = Math.max(1, Math.round(canvas.clientWidth));
+  canvas.height = Math.max(1, Math.round(canvas.clientHeight));
 }
 
-function getGunX() {
-  return canvas.width / 2;
-}
+let fittingScreen = false;
 
-function getGunY() {
-  return canvas.height - 60;
+function fitToVisibleScreen() {
+  if (fittingScreen) {
+    return;
+  }
+  fittingScreen = true;
+  try {
+    const viewport = window.visualViewport;
+    const height = Math.round(viewport ? viewport.height : window.innerHeight);
+    const top = Math.round(viewport ? viewport.offsetTop : 0);
+    document.documentElement.style.setProperty("--app-height", `${height}px`);
+    document.documentElement.style.setProperty("--app-top", `${top}px`);
+    const nextWidth = Math.max(1, Math.round(canvas.clientWidth));
+    const nextHeight = Math.max(1, Math.round(canvas.clientHeight));
+    if (canvas.width !== nextWidth || canvas.height !== nextHeight) {
+      const oldSpan = Math.max(1, canvas.height - ROCK_SPAWN_Y);
+      const fallProgress = canvas.height !== nextHeight
+        ? asteroids.map((asteroid) => (asteroid.y - ROCK_SPAWN_Y) / oldSpan)
+        : null;
+      resizeCanvas();
+      if (fallProgress) {
+        const newSpan = Math.max(1, canvas.height - ROCK_SPAWN_Y);
+        asteroids.forEach((asteroid, index) => {
+          asteroid.y = ROCK_SPAWN_Y + fallProgress[index] * newSpan;
+        });
+        combat.seatCity();
+      }
+      if (gameState !== "playing" && gameState !== "paused") {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+    }
+  } finally {
+    fittingScreen = false;
+  }
 }
 
 function populateSelect(select, values, labelBuilder = (value) => value) {
@@ -256,37 +274,15 @@ function updateHud() {
   challengeInfoDiv.textContent = visibleChallenge ? visibleChallenge.label : "Math Asteroids";
   roundInfoDiv.textContent = `Round ${Math.min(round, selectedRoundCount)} / ${selectedRoundCount}`;
   levelInfoDiv.textContent = `Level ${selectedLevel}`;
-  buildingDiv.textContent = `Buildings ${buildings}`;
+  buildingDiv.textContent = `Buildings ${combat.aliveCount()}`;
   asteroidDiv.textContent = `Asteroids ${asteroidsComing + asteroids.length}`;
 }
 
-function drawBuildings() {
-  for (let i = 0; i < buildings; i += 1) {
-    const x = i * (buildingWidth + 5) + 10;
-    const y = canvas.height - 30;
-    ctx.fillStyle = "#3268ff";
-    ctx.fillRect(x, y, buildingWidth, buildingHeight);
-  }
-}
-
-function drawGun() {
-  ctx.fillStyle = "#35d27b";
-  ctx.fillRect(getGunX() - 20, getGunY() - 20, 40, 40);
-}
-
-function drawLasers() {
-  laserBeams.forEach((beam) => {
-    ctx.beginPath();
-    ctx.moveTo(getGunX(), getGunY());
-    if (beam.target) {
-      ctx.lineTo(beam.target.x, beam.target.y);
-    } else {
-      ctx.lineTo(beam.x, beam.y);
-    }
-    ctx.strokeStyle = "#ff4d5c";
-    ctx.lineWidth = 5;
-    ctx.stroke();
-  });
+function drawScene() {
+  combat.drawCity();
+  asteroids.forEach((asteroid) => combat.drawAsteroid(asteroid));
+  combat.drawFx();
+  combat.drawGun();
 }
 
 function getSelectedChallengeModeId() {
@@ -584,9 +580,8 @@ function showSetupScreen() {
   round = 1;
   activeChallenge = null;
   asteroids = [];
-  laserBeams = [];
   cooldown = false;
-  buildings = 3;
+  buildingsReady();
   asteroidsComing = initialRoundAsteroids;
   closeHallOfFame();
   updateSetupFieldVisibility();
@@ -601,8 +596,9 @@ function showSetupScreen() {
   );
 }
 
-function updateLasers() {
-  laserBeams = laserBeams.filter((beam) => !beam.target || !beam.target.destroyed || beam.target.lit);
+function buildingsReady() {
+  combat.clear();
+  combat.resetCity();
 }
 
 function spawnAsteroid() {
@@ -612,7 +608,7 @@ function spawnAsteroid() {
 
   const problem = activeChallenge.generateProblem();
   const x = Math.random() * Math.max(canvas.width - 80, 80) + 40;
-  const asteroid = new Asteroid(problem, x, -50);
+  const asteroid = new Asteroid(problem, x, ROCK_SPAWN_Y);
   asteroids.push(asteroid);
   asteroidsComing -= 1;
   updateHud();
@@ -648,14 +644,14 @@ function renderAnswers() {
 function startRound() {
   resizeCanvas();
   asteroids = [];
-  laserBeams = [];
   cooldown = false;
   paused = false;
   pauseBtn.textContent = "Pause";
   gameState = "playing";
-  buildings = 3;
+  buildingsReady();
   asteroidsComing = totalAsteroidsThisRound;
   lastAsteroidTime = performance.now();
+  lastFxTime = performance.now();
   closeHallOfFame();
   hideOverlay();
   renderAnswers();
@@ -749,50 +745,23 @@ function handleAnswer(answer) {
 
   resumeSharedAudio();
 
-  const target = asteroids.find((asteroid) => !asteroid.destroyed && asteroid.problem.answer === answer);
+  const target = asteroids.find((asteroid) => !asteroid.destroyed && asteroid.alive && asteroid.problem.answer === answer);
   if (target) {
-    laserBeams.push({ x: target.x, y: target.y, target });
-    target.lit = true;
-    target.litTimer = 15;
     target.destroyed = true;
     asteroidsDestroyedThisRun += 1;
     renderAnswers();
-    playLaserSound();
+    combat.fire(target);
     return;
   }
 
   cooldown = true;
-  laserBeams.push({ x: getGunX(), y: 0 });
+  combat.miss();
   renderAnswers();
   playLaserMissSound();
   setTimeout(() => {
     cooldown = false;
-    laserBeams = [];
     renderAnswers();
   }, 1000);
-}
-
-function playLaserSound() {
-  const audioCtx = resumeSharedAudio();
-  if (!audioCtx) {
-    return;
-  }
-
-  const oscillator = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-
-  oscillator.type = "square";
-  oscillator.frequency.setValueAtTime(600, audioCtx.currentTime);
-  oscillator.frequency.exponentialRampToValueAtTime(100, audioCtx.currentTime + 0.2);
-
-  gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
-
-  oscillator.connect(gain);
-  gain.connect(audioCtx.destination);
-
-  oscillator.start();
-  oscillator.stop(audioCtx.currentTime + 0.2);
 }
 
 function playLaserMissSound() {
@@ -816,58 +785,6 @@ function playLaserMissSound() {
 
   oscillator.start();
   oscillator.stop(audioCtx.currentTime + 0.75);
-}
-
-function playBuildingCollapseSound() {
-  const audioCtx = resumeSharedAudio();
-  if (!audioCtx) {
-    return;
-  }
-
-  const now = audioCtx.currentTime;
-  const duration = 2;
-  const bufferSize = audioCtx.sampleRate * duration;
-  const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
-  const data = buffer.getChannelData(0);
-
-  for (let i = 0; i < bufferSize; i += 1) {
-    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.5);
-  }
-
-  const noise = audioCtx.createBufferSource();
-  noise.buffer = buffer;
-
-  const noiseFilter = audioCtx.createBiquadFilter();
-  noiseFilter.type = "bandpass";
-  noiseFilter.frequency.setValueAtTime(1000, now);
-  noiseFilter.Q.value = 0.5;
-
-  const noiseGain = audioCtx.createGain();
-  noiseGain.gain.setValueAtTime(0.5, now);
-  noiseGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-  const clang = audioCtx.createOscillator();
-  clang.type = "triangle";
-  clang.frequency.setValueAtTime(600, now);
-
-  const clang2 = audioCtx.createOscillator();
-  clang2.type = "triangle";
-  clang2.frequency.setValueAtTime(605, now);
-
-  const clangGain = audioCtx.createGain();
-  clangGain.gain.setValueAtTime(0.8, now);
-  clangGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-  noise.connect(noiseFilter).connect(noiseGain).connect(audioCtx.destination);
-  clang.connect(clangGain).connect(audioCtx.destination);
-  clang2.connect(clangGain);
-
-  noise.start();
-  clang.start();
-  clang2.start();
-  noise.stop(now + duration);
-  clang.stop(now + duration);
-  clang2.stop(now + duration);
 }
 
 function playVictorySong() {
@@ -943,32 +860,32 @@ function updateGame(timestamp) {
     return;
   }
 
+  const dt = Math.min(0.033, lastFxTime ? (timestamp - lastFxTime) / 1000 : 0.016);
+  lastFxTime = timestamp;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   for (let i = asteroids.length - 1; i >= 0; i -= 1) {
     const asteroid = asteroids[i];
-    asteroid.update();
+    asteroid.update(dt);
 
-    if (!asteroid.destroyed && asteroid.y > canvas.height) {
-      playBuildingCollapseSound();
-      buildings -= 1;
+    if (!asteroid.destroyed && asteroid.alive && asteroid.y > canvas.height) {
+      combat.hitCity();
       asteroids.splice(i, 1);
       updateHud();
       continue;
     }
 
-    if (asteroid.destroyed && !asteroid.lit) {
+    if (!asteroid.alive) {
       asteroids.splice(i, 1);
-      updateLasers();
     }
   }
 
-  drawBuildings();
-  drawGun();
-  drawLasers();
+  const flying = asteroids.filter((asteroid) => asteroid.alive && !asteroid.breaking);
+  combat.update(dt, flying);
+  drawScene();
   updateHud();
 
-  if (buildings <= 0) {
+  if (combat.aliveCount() <= 0) {
     playDefeatSong();
     maybeAddHallOfFameEntry(round - 1);
     endRound(
@@ -1017,6 +934,7 @@ function resumeFromPause() {
   hideOverlay();
   pauseBtn.textContent = "Pause";
   lastAsteroidTime = performance.now();
+  lastFxTime = performance.now();
   renderAnswers();
   animation = requestAnimationFrame(updateGame);
 }
@@ -1042,15 +960,14 @@ pauseBtn.onclick = () => {
   resumeFromPause();
 };
 
-window.addEventListener("resize", () => {
-  resizeCanvas();
-  if (gameState !== "playing" && gameState !== "paused") {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-  }
-});
+window.addEventListener("resize", fitToVisibleScreen);
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", fitToVisibleScreen);
+  window.visualViewport.addEventListener("scroll", fitToVisibleScreen);
+}
 
 renderAnswers();
-resizeCanvas();
+fitToVisibleScreen();
 updateHud();
 initializeSetupControls();
 showSetupScreen();

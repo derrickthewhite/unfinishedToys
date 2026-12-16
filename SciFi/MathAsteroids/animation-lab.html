@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Math Asteroids animation lab</title>
+  <link rel="stylesheet" href="animation-lab.css">
+</head>
+<body>
+  <div class="lab">
+    <aside class="panel">
+      <p class="kicker">Separate from the game</p>
+      <h1>Animation lab</h1>
+      <p class="lede">Rocks fall as solid shapes, with no outline. Pair a ray, a break, and a stress. Stress plays while the beam is on the way and stops at detonation. A rock that reaches the city plays the chosen collapse.</p>
+      <div class="problem-row" id="problemRow">
+        <span>Sample problem</span>
+      </div>
+      <p class="spend" id="spendLine"></p>
+      <div class="sound-row">
+        <button class="fire" id="fireBtn" type="button">Fire</button>
+        <button class="choice" id="pauseBtn" type="button" aria-pressed="false">Pause</button>
+        <label><input id="soundToggle" type="checkbox" checked> Sound</label>
+      </div>
+      <div class="combo-bar">
+        <input id="comboName" type="text" maxlength="40" placeholder="Name this ray, break, and stress (optional)" aria-label="Combo name">
+        <button class="choice" id="saveComboBtn" type="button">Save</button>
+      </div>
+      <ul class="combo-list" id="comboList"></ul>
+      <div class="mix">
+        <div class="mix-col">
+          <span>Ray</span>
+          <ol class="effect-list" id="rayList"></ol>
+        </div>
+        <div class="mix-col">
+          <span>Break</span>
+          <ol class="effect-list" id="effectList"></ol>
+        </div>
+        <div class="mix-col">
+          <span>Stress</span>
+          <ol class="effect-list" id="stressList"></ol>
+        </div>
+        <div class="mix-col">
+          <span>City</span>
+          <ol class="effect-list" id="collapseList"></ol>
+        </div>
+      </div>
+    </aside>
+    <main class="stage">
+      <div class="canvas-wrap">
+        <canvas id="labCanvas"></canvas>
+      </div>
+      <div class="stage-bar">
+        <p class="blurb" id="blurb"></p>
+      </div>
+    </main>
+  </div>
+  <script src="animation-lab.js"></script>
+</body>
+</html>
