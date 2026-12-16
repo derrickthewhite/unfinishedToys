@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="hsl(66 42% 46%)"/>
+  
+    <circle cx="20" cy="18" r="6" fill="hsl(66 70% 92%)"/>
+    <ellipse cx="32" cy="48" rx="26" ry="10" fill="hsl(94 36% 28%)"/>
+    <polygon points="-10,34 -16,40 -4,40" fill="hsl(66 70% 92%)"/><polygon points="6,32 0,40 12,40" fill="hsl(66 70% 92%)"/><polygon points="-5,37 -11,40 1,40" fill="hsl(66 70% 92%)"/>
+  
+</svg>

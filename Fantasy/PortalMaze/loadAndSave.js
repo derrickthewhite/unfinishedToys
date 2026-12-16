@@ -6,11 +6,15 @@ async function downloadMaze() {
     blockedPortals,
     portalUnblockers,
     creatureFollowTarget,
+    hardestRoom,
+    masterPortalUsed,
     currentLocation,
     inventory,
     visited: Array.from(visited),
     seen: Array.from(seen),
-    moveCount
+    moveCount,
+    dialogue: exportDialogue(),
+    level: level
   };
 
   const json = JSON.stringify(data, null, 2);
@@ -70,19 +74,31 @@ function uploadMaze(event) {
 }
 
 function reset(data){
+      pendingLevel = false;
+      pendingCrossing = null;
+      messages = [];
+      const stage = document.getElementById("stage");
+      if (stage) stage.classList.remove("story", "map-blank");
       maze = data.maze;
       locationNames = data.locationNames;
       roomItems = data.roomItems;
       blockedPortals = data.blockedPortals;
       portalUnblockers = data.portalUnblockers;
       creatureFollowTarget = data.creatureFollowTarget;
+      hardestRoom = data.hardestRoom || findHardestRoom(data).room;
+      masterPortalUsed = Boolean(data.masterPortalUsed);
+      data.hardestRoom = hardestRoom;
+      data.masterPortalUsed = masterPortalUsed;
       currentLocation = data.currentLocation;
       inventory = data.inventory;
       visited = new Set(data.visited);
       seen = new Set(data.seen);
       moveCount = data.moveCount;
+      if (Number.isInteger(data.level) && data.level >= 1 && data.level <= LEVELS.length) level = data.level;
 	  
 	  creaturesThatFollow = Object.keys(followOptions);
+      importDialogue(data.dialogue);
+      hideSpeech();
 
       showLocation(currentLocation);
 

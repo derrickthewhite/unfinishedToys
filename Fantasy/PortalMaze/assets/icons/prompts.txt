@@ -1,0 +1,37 @@
+Portal Maze map icons
+Square. The head fills most of the frame. Thick even dark outline, flat cel colors, almost no texture.
+These are drawn inside a map node at about 28 pixels, and smaller still when a character sits on a node as an item.
+Each one must stay recognizable at that size: one silhouette, few colors, no tiny props.
+Pure flat white background. No floor, shadow, scenery, text, or edge glow. Hard silhouette.
+
+Cast matches assets/portraits/prompts.txt.
+Southern European: Kira, Miles, the castaway. Olive skin, dark brown hair.
+Northern or central: Renard, Proxis, Liam, the fairy.
+The dog and the crow are animals.
+
+Dog
+Square map icon of a friendly scruffy golden-tan dog, head and chest, the head large. Both ears up, one slightly folded, big curious eyes, happy open mouth as if barking. Bare neck. No collar, bandana, tags, buckle, or strap. Thick even dark outline, flat cel colors, almost no fur texture. Recognizable if shrunk very small. Pure flat white background, no floor, no shadow, no scenery, no text, no edge glow. Hard clean silhouette.
+
+Fairy
+Square map icon of a fairy, face large, two matching wings spreading to the left and right edges. Fair northern European skin, light freckles, short auburn hair, small pointed ears, one eyebrow lifted, a small judging smile. Wings stained-glass teal and amber, a matching pair, thick dark outlines, fully colored. Green dress, both shoulders the same green. No armor, no pauldron, no jewelry. Thick even outline, flat colors. Recognizable if shrunk very small. Pure flat white background, no floor, no shadow, no scenery, no text, no edge glow. Hard clean silhouette.
+
+Crow
+Square map icon of a crow, head and chest large in the frame. Glossy black, thick dark outline, subtle blue sheen. Beak parted as if saying hello, one bright eye, head cocked. A simple vivid magenta ribbon at the neck and one small gold bead. No other objects. Flat cel colors, little feather texture. Recognizable if shrunk very small. Pure flat white background, no floor, no shadow, no scenery, no text, no edge glow. Hard clean silhouette.
+
+Wizard (Renard)
+Square map icon of an older wizard, head large. Northern European, fair cool-toned skin, short iron-gray hair, short neat gray beard, pale blue eyes, weary scowl, mouth mid-complaint. Simple cobalt-blue robe, gold only as a collar band. No sash, no staff, no extra trim. Thick even outline, flat colors. Recognizable if shrunk very small. Pure flat white background, no floor, no shadow, no scenery, no text, no edge glow. Hard clean silhouette.
+
+Hero (Miles)
+Square map icon of a sturdy hero, head and shoulders large. Southern European, olive skin, short dark brown hair, brown eyes, calm confident smile, relaxed brows, thick neck. Scarlet chest, teal at the collar. No sword, no shield, no badge, no button detail. Thick even outline, flat colors. Recognizable if shrunk very small. Pure flat white background, no floor, no shadow, no scenery, no text, no edge glow. Hard clean silhouette.
+
+Princess (Kira)
+Square map icon of a young princess, head large. Southern European, light olive skin, brown eyes, dark brown hair in one braid over one shoulder, composed smile, chin slightly lifted. Royal-blue dress, a simple gold band at the throat. No stones small enough to vanish, no red gems. Thick even outline, flat colors. Recognizable if shrunk very small. Pure flat white background, no floor, no shadow, no scenery, no text, no edge glow. Hard clean silhouette.
+
+Scholar (Proxis)
+Square map icon of an older scholar, head large. Central European, fair ruddy skin, short gray hair, gray eyes, clean-shaven, mouth open mid-sentence, one eyebrow up. Plum robe, a saffron-yellow collar band the same on both sides. No book, no extra trim. Thick even outline, flat colors. Recognizable if shrunk very small. Pure flat white background, no floor, no shadow, no scenery, no text, no edge glow. Hard clean silhouette.
+
+Carpenter (Liam)
+Square map icon of a carpenter, head and shoulders large. Northwestern European, weathered fair skin, blue eyes, short dark brown hair, light stubble, a small wry smile. Indigo shirt, a simple ochre apron bib centered on the chest. No pencil, no tools. Thick even outline, flat colors. Recognizable if shrunk very small. Pure flat white background, no floor, no shadow, no scenery, no text, no edge glow. Hard clean silhouette.
+
+Castaway
+Square map icon of a lean castaway, head large, wild hair as part of the silhouette. Southern European, sun-weathered olive skin, long dark brown hair, full dark beard, huge delighted grin, bright eyes. Dull dusty clay tunic, one color, no patches. Not muscular. Thick even outline, flat colors. Recognizable if shrunk very small. Pure flat white background, no floor, no shadow, no scenery, no text, no edge glow. Hard clean silhouette.

@@ -1,0 +1,93 @@
+Pass 7
+New pictures from description only. No existing image is edited or used as a reference.
+The named files in assets/obstacles are the ones being replaced or added. Older passes stay in work/.
+Square. Stylized realism, crisp dark ink outlines, soft cel shading.
+Pure flat white background. No cast shadow, no text, no readable letters. Hard silhouette. No glowing portal.
+
+Hole
+Three new holes. A natural opening in the ground, with rock walls you can see going down. Not a ring of stones around a flat black circle.
+
+Hole A
+Square illustration looking down a rough dirt-and-rock pit. The rim is broken and uneven, with loose soil and a few stones. The walls step inward as they drop. The bottom is empty black depth. No rope, no person, no glow. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Hole B
+Square illustration of a sinkhole in red sandstone, seen from a low angle at the rim so one wall fills the frame. Layered tan and rust stone, a collapsed lip, black depth below. No rope, no person, no glow. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Hole C
+Square illustration looking down a narrow crack between two rock faces. Gray stone on one side, rust stone on the other, the crack jagged and deep, black at the bottom. Not a round hole. No rope, no person, no glow. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Fire
+Same flame as the wide chosen fire: layered orange, gold, and white-hot cores, dark ink between the tongues, no wood and no ground. New shapes only.
+
+Fire A
+Square illustration of a tall pillar of that flame, much taller than it is wide. Turbulent tongues, dark outlines, nothing under it. No logs, no portal. Stylized realism, soft cel shading. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Fire B
+Square illustration of a tall wall of that same flame, higher than it is wide, a vertical curtain of orange, gold, and white-hot fire. No logs, no portal. Stylized realism, soft cel shading. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Fog
+The chosen fog is a low bank of puffy purple-black cloud lobes with a crisp outline. This one uses that same cloud, in a different shape.
+
+Fog A
+Square illustration of a tall standing column of puffy purple-black cloud lobes, the same soft rounded clumps and crisp dark outline as a storm cloud, turned upright. No opening, no glow, no ring. Stylized realism, soft cel shading. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Cliff
+Cliff A is a gray granite face with vertical cracks and a talus of blocks. Cliff B is layered red and tan sandstone. Cliff C is a new cliff that uses both, stacked, not split down the middle.
+
+Cliff C
+Square illustration of one cliff seen from below. The lower wall is gray granite with vertical cracks, and broken gray blocks sit at the base. Above a clear horizontal line, the rock becomes layered red and tan sandstone. One formation. No arch, no glow, no person. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Pond
+The same three kinds of pond, with less in them. Looking across the water. No portal.
+
+Pond A
+Square illustration of a quiet pond from the near bank. A simple grass edge, still blue-green water, a low far shore. A few reeds only. No clouds, no trees, no forest. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Pond B
+Square illustration of a small rock pool. A few tan stones around clear blue water, one simple sky reflection. Little grass. No plants crowding the frame. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Pond C
+Square illustration looking across a wide pond. Near corner is a plain grass bank. Far shore is one low green line. Calm gray-blue water. No hills, no clouds. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Roots
+The shut stone door, with roots much thicker than vines.
+
+Roots A
+Square illustration of a tall arched stone door, closed, carved frame, no handle and no ring. Several woody roots as thick as an arm cross the door and the arch, brown and heavy, growing over the top and down the face. A few green leaves only. The roots are the mass, not thin ivy. No glow. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Hairy Ogre
+Three more of the winning ogre. Waist-up. Fur grows from the skin on the head, beard, shoulders, arms, chest, and belly. Full beard. Short broad muzzle, wide flat nose, heavy brow, small eyes on the viewer, short tusks, horns, animal ears. The belly is moderate and smaller than the shoulders. Nothing is worn.
+
+Ogre D
+Square waist-up illustration of that ogre in three-quarter view, small eyes on the viewer. Vivid auburn fur, a realistic red-brown, across the head, shoulders, arms, chest, and moderate belly. A full black beard. Short broad muzzle, heavy brow, short tusks, small black horns, tall animal ears, thick neck, round shoulders. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Ogre E
+Square waist-up illustration of that ogre facing the viewer, head turned slightly, small eyes on the viewer. Deep chestnut-brown fur, a brown-bear coat, across the head, shoulders, arms, chest, and moderate belly. A full copper beard. Short broad muzzle, heavy brow, short tusks, curved pale horns, wide animal ears, thick neck, round shoulders. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Ogre F
+Square waist-up illustration of that ogre, shoulders squared, head lowered a little, small eyes on the viewer. Bright ochre fur across the head, shoulders, arms, chest, and moderate belly. A full dark-brown beard. Short broad muzzle, heavy brow, short tusks, short thick horns, small rounded animal ears, thick neck, round shoulders. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Dragon
+Three new dragons in the pass 5 kind. A four-legged dragon with scales and bat wings. Full body, so the legs and the neck can be read. Head turned so both eyes look at the viewer. A long reptilian mouth with visible teeth. No ears. These are new mixes: not hornless-and-spiky, not horned-and-whiskered, not beaked-and-spiky.
+
+Dragon D
+Long neck, whiskers, no horns, wings folded.
+Square illustration of a four-legged dragon with scales and bat wings, head turned to look at the viewer. A long neck. Two smooth whiskers on each side of the muzzle. No horns. No beak. Wings folded against the body. Teal scales and a cream belly. A long reptilian mouth with visible teeth. No ears. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Dragon E
+Short legs, horns, no whiskers, no spikes, wings half open.
+Square illustration of a heavy four-legged dragon with scales and bat wings, head turned to look at the viewer. Short legs. Swept brass horns. No whiskers. No beak. No spine spikes. Wings half open. Rust scales and a sand-colored belly. A long reptilian mouth with visible teeth. No ears. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Dragon F
+Medium neck, small horns, a low spike crest, no whiskers, no beak, wings raised.
+Square illustration of a four-legged dragon with scales and bat wings, head turned to look at the viewer. A medium neck. Small gold horns. A low crest of spikes along the neck only. No whiskers. No beak. Wings raised. Slate-gray scales and a pale gold throat. A long reptilian mouth with visible teeth. No ears. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Miles
+The sword is sheathed on his back, the same placement as the first Miles portrait. Only the hilt rises over one shoulder. The scabbard runs down his back. Waist-up crop, the same height as the other portraits.
+
+Square waist-up portrait of a sturdy broad-shouldered hero in his thirties, filling the frame, cut cleanly at the waist, the same crop as the other portraits. Thick neck, wide shoulders, muscular chest and arms. Slight three-quarter turn, looking at the viewer with a steady confident smile and calm eyes. Southern European, olive skin, short dark brown hair, brown eyes, clean-shaven. Both arms in matching teal sleeves rolled to the same height. Scarlet vest with a straight center opening and one plain round gold button. A long sword is sheathed on his back. Only the hilt rises above one shoulder: a round gold pommel, a dark grip, and a crossguard of two equal straight quillons. The scabbard runs down his back and out of the bottom of the frame. The blade does not cross in front of his head or behind his neck. Only the man and his sword. Stylized realism, crisp dark ink outlines, soft cel shading. Pure flat white background, no floor, no shadow, no scenery, no text. Hard clean silhouette.
+
+Tools
+The saw is a real panel saw. Teeth on the bottom edge only.
+
+Square illustration of a claw hammer, a handsaw, two chisels, and a yellow pencil, grouped on the ground as if set down. The handsaw is a carpenter's panel saw. Its steel blade is a long triangle, wide at the handle and narrower at the toe. Teeth run only along the bottom edge, evenly spaced, pointing along that lower edge. The top edge is a smooth toothless spine. A closed wooden handle with one oval hand-hole is fixed at the wide end with three brass screws, and the blade is slotted into the top of the handle so the spine meets the top of the grip. Warm wooden handles on the hammer and chisels, steel heads. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no floor, no cast shadow, no scenery, no text. Hard clean silhouette.

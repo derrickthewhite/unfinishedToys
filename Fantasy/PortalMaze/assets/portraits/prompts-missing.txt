@@ -1,0 +1,26 @@
+Missing-thing portraits
+Same person as the main portrait in prompts.txt. The maze has taken the one thing that is theirs.
+Pass the matching file in this folder as the reference image. Keep the face, the clothes, the pose, and the framing. The only change is the absence.
+
+These are the things the dialogue says the maze keeps separating from them.
+Kira's necklace. Miles's sword. Renard's staff. Liam's bag of tools.
+The tome is shared, so it is not a missing portrait for one person.
+The dog, the fairy, the crow, Proxis, and the castaway are not drawn wearing a thing the maze stole.
+
+Princess (Kira) — necklace gone
+Reference: princess.png
+Square waist-up portrait of the same princess Kira, same face, same braid, same gracious smile, same chin, same royal-blue gown with coral cloth and gold-thread trim. Her throat is bare. No necklace, no collar of stones, no pendant, no diamonds at the neck. She is still dressed as a princess, and she is a little less certain without the necklace. Keep the gown's embroidered trim. Stylized realism, crisp dark ink outlines, soft cel shading. Pure flat white background, no floor, no shadow, no scenery, no text, no glow. Hard clean silhouette.
+
+Hero (Miles Browsmiter) — sword gone
+Reference: hero.png
+Square waist-up portrait of the same Miles, same face, same steady confident smile, same olive skin, same short dark brown hair, same brown eyes, same scarlet vest and matching teal sleeves, same gold button. No sword, no hilt, no scabbard, no weapon over the shoulder. The shoulder where the sword was is empty. He is still telling the story. Stylized realism, crisp dark ink outlines, soft cel shading. Pure flat white background, no floor, no shadow, no scenery, no text, no glow. Hard clean silhouette. No shields or extra objects.
+When the sword is gone he is carving a club in the dialogue. This prompt leaves his hands empty so the only change is the missing sword.
+
+Wizard (Renard) — staff gone
+Reference: wizard.png
+Square waist-up portrait of the same Renard, same weary scowl, same gray hair and short beard, same cobalt robe with gold on the collar and one straight gold line down the center. No staff, no stick, no pole at his side. The side where the staff was is empty. He is bereft of it and he knows it. Stylized realism, crisp dark ink outlines, soft cel shading. Pure flat white background, no floor, no shadow, no scenery, no text, no glow. Hard clean silhouette.
+
+Carpenter (Liam) — tool bag gone
+Reference: carpenter.png
+Square waist-up portrait of the same Liam, same wry smile, same indigo shirt, same ochre apron, same pencil behind one ear. No tool bag, no axe, no rope, no bucket. His hands are empty of the work. The clothes stay bright. Stylized realism, crisp dark ink outlines, soft cel shading. Pure flat white background, no floor, no shadow, no scenery, no text, no glow. Hard clean silhouette.
+The current carpenter.png already has no bag, so this prompt matches that picture. It is here for when the main portrait shows the bag.

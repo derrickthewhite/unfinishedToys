@@ -1,5 +1,39 @@
+let pendingCrossing = null;
+let pendingLevel = false;
+
+function leaveLevel() {
+  if (level >= LEVELS.length) {
+    showCampaignWin();
+    return;
+  }
+  level += 1;
+  beginGame();
+}
+
+function crossPortal(from, to) {
+	if (pendingCrossing) return;
+	const access = portalAccess(from, to);
+	if (!access.open) return;
+	const cameWith = getParty().filter(name => LINES[name]);
+	const doorLine = doorComment(from, to, access, cameWith);
+	if (doorLine) {
+		pendingCrossing = { from: from, to: to };
+		messages.unshift(doorLine);
+		const speech = document.getElementById("speech");
+		if (!speech || speech.classList.contains("hidden")) showNextMessage();
+		return;
+	}
+	movefromTo(from, to);
+}
+
 function movefromTo(from,to) {
 	let previousParty = getParty();
+	const access = portalAccess(from, to);
+	const leftBehind = Object.keys(dialogueState.accompanied).filter(name =>
+		LINES[name] &&
+		(roomItems[from] || []).includes(name) &&
+		!(creatureFollowTarget[name] && inventory.includes(creatureFollowTarget[name]))
+	);
 	roomItems[from].forEach(item => {
 		if(creatureFollowTarget[item] && inventory.includes(creatureFollowTarget[item])) {
 			roomItems[to].unshift(item);
@@ -7,12 +41,11 @@ function movefromTo(from,to) {
 		}
 	});
 	currentLocation= to;
-	let newPartyMembers = getParty().filter(member => !previousParty.includes(member));
-
-	newPartyMembers.forEach(member => messages.push({
-		text: "The " + member +  " joins your party ("+creatureFollowTarget[member]+ " " + emojiMap[creatureFollowTarget[member]]+")" ,
-		icon: emojiMap[member]
-	}))
+	const joined = getParty().filter(member => !previousParty.includes(member) && LINES[member]);
+	const cameWith = previousParty.filter(name => LINES[name] && getParty().includes(name));
+	const lines = roomComment({ from: from, to: to, leftBehind: leftBehind, joined: joined, access: access, cameWith: cameWith });
+	if (lines && lines.length) lines.forEach(line => messages.push(line));
+	else hideSpeech();
 
 	showLocation(to, true);
 }
@@ -25,157 +58,257 @@ function getParty () {
 	return roomItems[currentLocation].filter(item => creatureFollowTarget[item] && inventory.includes(creatureFollowTarget[item]));
 }
 
-function showLocation(location, add) {
+function portalShape(blocker) {
+  if (blocker === "Pond" || blocker === "Waterfall") return "pool";
+  if (blocker === "Hole" || blocker === "High Cliff") return "pit";
+  if (blocker === "Dragon" || blocker === "Hairy Ogre" || blocker === "Ghost") return "maw";
+  if (blocker === "Tangled Roots" || blocker === "Thorn Patch" || blocker === "Fire" || blocker === "Fog of Darkness") return "thicket";
+  if (blocker === "Glowing Runes" || blocker === "Enchanted Mirror" || blocker === "Mysterious Lock") return "seal";
+  return "arch";
+}
+
+function portalAccess(roomName, destination) {
+  const blocked = blockedPortals[roomName] && blockedPortals[roomName][destination];
+  if (!blocked) return { blocked: null, open: true, unblocker: null };
+  const unblocker = portalUnblockers[blocked + "-" + roomName];
+  const open = inventory.includes(unblocker) || (roomItems[roomName] || []).includes(unblocker);
+  return { blocked, open, unblocker };
+}
+
+function figureCard(name, note) {
+  const card = document.createElement("button");
+  card.type = "button";
+  card.className = "figure";
+  const icon = document.createElement("div");
+  icon.className = "figure-art";
+  const picture = figurePicture(name);
+  if (picture) {
+    const img = document.createElement("img");
+    img.className = "figure-picture";
+    img.alt = name;
+    img.draggable = false;
+    img.src = picture;
+    icon.appendChild(img);
+  } else {
+    icon.appendChild(iconElement(name));
+  }
+  const label = document.createElement("div");
+  label.className = "figure-name";
+  label.textContent = name;
+  card.append(icon, label);
+  if (note) {
+    const detail = document.createElement("div");
+    detail.className = "figure-note";
+    detail.textContent = note;
+    card.appendChild(detail);
+  }
+  return card;
+}
+
+function handSymbol() {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 40 44");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("fill", "currentColor");
+  path.setAttribute("d", [
+    "M4 41",
+    "L4 27",
+    "L1 27",
+    "L1 19",
+    "Q1 14 4.5 14",
+    "Q8 14 8 19",
+    "L8 27",
+    "L11 27",
+    "L11 13",
+    "Q11 8 14.5 8",
+    "Q18 8 18 13",
+    "L18 27",
+    "L21 27",
+    "L21 6",
+    "Q21 2 24.5 2",
+    "Q28 2 28 6",
+    "L28 27",
+    "L31 27",
+    "L31 16",
+    "Q31 12 35 13",
+    "Q39 17 36 23",
+    "Q33 27 30 24",
+    "L30 36",
+    "Q29 42 23 42",
+    "L8 42",
+    "Q4 42 4 41",
+    "Z"
+  ].join(" "));
+  svg.appendChild(path);
+  return svg;
+}
+
+function explainThing(item, unblocker) {
+  if (blockingItems.includes(item)) {
+    if (!unblocker) unblocker = portalUnblockers[item + "-" + currentLocation];
+    const spoken = companionObstacleLine(item, unblocker, currentLocation);
+    if (spoken) {
+      showModal(spoken.icon, spoken.text, "", "", spoken.about, spoken.aboutRoom || "");
+      return;
+    }
+    showModal(item, blockingMessages[item], "", "Can be passed with: " + unblockingOptions[item].join(", "));
+    return;
+  }
+  showModal(item, followerMessages[item], "", "Will follow: " + followOptions[item].join(", "));
+}
+
+function showLocation(roomName, add) {
   const locationDiv = document.getElementById("location");
   const doorsDiv = document.getElementById("doors");
+  const figuresDiv = document.getElementById("room-figures");
   const visitedDiv = document.getElementById("visited-list");
   const movesDiv = document.getElementById("moves");
   const inventoryDiv = document.getElementById("inventory");
-  const itemsDiv = document.getElementById("room-items");
   const partyDiv = document.getElementById("party");
   const victoryDiv = document.getElementById("victory-message");
 
   if (add) {
-	moveCount++;
+    moveCount++;
   }
-  visited.add(location);
-  seen.add(location);
-  maze[location].forEach(portal => seen.add(portal));
+  visited.add(roomName);
+  seen.add(roomName);
+  maze[roomName].forEach(portal => seen.add(portal));
 
-  locationDiv.textContent = `${emojiMap[location]}You are in ${location} ${emojiMap[location]}`;
-  doorsDiv.innerHTML = "";
-  victoryDiv.innerHTML = "";
-  
-  partyDiv.innerHTML = "<strong>Party:</strong> ";
-  itemsDiv.innerHTML = "<strong>Items in room:</strong> ";
+  locationDiv.replaceChildren();
+  const sign = document.createElement("div");
+  sign.className = "room-sign";
+  sign.append(iconElement(roomName), document.createTextNode(roomName));
+  locationDiv.appendChild(sign);
 
-  roomItems[location].forEach(item => {
-	if (objectItems.includes(item)) {
-	  const btn = document.createElement("button");
-	  //btn.textContent = `${item}${emojiMap[item]}(${handsRequired[item]})`;
-	  
-	btn.className = "item";
+  doorsDiv.replaceChildren();
+  figuresDiv.replaceChildren();
+  partyDiv.replaceChildren();
+  victoryDiv.replaceChildren();
 
-	const icon = document.createElement("div");
-	icon.className = "door-icon";
-	icon.textContent = emojiMap[item] || "🔮";
-
-	const label = document.createElement("div");
-	label.className = "door-label";
-	label.textContent = item;
-	
-	const hands = document.createElement("div")
-	hands.textContent = "("+handsRequired[item]+" hands)"
-
-	btn.appendChild(icon);
-	btn.appendChild(label);
-	btn.appendChild(hands);
-
-	  
-	  
-	  btn.onclick = () => {
-		if(countHands() - handsRequired[item] < 0) return;
-		inventory.push(item);
-		roomItems[location] = roomItems[location].filter(i => i !== item);
-		showLocation(location);
-	  };
-	  doorsDiv.appendChild(btn);
-	  itemsDiv.appendChild(document.createTextNode(" "));
-	} 
-	else if(creatureFollowTarget[item] && inventory.includes(creatureFollowTarget[item])){
-		partyDiv.appendChild(document.createTextNode(item+emojiMap[item] + " ("+creatureFollowTarget[item]+")"));
-	}
-	else {
-			const button = document.createElement("div");
-			button.className = "item";
-
-			const icon = document.createElement("div");
-			icon.className = "door-icon";
-			icon.textContent = emojiMap[item] || "🚧";
-
-			const label = document.createElement("div");
-			label.className = "door-label";
-			label.textContent = item;
-
-			button.appendChild(icon);
-			button.appendChild(label);
-			button.onclick = () =>  { 
-				if(blockingItems.includes(item))
-					showModal(emojiMap[item], blockingMessages[item],undefined,"Unblockers: "+unblockingOptions[item].map(u => emojiMap[u]));
-				else {
-					showModal(emojiMap[item], followerMessages[item], undefined, "Follows: "+followOptions[item].map(f => emojiMap[f]));
-				}
-			};
-			doorsDiv.appendChild(button);
-	}
+  const here = roomItems[roomName] || [];
+  here.forEach(item => {
+    const withYou = creatureFollowTarget[item] && inventory.includes(creatureFollowTarget[item]);
+    if (withYou) {
+      const mate = figureCard(item, creatureFollowTarget[item]);
+      mate.classList.add("companion");
+      const hands = followHands[item] || 0;
+      const marks = document.createElement("div");
+      marks.className = "figure-hands";
+      marks.title = hands === 1 ? "1 hand" : hands + " hands";
+      for (let i = 0; i < hands; i++) marks.appendChild(handSymbol());
+      mate.appendChild(marks);
+      mate.onclick = () => explainThing(item);
+      partyDiv.appendChild(mate);
+      return;
+    }
+    if (objectItems.includes(item)) {
+      const card = figureCard(item, handsRequired[item] ? handsRequired[item] + " hands" : "free");
+      card.onclick = () => {
+        if (countHands() - handsRequired[item] < 0) return;
+        const before = getParty().slice();
+        inventory.push(item);
+        roomItems[roomName] = roomItems[roomName].filter(entry => entry !== item);
+        const joined = getParty().filter(name => LINES[name] && before.indexOf(name) === -1);
+        joined.forEach(name => {
+          dialogueState.met[name] = true;
+          dialogueState.accompanied[name] = true;
+          if (dialogueState.pending === name) dialogueState.pending = null;
+          const line = joinLine(name);
+          if (line) messages.push(line);
+        });
+        showLocation(roomName);
+      };
+      figuresDiv.appendChild(card);
+      return;
+    }
+    const card = figureCard(item);
+    card.onclick = () => explainThing(item);
+    figuresDiv.appendChild(card);
   });
 
-  maze[location].forEach(destination => {
-	const button = document.createElement("div");
-	const blocked = blockedPortals[location]?.[destination];
-	button.className = "door" + (blocked ? " blocked" : "");
+  maze[roomName].forEach(destination => {
+    const access = portalAccess(roomName, destination);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "portal shape-" + portalShape(access.blocked) + (access.open ? " open" : " shut");
 
-	const icon = document.createElement("div");
-	icon.className = "door-icon";
-	icon.textContent = emojiMap[destination] || "🔮";
-
-	const label = document.createElement("div");
-	label.className = "door-label";
-	const accessInfo = visited.has(destination) ? ` (${maze[destination].length})` : "";
-	label.textContent = destination + accessInfo;
-
-	button.appendChild(icon);
-	button.appendChild(label);
-
-	if (!blocked) {
-	  button.onclick = () => {
-		   movefromTo(location, destination);
-		}
-	}
-	else if (inventory.includes(portalUnblockers[blocked+"-"+location])) {
-	  const blockerNote = document.createElement("div");
-	  blockerNote.style.fontSize = "12px";
-	  blockerNote.textContent = blocked + "-"+portalUnblockers[blocked+"-"+location];
-	  button.appendChild(blockerNote);
-	  button.className = "door";
-	  button.onclick = () => {
-		movefromTo(location, destination);
-	  }
-	} else if (roomItems[location].includes(portalUnblockers[blocked+"-"+location])) {
-	  const blockerNote = document.createElement("div");
-	  blockerNote.style.fontSize = "12px";
-	  blockerNote.textContent = blocked + "-"+portalUnblockers[blocked+"-"+location];
-	  button.appendChild(blockerNote);
-	  button.className = "door";
-	  button.onclick = () => {
-	   movefromTo(location, destination);
-		}
-	}
-	else {
-	  const blockerNote = document.createElement("div");
-	  blockerNote.style.fontSize = "12px";
-	  blockerNote.textContent = blocked + emojiMap[blocked];
-	  //blockerNote.textContent = "blocked"; //hide what needs to be done
-	  button.appendChild(blockerNote);
-	}
-
-	doorsDiv.appendChild(button);
+    const windowPane = document.createElement("div");
+    windowPane.className = "portal-window";
+    windowPane.appendChild(iconElement(destination));
+    if (access.blocked) {
+      const obstacle = document.createElement("span");
+      obstacle.className = "portal-obstacle";
+      obstacle.appendChild(iconElement(access.blocked, true));
+      obstacle.appendChild(document.createTextNode(access.blocked));
+      windowPane.appendChild(obstacle);
+    }
+    const label = document.createElement("div");
+    label.className = "portal-name";
+    const knownExits = visited.has(destination) ? " (" + maze[destination].length + ")" : "";
+    label.textContent = destination + knownExits;
+    button.append(windowPane, label);
+    if (access.open && access.unblocker) {
+      const how = document.createElement("div");
+      how.className = "portal-how";
+      how.textContent = access.unblocker;
+      button.appendChild(how);
+    }
+    button.onclick = (event) => {
+      if (event.target.closest(".portal-obstacle")) {
+        explainThing(access.blocked, access.unblocker);
+        return;
+      }
+      if (access.open) crossPortal(roomName, destination);
+    };
+    doorsDiv.appendChild(button);
   });
 
-  inventoryDiv.innerHTML = `<strong>Inventory: (${countHands()})</strong> `;
+  if (roomName === hardestRoom) {
+    const portal = document.createElement("button");
+    portal.type = "button";
+    portal.className = "portal shape-master open";
+    const windowPane = document.createElement("div");
+    windowPane.className = "portal-window";
+    windowPane.appendChild(iconElement("Master Portal"));
+    const label = document.createElement("div");
+    label.className = "portal-name";
+    label.textContent = "Master Portal";
+    portal.append(windowPane, label);
+    portal.onclick = () => {
+      if (masterPortalUsed || levelSearching || pendingLevel) return;
+      masterPortalUsed = true;
+      pendingLevel = true;
+      const stage = document.getElementById("stage");
+      if (stage) stage.classList.add("story", "map-blank");
+      scatterScript().slice().reverse().forEach(line => messages.unshift(line));
+      const speech = document.getElementById("speech");
+      if (!speech || speech.classList.contains("hidden")) showNextMessage();
+    };
+    doorsDiv.prepend(portal);
+  }
+
+  inventoryDiv.replaceChildren();
+  const handsFree = document.createElement("div");
+  handsFree.className = "hands-free";
+  handsFree.textContent = countHands() + " hands free";
+  inventoryDiv.appendChild(handsFree);
+  if (inventory.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "pack-empty";
+    empty.textContent = "Nothing carried";
+    inventoryDiv.appendChild(empty);
+  }
   inventory.forEach(item => {
-	const btn = document.createElement("button");
-	btn.textContent = item+emojiMap[item];
-	btn.onclick = () => {
-	  roomItems[location].push(item);
-	  inventory.splice(inventory.indexOf(item), 1);
-	  showLocation(location);
-	};
-	inventoryDiv.appendChild(btn);
-	inventoryDiv.appendChild(document.createTextNode(" "));
+    const btn = figureCard(item, handsRequired[item] ? handsRequired[item] + " hands" : "free");
+    btn.classList.add("carried");
+    btn.onclick = () => {
+      roomItems[roomName].push(item);
+      inventory.splice(inventory.indexOf(item), 1);
+      showLocation(roomName);
+    };
+    inventoryDiv.appendChild(btn);
   });
-
-  if (inventory.length === 0) inventoryDiv.innerHTML += "empty";
 
   const sortedNames = [...locationNames].sort((a,b) => {
 	if(visited.has(a) && !visited.has(b)) return -1;
@@ -190,57 +323,264 @@ function showLocation(location, add) {
   }).join(", ");
   
   movesDiv.innerHTML = "<strong>Moves:</strong>"+moveCount;
-  showNextMessage();
+  renderGoals();
 
-  if (visited.size === numLocations) {
-	victoryDiv.innerHTML = `<p>🎉 Congratulations! You've visited all ${locationNames.length} places using ${moveCount} portals.</p>` +
-	  `<button id="reset-button" onclick="location.reload()">Play Again</button>`;
+  const allPlaces = visited.size === locationNames.length;
+  const hardestDone = Boolean(hardestRoom && masterPortalUsed);
+  if (allPlaces) {
+	const line = document.createElement("p");
+	line.textContent = "Congratulations! You've visited all " + locationNames.length + " places using " + moveCount + " portals.";
+	victoryDiv.appendChild(line);
   }
+  if (hardestDone) {
+	const line = document.createElement("p");
+	line.textContent = "The Master Portal is open in " + hardestRoom + ". You reached the hardest room using " + moveCount + " portals.";
+	victoryDiv.appendChild(line);
+  }
+  const speech = document.getElementById("speech");
+  const speechOpen = speech && !speech.classList.contains("hidden");
+  if (!speechOpen) showNextMessage();
+}
+
+function showCampaignWin() {
+  const victoryDiv = document.getElementById("victory-message");
+  if (!victoryDiv) return;
+  victoryDiv.replaceChildren();
+  const line = document.createElement("p");
+  line.textContent = "Ten levels. The maze lets you go.";
+  const again = document.createElement("button");
+  again.id = "reset-button";
+  again.type = "button";
+  again.textContent = "Play again";
+  again.onclick = () => {
+    level = 1;
+    masterPortalUsed = false;
+    beginGame();
+  };
+  victoryDiv.append(line, again);
+  renderGoals();
+}
+
+function renderGoals() {
+  const goals = document.getElementById("goals");
+  if (!goals || typeof LEVELS === "undefined") return;
+  const total = locationNames.length;
+  const spec = LEVELS[level - 1] || null;
+  const levelDone = level >= LEVELS.length && masterPortalUsed;
+  const levelStatus = levelDone ? "done" : (spec ? spec.rooms + " rooms" : "");
+  const levelRow = goalRow("Level " + level + " of " + LEVELS.length, levelStatus, levelDone);
+  if (!total) {
+    goals.replaceChildren(levelRow);
+    return;
+  }
+  const allDone = visited.size === total;
+  const hardestDone = Boolean(hardestRoom && masterPortalUsed);
+  let hardestStatus = "Master Portal";
+  if (hardestDone) hardestStatus = "done";
+  else if (hardestRoom && visited.has(hardestRoom)) hardestStatus = "ready";
+
+  goals.replaceChildren(
+    levelRow,
+    goalRow("All " + total + " places", allDone ? "done" : visited.size + " of " + total, allDone),
+    goalRow("The Hardest Room", hardestStatus, hardestDone)
+  );
+}
+
+function goalRow(name, status, done) {
+  const row = document.createElement("div");
+  row.className = done ? "goal done" : "goal";
+  const title = document.createElement("span");
+  title.className = "goal-name";
+  title.textContent = name;
+  const detail = document.createElement("span");
+  detail.textContent = status;
+  row.append(title, detail);
+  return row;
 }
 
 function showNextMessage() {
 	if(messages.length){
 		let message = messages.shift();
-		showModal(message.icon, message.text)
+		showModal(message.icon, message.text, "", "", message.about || "", message.aboutRoom || "")
 	  }	
 }
 
-function showModal(icon = "", text = "", imageUrl = "", bottom="" ) {
-	const modal = document.getElementById("game-modal");
-	const iconDiv = document.getElementById("modal-icon");
-	const textDivTop = document.getElementById("modal-text-top");
-	const textDivBottom = document.getElementById("modal-text-bottom");
-	const image = document.getElementById("modal-image");
-	const closeButton = document.getElementById("modal-close-button");
-  
-	iconDiv.textContent = icon;
-	textDivTop.textContent = text;
-	textDivBottom.textContent = bottom;
-  
-	if (imageUrl) {
-	  image.src = imageUrl;
-	  image.style.display = "block";
-	} else {
-	  image.style.display = "none";
-	}
-  
-	modal.classList.remove("hidden");
-  
-	function closeModal() {
-	  modal.classList.add("hidden");
-	  document.removeEventListener("keydown", handleKey);
-	  showNextMessage();
-	}
-  
-	function handleKey(e) {
-	  if (e.code === "Space") {
-		closeModal();
-	  }
-	}
-  
-	closeButton.onclick = closeModal;
-	document.addEventListener("keydown", handleKey);
+const TALKING_PORTRAITS = {
+  Dog: "assets/portraits/dog.png",
+  Fairy: "assets/portraits/fairy.png",
+  Crow: "assets/portraits/crow.png",
+  Wizard: "assets/portraits/wizard.png",
+  Hero: "assets/portraits/hero.png",
+  Princess: "assets/portraits/princess.png",
+  Scholar: "assets/portraits/scholar.png",
+  Carpenter: "assets/portraits/carpenter.png",
+  Castaway: "assets/portraits/castaway.png"
+};
+
+const OBSTACLE_STEMS = {
+  Hole: "hole",
+  Fire: "fire",
+  Pond: "pond",
+  "Tangled Roots": "roots",
+  "Thorn Patch": "thorns",
+  "Fog of Darkness": "fog",
+  Dragon: "dragon",
+  "Hairy Ogre": "ogre",
+  "High Cliff": "cliff",
+  "Mysterious Lock": "lock",
+  "Glowing Runes": "runes",
+  "Enchanted Mirror": "mirror",
+  Waterfall: "waterfall",
+  Ghost: "ghost"
+};
+
+function obstaclePicture(name, room) {
+  const stem = OBSTACLE_STEMS[name];
+  if (!stem) return "";
+  const variants = ["a", "b", "c"];
+  const key = String(typeof mazeSeed === "string" ? mazeSeed : "") + "|" + (room || "") + "|" + name;
+  const index = (typeof dialogueHash === "function" ? dialogueHash(key) : 0) % 3;
+  return "assets/obstacles/" + stem + "-" + variants[index] + ".png";
+}
+
+const PARTY_PICTURES = {
+  Dog: "assets/party/dog.png",
+  Fairy: "assets/party/fairy.png",
+  Crow: "assets/party/crow.png",
+  Wizard: "assets/party/wizard.png",
+  Hero: "assets/party/hero.png",
+  Princess: "assets/party/princess.png",
+  Scholar: "assets/party/scholar.png",
+  Carpenter: "assets/party/carpenter.png",
+  Castaway: "assets/party/castaway.png"
+};
+
+const ITEM_PICTURES = {
+  Key: "assets/items/key.png",
+  Bucket: "assets/items/bucket.png",
+  Rope: "assets/items/rope.png",
+  "Meat Scraps": "assets/items/meat.png",
+  Axe: "assets/items/axe.png",
+  Sword: "assets/items/sword.png",
+  "Ancient Tome": "assets/items/tome.png",
+  staff: "assets/items/staff.png",
+  Lantern: "assets/items/lantern.png",
+  "Diamond Necklace": "assets/items/necklace.png",
+  Berries: "assets/items/berries.png",
+  Whistle: "assets/items/whistle.png",
+  Gold: "assets/items/gold.png",
+  Tools: "assets/items/tools.png"
+};
+
+function figurePicture(name) {
+  if (PARTY_PICTURES[name]) return PARTY_PICTURES[name];
+  if (ITEM_PICTURES[name]) return ITEM_PICTURES[name];
+  return obstaclePicture(name, typeof currentLocation === "string" ? currentLocation : "");
+}
+
+function clearItemPicture(name) {
+  const src = ITEM_PICTURES[name];
+  if (!src) return "";
+  return src.replace("assets/items/", "assets/items/clear/");
+}
+
+function speechPicture(name, room) {
+  if (!name) return "";
+  if (TALKING_PORTRAITS[name]) return TALKING_PORTRAITS[name];
+  if (ITEM_PICTURES[name]) return clearItemPicture(name);
+  return obstaclePicture(name, room);
+}
+
+function bustImage(src, alt, item) {
+  const img = document.createElement("img");
+  img.className = "speech-bust" + (item ? " speech-item" : "");
+  img.alt = alt || "";
+  img.draggable = false;
+  img.src = src;
+  return img;
+}
+
+function showModal(icon = "", text = "", imageUrl = "", bottom = "", about = "", aboutRoom = "") {
+  const speech = document.getElementById("speech");
+  const portrait = document.getElementById("speech-portrait");
+  const nameEl = document.getElementById("speech-name");
+  const textEl = document.getElementById("speech-text");
+  const detail = document.getElementById("speech-detail");
+  const closeButton = document.getElementById("speech-ok");
+  const image = document.getElementById("modal-image");
+  if (image) {
+    if (imageUrl) {
+      image.src = imageUrl;
+      image.style.display = "block";
+    } else {
+      image.style.display = "none";
+    }
   }
+
+  const room = aboutRoom || (typeof currentLocation === "string" ? currentLocation : "");
+  const leftSrc = speechPicture(icon, room);
+  const rightSrc = about && about !== icon ? speechPicture(about, room) : "";
+  portrait.replaceChildren();
+  if (leftSrc) portrait.appendChild(bustImage(leftSrc, icon));
+  else if (icon && typeof iconElement === "function") portrait.appendChild(iconElement(icon));
+  const subject = document.getElementById("speech-subject");
+  if (subject) {
+    subject.replaceChildren();
+    if (rightSrc) subject.appendChild(bustImage(rightSrc, about, Boolean(ITEM_PICTURES[about])));
+  }
+  speech.classList.toggle("character", Boolean(leftSrc));
+  speech.classList.toggle("has-subject", Boolean(rightSrc));
+  speech.classList.toggle("narration", !leftSrc);
+  speech.classList.remove("hidden");
+  if (nameEl) nameEl.textContent = leftSrc ? icon : "";
+  textEl.textContent = text || "";
+  detail.textContent = bottom || "";
+
+  function closeSpeech() {
+    dismissSpeech = function () {};
+    speech.classList.add("hidden");
+    document.removeEventListener("keydown", handleSpeechKey);
+    if (pendingCrossing && !messages.length) {
+      const trip = pendingCrossing;
+      pendingCrossing = null;
+      movefromTo(trip.from, trip.to);
+      return;
+    }
+    if (pendingLevel && !messages.length) {
+      pendingLevel = false;
+      const stage = document.getElementById("stage");
+      if (stage) stage.classList.remove("story");
+      if (stage && level >= LEVELS.length) stage.classList.remove("map-blank");
+      leaveLevel();
+      return;
+    }
+    showNextMessage();
+  }
+
+  function handleSpeechKey(event) {
+    if (event.code === "Space") closeSpeech();
+  }
+
+  dismissSpeech = closeSpeech;
+  if (closeButton) closeButton.onclick = closeSpeech;
+  document.addEventListener("keydown", handleSpeechKey);
+}
+
+let dismissSpeech = function () {};
+
+document.getElementById("room-stage").addEventListener("click", (event) => {
+  const speech = document.getElementById("speech");
+  if (!speech || speech.classList.contains("hidden")) return;
+  event.preventDefault();
+  event.stopPropagation();
+  dismissSpeech();
+}, true);
+
+document.getElementById("map-dock").addEventListener("click", () => {
+  const stage = document.getElementById("stage");
+  if (!stage || !stage.classList.contains("story")) return;
+  dismissSpeech();
+});
 
   function createOptionDisplay(options) {
 
@@ -256,7 +596,10 @@ function showModal(icon = "", text = "", imageUrl = "", bottom="" ) {
 		// Creature name and emoji
 		const keyLabel = document.createElement("div");
 		keyLabel.className = "follow-creature";
-		keyLabel.innerHTML = `<strong>${key} ${emojiMap[key] || ""}</strong>: `;
+		keyLabel.appendChild(iconElement(key, true));
+		const keyName = document.createElement("strong");
+		keyName.textContent = key;
+		keyLabel.appendChild(keyName);
 		keyRow.appendChild(keyLabel);
 	
 		// Each item that can make the creature follow
@@ -266,7 +609,8 @@ function showModal(icon = "", text = "", imageUrl = "", bottom="" ) {
 		items.forEach(item => {
 		  const itemSpan = document.createElement("span");
 		  itemSpan.className = "follow-item";
-		  itemSpan.textContent = `${item} ${emojiMap[item] || ""}`;
+		  itemSpan.appendChild(iconElement(item, true));
+		  itemSpan.appendChild(document.createTextNode(" " + item));
 		  itemList.appendChild(itemSpan);
 		});
 	

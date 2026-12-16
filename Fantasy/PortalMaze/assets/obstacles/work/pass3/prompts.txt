@@ -1,0 +1,99 @@
+Pass 3
+Only the obstacles named in this pass get new pictures. Fire, pond, fog, cliff, mirror, and ghost stay on the pass above.
+Shared rules from the top of this file still apply. No glowing portal.
+
+Hole
+Seen from across the opening, the way the pond is seen from the bank. Not from straight above. Round is the shape. Dark empty depth. No light at the bottom.
+
+Hole A
+Square illustration of a round hole seen from the opposite rim, looking across the mouth. Near lip at the bottom of the frame, far lip across a round black opening. Uneven natural rock around it. No glow, no rope, no person. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Hole B
+Square illustration looking across a round hole in layered sandstone. The opening reads as a circle seen from the side of the rim, not from overhead. Tan and rust stone, black interior. No glow. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Hole C
+Square illustration looking across a round hole in a grassy bank. The round mouth is the subject, dark inside, near edge and far edge both visible. No overhead view, no glow. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Tangled Roots
+The shut stone door from the previous roots prompts, buried. Brown roots and thick green vines cover so much of it that the door is barely visible. A sliver of frame is enough.
+
+Roots A
+Square illustration of a shut stone door almost completely hidden under a mat of brown roots and thick green vines. One small corner of masonry shows. No glow, no open doorway. Crisp dark ink outlines, soft cel shading, stylized realism. No person, no axe. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Roots B
+Square illustration of green vines grown over the top of a stone door and down the whole face, with brown roots laced across. The door is a shape you can barely pick out. No glow. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Roots C
+Square illustration of a wall of roots and green vines. Behind them, only a thin edge of a carved stone door frame can be seen. The door itself is covered. No glow. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Thorn Patch
+The hedge or the bramble itself. Not an entrance, not an arch, not a path.
+
+Thorns A
+Square illustration of a solid hedge of green bramble and long red thorns, a mass with no gap and no path through. No portal. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Thorns B
+Square illustration of a wide bank of thorny hedge, dense from edge to edge. Leaves, stems, and thorns. No doorway into it. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Thorns C
+Square illustration of a rounded bramble thicket, a full bush of thorns rather than a gate or a corridor. No dark path. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Dragon
+A quadruped animal, looking at the viewer. Four legs, a beast's chest, claws, a long neck, wings, scales. Not a person with a dragon head. Not standing on two legs. Not a human torso. The head is turned so the eyes meet the viewer.
+
+Dragon A
+Square illustration of a green-and-gold dragon on four legs, body in three-quarter view so the four-legged shape reads, neck turned and both eyes on the viewer. Foreclaws on the ground. Wings folded. Long snout, horns, scales. No human arms, no human shoulders, no portal. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Dragon B
+Square illustration of a blue-green and brass dragon, quadruped, seen from the front and slightly above the shoulders of a beast. Both forelegs planted, hindquarters behind, head raised to look at the viewer. Animal, not a standing man. No portal. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Dragon C
+Square illustration of a copper-and-olive dragon crouched on all fours, long body, wings half open, neck twisted so the face looks straight at the viewer. Four feet visible. A beast. No portal. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Hairy Ogre
+Still the colorful furred ogre, waist-up, looking at the viewer. Less animal-muzzle than the last set, and less of a furry character. The head is built like a human head: a person's brow, nose, and mouth, with fur over it. Keep the fur, the animal ears, the small horns, and the tusks.
+
+Ogre A
+Square waist-up portrait of a furred ogre facing the viewer. Human face structure under russet and gold fur: human nose, human mouth, heavy brow. Small tusks at the lip, tall animal ears, small horns, a thick mane. Not a snout and not a pretty anthro face. Eyes on the viewer. No clothes, no club, no portal. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Ogre B
+Square waist-up portrait, three-quarter view, eyes on the viewer. Deep teal fur, copper mane, animal ears, small horns, short tusks. The face is a human face covered in fur, not a beast muzzle. Calm. No clothes, no portal. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Ogre C
+Square waist-up portrait, head tilted, eyes on the viewer. Cream fur with rust patches, a darker ruff, feline ears, short horns, small tusks. Human placement of eyes, nose, and mouth, furred. Not cute. No clothes, no portal. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Mysterious Lock
+A locked door, not a barred door. No iron bar, no portcullis, no beam across the door. Colorful and mystical. A real dark keyhole, obvious, something a key would enter.
+
+Lock A
+Square illustration of a shut door in teal, gold, and deep red enamel, mystical and bright. One large dark keyhole in the center, clearly a keyhole. No bars, no bolt, no padlock hanging in the air, no glow behind the door. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Lock B
+Square illustration of a shut stone door with a jeweled gold and violet lock plate and a real dark keyhole. Colorful inlay. The door is closed. No bar across it. No portal glow. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Lock C
+Square illustration of a mystical locked door painted in saturated blue and copper, patterns that are not letters. A shaped keyhole is part of the design and is obviously a hole for a key. Shut. No bars, no gate. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Glowing Runes
+The door version can stay. The pictures that are not runes on a door are symmetrical diagrams: one circle, one square. Abstract marks, not letters. Different glow colors.
+
+Runes A
+Square illustration of a tall shut stone door in a carved frame. Abstract rune-marks glow gold on the door itself. The doorway is closed stone and does not glow. Not letters. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Runes B
+Square illustration of a symmetrical circular diagram, a round seal, glowing violet. The same pattern on every side. Abstract marks, not letters. Not a door. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Runes C
+Square illustration of a symmetrical square diagram, glowing green. Matching corners, a square frame, abstract marks, not letters. Not a door. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Waterfall
+Closer, straight on, and wide. Waterfall B is the nearest: water falling into a pool, seen from the front. No portal.
+
+Waterfall A
+Square illustration of a wide waterfall, close and straight on. A broad sheet of blue water fills most of the width and drops into a pool along the bottom. Rock only at the sides. No glow behind the water. Water fully colored and inked. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Waterfall B
+Square illustration, closer than before, straight on, of a wide fall into a pool. The water spans the frame. Wet stone at the sides, pool at the bottom. No portal in the rock. Blue water, inked. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Waterfall C
+Square illustration of a wide close waterfall, facing it directly. The sheet breaks into a few blue streams over dark wet rock, pool along the bottom. No side view, no portal. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.

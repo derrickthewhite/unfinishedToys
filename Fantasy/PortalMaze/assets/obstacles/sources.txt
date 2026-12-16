@@ -1,0 +1,52 @@
+Accepted obstacle art. Copies. Originals stay in work/.
+After a new white-background pass, run: python tools/knockout-portraits.py assets/obstacles --gaps
+The files here are the transparent cutouts used on the dialogue bar. A second run skips a picture that already has transparency, so replace that file with the new white-background PNG first.
+
+fire-a.png  from  work/pass8/fire-a.png
+fire-b.png  from  work/pass8/fire-b.png
+fire-c.png  from  work/next/fire-c.png
+pond-a.png  from  work/pass7/pond-a.png
+pond-b.png  from  work/pass7/pond-b.png
+pond-c.png  from  work/pass7/pond-c.png
+fog-a.png  from  work/pass8/fog-a.png
+fog-b.png  from  work/next/fog-b.png
+fog-c.png  from  work/next/fog-c.png
+cliff-a.png  from  work/next/cliff-a.png
+cliff-b.png  from  work/next/cliff-b.png
+cliff-c.png  from  work/pass7/cliff-c.png
+mirror-a.png  from  work/next/mirror-a.png
+mirror-b.png  from  work/next/mirror-b.png
+mirror-c.png  from  work/next/mirror-c.png
+ghost-a.png  from  work/next/ghost-a.png
+ghost-b.png  from  work/next/ghost-b.png
+ghost-c.png  from  work/next/ghost-c.png
+hole-a.png  from  work/pass8/hole-a.png
+hole-b.png  from  work/pass8/hole-b.png
+hole-c.png  from  work/pass8/hole-c.png
+lock-a.png  from  work/pass8/lock-a.png
+lock-b.png  from  work/pass3/lock-b.png
+lock-c.png  from  work/pass3/lock-c.png
+waterfall-a.png  from  work/pass3/waterfall-a.png
+waterfall-b.png  from  work/pass3/waterfall-b.png
+waterfall-c.png  from  work/pass3/waterfall-c.png
+runes-a.png  from  work/pass3/runes-a.png
+runes-b.png  from  work/pass4/runes-b.png
+runes-c.png  from  work/pass3/runes-c.png
+roots-a.png  from  work/pass8/roots-a.png
+roots-b.png  from  work/pass3/roots-b.png
+roots-c.png  from  work/pass3/roots-c.png
+thorns-a.png  from  work/pass3/thorns-a.png
+thorns-b.png  from  work/pass3/thorns-b.png
+thorns-c.png  from  work/pass4/thorns-c.png
+ogre-a.png  from  work/pass8/ogre-a.png
+ogre-b.png  from  work/pass6/ogre-b.png
+ogre-c.png  from  work/pass6/ogre-c.png
+ogre-d.png  from  work/pass8/ogre-d.png
+ogre-e.png  from  work/pass8/ogre-e.png
+ogre-f.png  from  work/pass8/ogre-f.png
+dragon-a.png  from  work/pass6/dragon-a.png
+dragon-b.png  from  work/pass6/dragon-b.png
+dragon-c.png  from  work/pass6/dragon-c.png
+dragon-d.png  from  work/pass7/dragon-d.png
+dragon-e.png  from  work/pass7/dragon-e.png
+dragon-f.png  from  work/pass7/dragon-f.png

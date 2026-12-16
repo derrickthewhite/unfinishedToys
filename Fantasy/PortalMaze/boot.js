@@ -1,0 +1,119 @@
+var visited = new Set();
+var seen = new Set();
+var inventory = [];
+var moveCount = 0;
+var currentLocation = null;
+var messages = [];
+var maze = {};
+var locationNames = [];
+var roomItems = {};
+var blockedPortals = {};
+var portalUnblockers = {};
+var creatureFollowTarget = {};
+var hardestRoom = null;
+var masterPortalUsed = false;
+var startingPosition = null;
+var level = 1;
+var levelSearching = false;
+
+function makeSeed() {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  let seed = "";
+  for (let i = 0; i < 10; i++) {
+    seed += alphabet[Math.floor(Math.random() * alphabet.length)];
+  }
+  return seed;
+}
+
+function startWorld(world, entranceLine) {
+  const stage = document.getElementById("stage");
+  if (stage) stage.classList.remove("story", "map-blank");
+  maze = world.maze;
+  locationNames = world.locationNames;
+  roomItems = world.roomItems;
+  blockedPortals = world.blockedPortals;
+  portalUnblockers = world.portalUnblockers;
+  creatureFollowTarget = world.creatureFollowTarget;
+  const hardest = findHardestRoom(world);
+  hardestRoom = hardest.room;
+  masterPortalUsed = false;
+  currentLocation = world.currentLocation;
+  inventory = [];
+  visited = new Set();
+  seen = new Set();
+  moveCount = 0;
+  console.log("level", level, "hardest room", hardest.room, "in", hardest.dist, "crossings", "gear", world.gearTotal);
+  messages = [];
+  if (entranceLine) messages.push(entranceLine);
+  resetDialogue(world.seed);
+  const opening = roomComment({ from: null, to: currentLocation, leftBehind: [], joined: [], access: null, cameWith: [] });
+  opening.forEach(line => messages.push(line));
+  showLocation(currentLocation, true);
+  startingPosition = JSON.parse(JSON.stringify({
+    maze: maze,
+    locationNames: locationNames,
+    roomItems: roomItems,
+    blockedPortals: blockedPortals,
+    portalUnblockers: portalUnblockers,
+    creatureFollowTarget: creatureFollowTarget,
+    hardestRoom: hardestRoom,
+    masterPortalUsed: masterPortalUsed,
+    currentLocation: currentLocation,
+    inventory: inventory,
+    visited: Array.from(visited),
+    seen: Array.from(seen),
+    moveCount: moveCount,
+    dialogue: exportDialogue(),
+    level: level
+  }));
+  initMap();
+}
+
+async function beginGame(entranceLine) {
+  if (levelSearching) return;
+  levelSearching = true;
+  const spec = LEVELS[level - 1];
+  numLocations = spec.rooms;
+  const locationDiv = document.getElementById("location");
+  locationDiv.textContent = "Looking for level " + level + "…";
+  if (typeof renderGoals === "function") renderGoals();
+  await new Promise(resolve => setTimeout(resolve, 0));
+
+  try {
+    for (let attempt = 1; attempt <= 120; attempt++) {
+      const seed = makeSeed();
+      const world = generateMaze(seed);
+      const verdict = world && verifyMaze(world);
+      if (verdict && verdict.ok) {
+        const hardest = findHardestRoom(world);
+        const gear = gearToFarthest(world, hardest.room);
+        const longEnough = hardest.dist >= spec.minCrossings;
+        const heavyEnough = gear && gear.total >= spec.minGear;
+        if (longEnough && heavyEnough) {
+          world.gearTotal = gear.total;
+          console.log(seed, "level", level, "on attempt", attempt, hardest.dist, "crossings", gear.total, "gear");
+          startWorld(world, entranceLine);
+          return;
+        }
+      }
+      if (attempt % 4 === 0) {
+        locationDiv.textContent = "Looking for level " + level + "… " + attempt;
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+    }
+
+    const stage = document.getElementById("stage");
+    if (stage) stage.classList.remove("story", "map-blank");
+    locationDiv.replaceChildren();
+    locationDiv.appendChild(document.createTextNode("Could not find level " + level + ". "));
+    const retry = document.createElement("button");
+    retry.type = "button";
+    retry.textContent = "Try again";
+    retry.onclick = () => beginGame(entranceLine);
+    locationDiv.appendChild(retry);
+  } finally {
+    levelSearching = false;
+  }
+}
+
+beginGame();

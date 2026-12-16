@@ -1,0 +1,68 @@
+Pass 8
+New pictures from description only. No existing image is edited or used as a reference.
+The named files in assets/obstacles are the ones being replaced. Older passes stay in work/.
+Square. Stylized realism, crisp dark ink outlines, soft cel shading.
+Pure flat white background. No cast shadow, no text, no readable letters. Hard silhouette. No glowing portal.
+
+Hairy Ogre
+Same monster as the winners. Waist-up. Fur grows from the skin on the head, beard, shoulders, arms, chest, and belly. Full beard. Short broad muzzle, wide flat leathery nose close to the eyes, heavy brow, small eyes on the viewer, short tusks, horns, animal ears, thick neck, round shoulders. Belly moderate and smaller than the shoulders. Belly fur shorter than the beard. Nothing worn.
+Ogre A is a new drawing of the old ogre D prompt. Ogres D, E, and F keep that face and body, with new naturalistic coats taken from horse and wolf colors, and faces that are not copies of A, B, or C.
+
+Ogre A
+The old ogre D. Three-quarter view. Vivid auburn, a realistic red-brown. Full black beard. Small black horns. Tall animal ears.
+Square waist-up illustration of a heavy furred ogre in three-quarter view, small eyes on the viewer. Vivid auburn fur, a realistic red-brown, across the head, shoulders, arms, chest, and a moderate belly smaller than the shoulders. A full black beard. Short broad muzzle, wide flat nose close to the eyes, heavy brow, short tusks, small black horns, tall animal ears, thick neck, round shoulders. No clothes. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Ogre D
+Saturated charcoal black, not gray. The beard is a dark rusty brown, toned down, and it blends into the black fur at the cheeks and the chest. Not bright red, not pink, not magenta.
+Square waist-up illustration of that ogre, turned to the side and looking back at the viewer. Saturated charcoal-black fur across the head, shoulders, arms, chest, and a moderate belly. A full beard of dark rusty brown, low saturation, fading into the black fur at the edges. Short broad muzzle, wide flat nose, a brow that juts forward, deep-set small eyes, short tusks, black horns, medium animal ears, thick neck, round shoulders. No clothes. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Ogre E
+Saturated deep bay, a dark red-brown, not tan. A full black beard.
+Square waist-up illustration of that ogre leaning forward, one shoulder higher, small eyes on the viewer. Saturated deep bay fur, a dark red-brown, across the head, shoulders, arms, chest, and a moderate belly. A full black beard. Short broad muzzle, wide flat nose, wider cheeks, short tusks angled slightly out, dark horns, slightly smaller animal ears, thick neck, round shoulders. No clothes. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Ogre F
+Saturated dark brown with black brindling, not sand and not gray. A cream beard.
+Square waist-up illustration of that ogre with the chin raised, looking down toward the viewer. Saturated dark brown fur with black brindling across the head, shoulders, arms, chest, and a moderate belly. A full cream beard. Short broad muzzle, wide flat nose, a broader head, heavy brow, short thick tusks, dark horns, short rounded animal ears, thick neck, round shoulders. No clothes. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Fire
+The chosen fire is a wide raging sheet, broader than it is tall, turbulent, orange and white-hot gold with red cores. No fuel and no portal. These two are that same fire, each a little different in outline. Not a pillar. Not a column. Not taller than wide.
+
+Fire A
+Square illustration of a wide raging sheet of fire, about twice as wide as it is tall. Turbulent orange, white-hot gold, and red cores, dark ink between the tongues. The top edge dips in the middle, with taller tongues at both ends. No logs, no portal, nothing under it. Stylized realism, soft cel shading. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Fire B
+Square illustration of a wide raging sheet of fire, broader than it is tall. The same turbulent orange, white-hot gold, and red cores, dark ink between the tongues. The sheet humps higher in the center and stays low at the sides. No logs, no portal, nothing under it. Stylized realism, soft cel shading. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Fog
+The chosen fog is a bank of puffy purple-black cloud lobes with a crisp dark outline. Not a tall column. Not a ring. No opening and no glow.
+
+Fog A
+Square illustration of a rounded heap of those same puffy purple-black lobes. The pile is wider than it is tall, higher in the middle than a flat bank, and lopsided, with one side lower. Crisp dark outline. No opening, no glow, no ring. Stylized realism, soft cel shading. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Hole
+A round hole in the ground, seen from a low eye-level angle, looking across the ground and over the hole. A wide patch of ground fills the near side. The near lip, a dark round opening, and the far lip are all visible. The inside is only a dark crescent. Not a view down a shaft. Not a crack. Not a ring of stones around a black disc.
+
+Hole A
+Square illustration of packed dirt and short grass, seen from low eye level, looking across the ground. A round hole sits in that ground. The near lip is close, the far lip is beyond it, and the opening is a dark crescent. Shallow angle, looking over the hole. No rope, no person, no glow. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Hole B
+Same low view as hole A. The sandstone outline is jagged. Around the mouth, rectangular blocks are laid flat in one course, following the circle, like the stone lining of a well. They are not standing upright.
+
+Square illustration of red sandstone ground, seen from low eye level, looking across and over a round hole. The outer edge of the rock is jagged and irregular. Around the mouth, rectangular blocks are laid flat, end to end, following the circle, one low course of masonry around a dark opening. The blocks are not standing upright. The opening is a dark crescent. You do not see a deep shaft. No rope, no person, no glow. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Hole C
+Same low view as hole A. A dark forest floor instead of dirt and grass.
+
+Square illustration of a dark forest floor, seen from low eye level, looking across the ground and over a round hole. Brown needles, dark soil, and a few woody roots. The rim is ragged and uneven. The opening is a dark crescent. A wide patch of the forest floor fills the near side. You do not see a deep shaft. No person, no glow. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Roots
+The shut arched stone door, with no handle and no ring. Roots cover more of the door than before.
+
+Roots A
+Square illustration of a tall arched stone door, closed, carved frame, no handle and no ring. Woody roots as thick as a leg cover almost the whole door. Only scraps of stone show between them. Roots cross in several directions, over the arch and down both jambs. A few green leaves. The arch is still readable at the edges. No glow. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.
+
+Mysterious Lock
+A new lock, not a variation of the teal and red enamel door. A real dark keyhole, obvious. No bar, no bolt, no hanging padlock, no glow.
+
+Lock A
+Square illustration of a round oak door set in a square block of pale stone. The wood is dark walnut. A broad bronze band rings the round door. In the center, a heavy bronze lock shaped like a many-pointed star, with one large dark keyhole in the middle. Shut. No arch, no enamel plaque, no stained glass, no bar. Crisp dark ink outlines, soft cel shading, stylized realism. Pure flat white background, no cast shadow, no text. Hard clean silhouette.

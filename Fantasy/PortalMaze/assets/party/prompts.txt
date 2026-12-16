@@ -1,0 +1,37 @@
+Portal Maze party portraits
+Square, straight-on, chest-up. Facing the camera, both eyes visible, shoulders level.
+Shown in the party row, larger than the map icon and simpler than the talking portrait.
+Same person and costume as assets/portraits/prompts.txt. Detail stays in the face and the main costume colors.
+Stylized realism: believable faces, crisp dark ink outlines, soft cel shading.
+Pure flat white background. No floor, shadow, scenery, text, or edge glow. Hard silhouette.
+
+Cast matches the talking portraits.
+Southern European: Kira, Miles, the castaway. Olive skin, dark brown hair.
+Northern or central: Renard, Proxis, Liam, the fairy.
+
+Dog
+Square straight-on chest-up portrait of a friendly scruffy golden-tan dog, facing the camera. Both eyes visible, ears up, head level, curious bright eyes, happy open mouth as if barking hello. Bare neck. No collar, bandana, tags, buckle, or strap. Stylized realism, crisp dark ink outlines, soft cel shading. Pure flat white background, no floor, no shadow, no scenery, no text, no edge glow. Hard clean silhouette.
+
+Fairy
+Square straight-on chest-up portrait of a fairy woman, facing the camera, both eyes visible, shoulders level. Fair northern European skin, light freckles, short windblown auburn hair, small pointed ears, one eyebrow lifted, a mischievous judging smile. Matching insect wings behind both shoulders, stained-glass teal and amber, fully colored, thick dark outlines. Vivid leaf-green and gold dress. Both shoulders the same green cloth with the same thin gold trim. Both upper arms bare. No pauldron, no armor. Neckline even. Stylized realism, crisp dark ink outlines, soft cel shading. Pure flat white background, no floor, no shadow, no scenery, no text, no edge glow. Hard clean silhouette.
+
+Crow
+Square straight-on chest-up portrait of a clever crow, body squared to the camera, head tilted just enough to show the beak. Beak parted as if saying hello, bright eyes, a pleased thieving look. Glossy black feathers, crisp dark outlines, subtle blue sheen. A stolen vivid magenta ribbon tied at the neck and one small gold bead, centered. Stylized realism, crisp ink outlines, soft cel shading. Pure flat white background, no floor, no shadow, no scenery, no text, no edge glow. Hard clean silhouette.
+
+Wizard (Renard)
+Square straight-on chest-up portrait of an older wizard, Renard, facing the camera, both eyes visible, shoulders level. Northern European, fair cool-toned weathered skin, short iron-gray hair, short neat gray beard, pale blue eyes, dry weary scowl, mouth mid-complaint. Simple cobalt-blue robe. Gold trim only on the collar and one straight gold line down the center front, the same on both sides. No diagonal sash, no stripe on one shoulder. No staff in frame. Stylized realism, crisp dark ink outlines, soft cel shading, bright clothes. Pure flat white background, no floor, no shadow, no scenery, no text, no edge glow. Hard clean silhouette.
+
+Hero (Miles)
+Square straight-on chest-up portrait of a sturdy hero in his thirties, Miles, facing the camera, both eyes visible, shoulders level. Thick neck, wide shoulders, muscular chest and arms. Southern European, olive skin, short dark brown hair, brown eyes, clean-shaven. Steady confident smile, calm eyes, relaxed brows. Both arms in matching teal sleeves rolled to the same height. Scarlet vest with a straight center opening and one plain round gold button on the center seam. No sword, no shield, no badge. Stylized realism, crisp dark ink outlines, soft cel shading, bright clothes. Pure flat white background, no floor, no shadow, no scenery, no text, no edge glow. Hard clean silhouette.
+
+Princess (Kira)
+Square straight-on chest-up portrait of a young princess, Kira, facing the camera, both eyes visible, shoulders level. Southern European, light olive skin, brown eyes, dark brown hair in one braid resting on one shoulder, the other shoulder clear. Composed gracious smile, chin slightly lifted, kind eyes. Vivid royal-blue gown with coral cloth and gold-thread trim, the same pattern on both sides. A gold necklace of many clear white diamonds across the throat, colorless faceted stones in gold settings, the same pattern on both sides. No red stones, no rubies, no colored gems. Dress trim is embroidered cloth. Stylized realism, crisp dark ink outlines, soft cel shading, bright clothes. Pure flat white background, no floor, no shadow, no scenery, no text, no edge glow. Hard clean silhouette.
+
+Scholar (Proxis)
+Square straight-on chest-up portrait of an older scholar, Proxis, facing the camera, both eyes visible, shoulders level. Central European, fair skin with a ruddy tone, gray eyes, short gray hair, clean-shaven. Mouth slightly open mid-lecture, one eyebrow raised, heavy-lidded knowing eyes, a tired smirk. Vivid plum robe. Saffron-yellow collar wraps the whole neck and is the same height on the left and the right. The robe opening is centered and both shoulders match. Stylized realism, crisp dark ink outlines, soft cel shading, bright clothes. Pure flat white background, no floor, no shadow, no scenery, no text, no edge glow. Hard clean silhouette.
+
+Carpenter (Liam)
+Square straight-on chest-up portrait of a practical carpenter in his forties, Liam, facing the camera, both eyes visible, shoulders level. Northwestern European, weathered fair skin, blue eyes, short dark brown hair, light stubble, a small wry smile, calm eyes. A pencil behind one ear. Bright indigo work shirt buttoned on a straight center placket, both sleeves rolled to the same forearm. An ochre carpenter's apron: a rectangular bib centered on the chest, top edge level, and two matching straps, one over each shoulder. Stylized realism, crisp dark ink outlines, soft cel shading, bright clothes. Pure flat white background, no floor, no shadow, no scenery, no text, no edge glow. Hard clean silhouette.
+
+Castaway
+Square straight-on chest-up portrait of a tall lean castaway, facing the camera, both eyes visible, shoulders level. Southern European, sun-weathered olive skin, long wild dark brown hair, full unkempt dark beard, huge delighted grin, bright slightly wild eyes. Slim arms, narrower chest, collarbones showing, ordinary shoulders, slightly underfed. Not a fighter's build. A plain sun-faded tunic in a dull dusty clay color, washed out, stained, worn thin. Both short sleeves the same color, the same length, and frayed the same way. No second color, no patch, no decorative mend. Stylized realism, crisp dark ink outlines, soft cel shading. Pure flat white background, no floor, no shadow, no scenery, no text, no edge glow. Hard clean silhouette.
