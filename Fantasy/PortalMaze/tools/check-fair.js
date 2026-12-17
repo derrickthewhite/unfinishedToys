@@ -32,6 +32,8 @@ Math.seedrandom = function (seed) {
 };
 
 load("catalog.js");
+load("room-fit.js");
+load("name-rooms.js");
 load("generate-maze.js");
 load("verify-maze.js");
 

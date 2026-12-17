@@ -6,27 +6,39 @@ A room is a place you stand in: a wide scene behind the portals and the figures.
 
 Decided rooms are marked. The old lines stay so a later pass can still steal an unused idea.
 
+Every room has a picture. Names still open: the rainforest canopy (was Nest), the dark spooky forest (was Howl), and the bone pasture (still called Claw). Renamed already: Snare is Beached, Haze is Lava. The game's name list is unchanged.
+
 ## Pond
+Chosen: A round black pool, lilies closed, the sky copied perfectly on the water.
+
 1. A round black pool, lilies closed, the sky copied perfectly on the water.
 2. A tiled courtyard cistern, shallow and geometric, coins plain on the bottom.
 3. A tar seep with a rainbow skin, no plants, the surface too still to be water.
 
 ## Tiger
+Chosen: A red sandstone canyon whose walls are striped like hide.
+
 1. A bamboo thicket cut into orange and black bars of sun.
 2. A flooded rice terrace, gold water and green steps, one empty game trail through the crop.
 3. A red sandstone canyon whose walls are striped like hide.
 
 ## Fire
+Chosen: A forest on fire, most of the trees down, a burning maze of wood and bushes.
+
 1. A stone camp ring with a living orange fire, logs still readable in the flame.
 2. A forge mouth: black brick, one square of white-hot fire, tools left as scenery.
 3. A burning oil slick on dark water, low blue flames, no wood at all.
 
 ## Stone
+Chosen: A rough floor of ruined old paving stones, with vegetation and vines growing here and there.
+
 1. A pale dry-stone room, flat stacked slabs, no moss, hard noon light.
 2. A field of standing stones in a perfect ring, grass worn to dirt inside.
 3. A quarry face of fresh-cut white blocks, one block missing like a door.
 
 ## Ash
+Chosen: A grey powder wood, white dead trees, a single trail of footprints.
+
 1. A grey powder wood, white dead trees, a single trail of footprints.
 2. A cold hearth room, the floor a drift of pale ash up to the ankles.
 3. A city street after a fire, charcoal beams and grey snow that is not snow.
@@ -53,7 +65,7 @@ Chosen: A canyon of repeating stone arches, dust lifting in rings.
 3. A hall of identical mirrors facing each other, the room copied until it becomes the distance.
 
 ## Fang
-Chosen: The inside of an enormous bone-white skull.
+Chosen: Deep inside a bone-white skull large enough to fill the frame, with a field of stairs outside.
 
 1. A gate built of two huge ivory fangs, red earth like a gum, black beyond.
 2. A bone midden, thousands of teeth set in the dirt like cobbles.
@@ -67,11 +79,15 @@ Chosen: Fast white water in a narrow green cut, spray, no still pools.
 3. An underground river, black water, one torch-colored streak on the wall.
 
 ## Flame
+Chosen: A cracked stone floor with fire coming out of the wide cracks.
+
 1. A shrine built around one tall flame, gold screen, no logs, the fire shaped like a blade.
 2. A field of candle flames on the ground, hundreds, low, the room lit only by them.
 3. A glass lamp the size of a house, the flame inside, you standing in the colored light outside it.
 
 ## Wolf
+Chosen: Blue-grey winter pines, a circle of tracks and nothing else in the snow.
+
 1. Blue-grey winter pines, a circle of tracks and nothing else in the snow.
 2. A den mouth under a rock, warm dark, bones neat, the world outside white.
 3. A moor of silver grass with one standing wolf-shaped stone, weather-eaten.
@@ -84,6 +100,8 @@ Chosen: A natural cave with stalactites, offshoot tunnels, and glowing crystals.
 3. A sea cave at low tide, green water in the floor, a coin of sky at the far end.
 
 ## Mist
+Chosen: White milk air over a reed marsh, only the nearest reeds sharp.
+
 1. White milk air over a reed marsh, only the nearest reeds sharp.
 2. A bathhouse of steam, tile and wood, the far wall gone.
 3. A mountain path where the cloud is the ground and the next step is a guess.
@@ -103,7 +121,7 @@ Chosen: A rose court gone wild, crimson blooms on black stems, gravel paths lost
 3. A hedge maze seen from inside one corner, flat green walls taller than the frame.
 
 ## Ice
-Chosen: Inside a glacier, blue glass walls, frozen bubbles, a cold white slit of sky.
+Chosen: Inside a glacier, blue glass, a white slit of sky along the top. No bubbles.
 
 1. Inside a glacier, blue glass walls, frozen bubbles, a cold white slit of sky.
 2. A frozen harbor, ships locked in white plates, ropes like iron.
@@ -124,7 +142,7 @@ Chosen picture: A plain of short grass with the bones of grazing animals scatter
 3. A metal door torn by something with three fingers, the scratches bright in old iron.
 
 ## Root
-Chosen: A simple cellar, roots hugging the walls.
+Chosen: A simple cellar, roots hugging the walls, with exits.
 
 1. A cathedral of buttress roots, brown gold wood, green light from far above.
 2. A cellar where pale roots have broken the floor and hang like ropes.
@@ -138,6 +156,8 @@ Chosen: A silver terrace at night, the moon low and close enough to show seas.
 3. A crater floor, grey dust, a black sky, the horizon a perfect circle.
 
 ## Blaze
+Chosen: A field of geysers, some smoking, some on fire.
+
 1. A grassfire at white heat, yellow-white, the green gone, smoke laid flat by wind.
 2. A beacon tower top, one iron basket of fire, night country far below.
 3. A field of molten glass, cooling into gold sheets, too bright to have a shadow.
@@ -192,11 +212,15 @@ Chosen: A natural rock spire with a stair cut into the outside, the country laid
 3. A stalagmite room, the floor a city of white spikes, one of them hollowed into a path.
 
 ## Ember
+Chosen: Haphazard banks of dark red coals on dull ash, almost no flame, the room otherwise dark.
+
 1. A bed of banked coals, dark red, almost no flame, the room otherwise black.
 2. A lava tube with a slow red thread in the floor and cold black rock overhead.
 3. A brazier city at night, hundreds of small coal pans, smoke in layers, no open fire.
 
 ## Groove
+Chosen: A dry canyon of repeating curved stone ridges, like a groove cut into the rock.
+
 1. A channel cut in living wood, resin shining, the path a polished brown slot.
 2. A grove of one kind of tree, planted in rows, trunks identical, light in stripes.
 3. A dry canyon of repeating curved stone ridges, like a groove cut into the rock, echoing.
@@ -237,16 +261,22 @@ Was Snare. Chosen: A whale skeleton on a beach.
 3. A pit of woven grass funnels, each one a trap, the rims dry and the bottoms dark.
 
 ## Peak
+Chosen: A snow peak at sunrise, pink only on the top, blue under the ridge.
+
 1. A summit altar, thin air, the whole world small and sharp below.
 2. The top of a wave frozen as stone, a peak of water that never falls.
 3. A snow peak at sunrise, pink only on the top, everything under the ridge still blue.
 
 ## Cinder
+Chosen: A sea of black glass, cooling cracks still orange, a cinder cone in the center. No water.
+
 1. A black glass beach, cooling cracks still orange, the sea a dull iron color.
 2. A dead camp, cinders raked into a spiral, the rest of the ground swept clean.
 3. A charcoal-burner’s clearing, black mounds, white smoke, the trees cut back to a ring.
 
 ## Glow
+Chosen: A polished stone floor with inlaid geometric patterns, and light pastel glowing mist in various places. Close to Whisper, which is a geometric stone floor with pastel lights.
+
 1. A cave of blue-green mushrooms, the light coming from the floor.
 2. A tide pool at night, the water itself glowing, rocks black.
 3. A stained-glass chapel with no lamps, the glow only where the sun hits the glass.
@@ -266,6 +296,8 @@ Chosen: A low earthen tunnel, root ceiling close, warm brown, no daylight at the
 3. A mine drift shored with timber, the burrow made by people, lamp soot on the roof.
 
 ## Tide
+Chosen: Tidal pools on the edge of the sea.
+
 1. Wet stone steps with the foam line climbing them, the sea in the room.
 2. A tidal flat at the turn, mirror mud, sky underneath, channels just starting to fill.
 3. A sea cave pool that breathes, the waterline marked in ten colors of weed on the wall.
@@ -285,26 +317,36 @@ Chosen: A rough rock crag with a few flattish floors and overlooks.
 3. A ruined keep grown out of the crag, the masonry and the cliff the same color.
 
 ## Fog
+Chosen: Dense fog banks around a hill with scattered trees.
+
 1. Grey-green air so thick a lantern glow has no visible lantern.
 2. A cobbled street where the buildings fade in three paces, wet stone, warm window-squares.
 3. A pine hill with fog in the valleys only, you on a clear island above a white sea.
 
 ## Wisp
+Chosen: Purple dusk over black marsh water, small lights with no path between them.
+
 1. Purple dusk over black marsh water, small lights with no path between them.
 2. A graveyard of blue lamps that move when you do not look, stones pale, grass black.
 3. A mine where the gas burns as tiny floating flames, timber props, no other light.
 
 ## Dusk
+Chosen: A desert at sundown, one red dune, the rest of the world already night.
+
 1. The sky itself is the room: orange going violet, hills only as silhouettes.
 2. A city roofscape at the blue minute, windows just lighting, the streets already dark.
 3. A desert at sundown, one red dune, the rest of the world already night.
 
 ## Glint
+Chosen: A rough-hewn tunnel full of metallic flecks, splitting into two dark openings.
+
 1. A hoard room where one spear of sun hits metal and the rest stays dim.
 2. A stream full of mica, the water ordinary, the bed a scatter of tiny mirrors.
 3. A dew meadow at the first minute of sun, every blade holding one hard point of light.
 
-## Haze
+## Lava
+Was Haze. Chosen: A large irregular spread of lava in dark rock, no mountain range behind it.
+
 1. A pale salt flat under heat shimmer, the horizon a smear, no shadow sharp.
 2. Smoke from a distant fire laid across a green valley, the near trees clear, the far ones gone.
 3. A perfume market of hanging cloth, gold dust in the air, color bleeding at the edges.

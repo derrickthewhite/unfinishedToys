@@ -1,0 +1,40 @@
+Portal Maze rooms, batch 5
+Repeating bands. Do not generate these until a Vale comes back both straight and deep.
+Vale pass 3 has the depth and the walls curve up into a hill, with a road along the bottom.
+16:9 is a setting. Eye level, standing there.
+The notes are for us. The paragraph under each name is the prompt.
+
+Vale
+Pass one bent the walls and split them. Pass two made even stripes. Pass three looks down the slope, and the walls curved anyway. Kept here until a straight deep hill exists.
+
+Wide landscape illustration, eye level, standing on pale dirt and looking down a vineyard slope. The far ridge sits about a third of the way down the frame. The dirt underfoot is a broad plane, wide at the bottom corners and narrowing as it runs away. A tall fieldstone wall crosses the near ground, one unbroken course from the left edge to the right edge, its stone face clearly seen. Three more walls step down the hill beyond it. Each is the same straight fieldstone, unbroken, with no gap and no path cut through. Perspective shrinks them: each wall is shorter than the one in front of it, and the rows pack closer together as they near the trees. On every wall, one row of green vines on wooden posts, the near posts tall and the far posts small. Beyond the last terrace, a solid line of dark trees hides the river. No water, no villa, no road, no cart. Not a flat elevation. Not equal stripes. The walls do not curve up at the ends. Clear pale sky above the ridge. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Drift
+A sea of pale dunes. One close dune, then two smaller. No line of footprints.
+
+Wide landscape illustration, eye level, standing in the trough between dunes. One pale dune rises close on the left, its face filling that side from the bottom to above the middle. A second dune sits farther and smaller on the right. A third is only a low crest in the distance. Sand fills the trough underfoot. No footprints, no fence, no sea. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Stalk
+Bamboo, close, and two channels of water that bend. Neither channel runs straight away.
+
+Wide landscape illustration, eye level, standing in a bamboo thicket. Green culms rise close on both sides, a few of them large in the near ground. Two narrow channels of dark water are the floor, one bending left and one bending right. More bamboo fills the gaps. No walkway. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Stone
+The foreground paving and vines stay. The wall is farther off, and it closes the view. No mountains and no valley beyond it.
+
+Wide landscape illustration, eye level, standing on ruined paving. Broken stone slabs fill the foreground, uneven, edges tilted, weeds in the joints. Three vines crawl across the near stones, one from the left, one across the middle, one at the right, with green leaves. A long stretch of the same paving runs away before it ends. The low crumbled wall is far ahead, one unbroken course from the left edge to the right edge, with no gap. Above the wall there is only pale sky. No mountains, no hills, no valley. No statue. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Groove
+One long gully, as before. The banks are torn river rock, not smooth dirt, and a few plants have taken root.
+
+Wide landscape illustration, eye level, standing in a single long gully. The cut runs away and narrows with distance. Both banks are broken rock, jagged and torn, grey and tan, the same rough stone as a rocky riverbank, ripped open along the groove. Loose stones lie in the dry dirt floor. A few small plants and tufts of grass take root in cracks, scattered, not a thicket. Open pale sky above. No water. No second trench. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Whisper
+The interlocking circle floor stays. The lights are smaller, there are more of them, and they are fixed to the walls. Not floating, and not something you could pick up.
+
+Wide landscape illustration, eye level, standing on a stone floor. The floor fills the bottom two thirds. Interlocking circles are inlaid in the near stones, large and readable, and smaller as the floor goes away. Many small pastel lights are set into the dark stone walls in iron cages built into the masonry, soft pink, soft blue, and soft gold, scattered at different heights. Each light is small. They are part of the wall. No floating orbs. No lanterns, no candles, no lamps on stands. No writing in the pattern. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Glow
+A polished floor with diamonds inlaid, large underfoot. Three low pools of pastel mist on the floor. No hanging lamps.
+
+Wide landscape illustration, eye level, standing on a polished stone floor. The floor is smooth and fills the bottom two thirds, inlaid with straight lines and diamonds, large underfoot and smaller farther on. Pale mist pools in three low places, one at the left, one ahead, and one at the right, faint pink and green. The walls are dark. No hanging lamps. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.

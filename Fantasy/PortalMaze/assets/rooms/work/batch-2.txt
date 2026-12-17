@@ -1,0 +1,54 @@
+Portal Maze rooms, batch 2
+Ten rock, height, and weather rooms. Generate after batch 1.
+16:9 is a setting. Eye level, standing there.
+The notes are for us. The paragraph under each name is the prompt.
+
+Tiger
+A red sandstone canyon striped like a hide. The floor turns aside so it is not one road to the sky. No tiger.
+
+Wide landscape illustration, eye level, standing on the sandy floor of a red sandstone canyon. Two walls rise on the left and the right, banded in rust, orange, and dark brown like a hide. The sand fills the bottom third and turns out of sight to the left ahead. A strip of sky shows between the walls. No bones. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Crag
+A rough dark crag. You stand on one flat shelf. Two more shelves step up, uneven. Open air on one side.
+
+Wide landscape illustration, eye level, standing on a flat shelf of dark rough rock. The shelf fills the bottom third. Two more flat shelves step up ahead, smaller with distance, their edges broken. Open air at the right, a drop, with the country far below and small. The rock continues off the left. No stairs, no railing, no castle. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Ridge
+A narrow ridge with a valley on each side and three scraggly desert shrubs. The first pass ended the rock as a point against the sky. The ridge crests, then the same ridge continues past that height.
+
+Wide landscape illustration, eye level, standing on a narrow rock ridge. The rock underfoot fills the bottom and rises to a crest ahead of you. Past that crest the same ridge continues, lower, running on into the distance. A valley drops away on the left and another on the right, both far below. Three scraggly grey-green shrubs cling to the near rock. Pale sky above. The ridge does not end in a spike. No paved path. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Spire
+Steps cut into the outside of a natural rock spire. Three near steps, the country small and far below. No built tower. The rock sat too far left. Shift it a little to the right so the open country is a narrow strip.
+
+Wide landscape illustration, eye level, standing on a step cut into the outside of a rock spire. The rock face and the steps sit just right of center. Three wide stone steps are close underfoot. More steps continue up the rock and pass out of the top. A narrow strip of country shows at the far right, flat and small, far below. No blocks, no door. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Peak
+A steep point, pink only on the crest, blue on the faces. Pass 4 had the shape and sat a little too far back. Step closer. The tip is large. The slopes leave the frame. Less empty sky.
+
+Eye level, a step closer to a sharp snow summit. The steep point is large, near the top of the frame. Pink sunrise light is only on that narrow crest. Blue snow drops steeply and leaves the picture at the left, the right, and the bottom. A little pale gold sky shows beside the tip. Not a small mountain in a wide sky. No second summit. No footprints. No dark contour around the snow. No trees. Soft blended storybook paint. No people, no animals, no text, no portal.
+
+Echo
+Three stone arches, each smaller than the one in front. Dust lifts in a ring. Not an endless tunnel of arches. The first dust was a solid halo floating in the sky. Keep it loose and low.
+
+Wide landscape illustration, eye level, standing in a stone canyon. Three stone arches stand one behind another. The nearest arch frames the view, piers at the left and the right. The second arch is smaller, the third smaller again. Loose pale dust lifts off the ground in a soft uneven ring around the feet of the nearest arch. It stays low. It is not a clean circle and it does not float in the sky. The walls are the same tan stone. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Storm
+Three thin trees far apart. A black sky. One lightning bolt is the only bright light.
+
+Wide landscape illustration, eye level, standing on dark open ground under a storm. Three sparse trees stand far apart, one at the left and two toward the right, trunks thin. The sky fills the top two thirds, black and blue. One lightning bolt strikes on the right and is the only bright light. The ground is wet and dim. No house. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Howl
+A dark wood. The name is still open. Three twisted trees, bare dirt, a little mist that is not a path.
+
+Wide landscape illustration, eye level, standing in a dark wood. Three twisted trees crowd the frame, trunks close, bark black-brown, branches knotted overhead. Bare dirt and dead leaves fill the bottom third. A faint pale mist sits between the far trunks. No glowing eyes. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Dust
+A dry lake of cracked pale dust. Plates are large underfoot and smaller farther on. No track to the horizon.
+
+Wide landscape illustration, eye level, standing on a dry lake of cracked pale dust. The crust fills the bottom half, plates large in the foreground and smaller as they recede. A low line of brown hills sits about a third of the way down. No water, no wagon, no track. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Dusk
+One red dune. The sand and the sky around it are already night. No second dune.
+
+Wide landscape illustration, eye level, standing on dark sand. One dune rises in the middle. Its face is red from the last sun, the crest bright and the base already in shadow. The sky is deep blue. The sand to the left and the right is black. No second dune, no sun disc, no camp. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.

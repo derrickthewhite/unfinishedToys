@@ -3,7 +3,7 @@
   const pages = [
     {
       title: "The goal",
-      body: "There are two ways to win. Visit every place, or reach the hardest room and use the Master Portal there. The room you are in fills the page. The map along the bottom is only what you have found, and the move count is how many portals you have taken."
+      body: "Find the Master Portal. It waits in one room. The room you are in fills the page. The map along the bottom is only what you have found, and the move count is how many portals you have taken."
     },
     {
       title: "One-way portals",

@@ -40,6 +40,7 @@ function movefromTo(from,to) {
 			roomItems[from] = roomItems[from].filter(i => i !== item);
 		}
 	});
+	traveled.add(from + "\t" + to);
 	currentLocation= to;
 	const joined = getParty().filter(member => !previousParty.includes(member) && LINES[member]);
 	const cameWith = previousParty.filter(name => LINES[name] && getParty().includes(name));
@@ -73,6 +74,33 @@ function portalAccess(roomName, destination) {
   const unblocker = portalUnblockers[blocked + "-" + roomName];
   const open = inventory.includes(unblocker) || (roomItems[roomName] || []).includes(unblocker);
   return { blocked, open, unblocker };
+}
+
+function handMarks(count) {
+  const marks = document.createElement("div");
+  marks.className = "figure-hands";
+  const hands = count || 0;
+  marks.title = hands === 1 ? "1 hand" : hands + " hands";
+  for (let i = 0; i < hands; i++) marks.appendChild(handSymbol());
+  return marks;
+}
+
+function itemCard(name) {
+  const card = figureCard(name);
+  const cost = handsRequired[name] || 0;
+  if (cost > 0) {
+    const marks = handMarks(cost);
+    marks.classList.add("item-hands");
+    card.appendChild(marks);
+  }
+  return card;
+}
+
+function characterCard(name, following) {
+  const card = figureCard(name, following || "");
+  card.classList.add("companion");
+  card.appendChild(handMarks(followHands[name] || 0));
+  return card;
 }
 
 function figureCard(name, note) {
@@ -158,6 +186,18 @@ function explainThing(item, unblocker) {
   showModal(item, followerMessages[item], "", "Will follow: " + followOptions[item].join(", "));
 }
 
+function roomImageFile(name) {
+  const artName = name === "Haze" ? "lava" : name;
+  return "assets/rooms/room-" + String(artName).toLowerCase() + ".jpg";
+}
+
+function portalRoomShot(name) {
+  const shot = document.createElement("div");
+  shot.className = "portal-window room-shot" + (visited.has(name) ? "" : " unvisited");
+  shot.style.setProperty("--room-image", "url(\"" + roomImageFile(name) + "\")");
+  return shot;
+}
+
 function showLocation(roomName, add) {
   const locationDiv = document.getElementById("location");
   const doorsDiv = document.getElementById("doors");
@@ -175,11 +215,21 @@ function showLocation(roomName, add) {
   seen.add(roomName);
   maze[roomName].forEach(portal => seen.add(portal));
 
+  document.getElementById("room").style.setProperty("--room-image", "url(\"" + roomImageFile(roomName) + "\")");
+
   locationDiv.replaceChildren();
   const sign = document.createElement("div");
   sign.className = "room-sign";
   sign.append(iconElement(roomName), document.createTextNode(roomName));
-  locationDiv.appendChild(sign);
+  const moveMark = document.createElement("div");
+  moveMark.className = "room-moves";
+  const moveLabel = document.createElement("span");
+  moveLabel.className = "moves-label";
+  moveLabel.textContent = "Moves";
+  const moveCountEl = document.createElement("span");
+  moveCountEl.textContent = String(moveCount);
+  moveMark.append(moveLabel, moveCountEl);
+  locationDiv.append(sign, moveMark);
 
   doorsDiv.replaceChildren();
   figuresDiv.replaceChildren();
@@ -190,20 +240,13 @@ function showLocation(roomName, add) {
   here.forEach(item => {
     const withYou = creatureFollowTarget[item] && inventory.includes(creatureFollowTarget[item]);
     if (withYou) {
-      const mate = figureCard(item, creatureFollowTarget[item]);
-      mate.classList.add("companion");
-      const hands = followHands[item] || 0;
-      const marks = document.createElement("div");
-      marks.className = "figure-hands";
-      marks.title = hands === 1 ? "1 hand" : hands + " hands";
-      for (let i = 0; i < hands; i++) marks.appendChild(handSymbol());
-      mate.appendChild(marks);
+      const mate = characterCard(item, creatureFollowTarget[item]);
       mate.onclick = () => explainThing(item);
       partyDiv.appendChild(mate);
       return;
     }
     if (objectItems.includes(item)) {
-      const card = figureCard(item, handsRequired[item] ? handsRequired[item] + " hands" : "free");
+      const card = itemCard(item);
       card.onclick = () => {
         if (countHands() - handsRequired[item] < 0) return;
         const before = getParty().slice();
@@ -233,9 +276,7 @@ function showLocation(roomName, add) {
     button.type = "button";
     button.className = "portal shape-" + portalShape(access.blocked) + (access.open ? " open" : " shut");
 
-    const windowPane = document.createElement("div");
-    windowPane.className = "portal-window";
-    windowPane.appendChild(iconElement(destination));
+    const windowPane = portalRoomShot(destination);
     if (access.blocked) {
       const obstacle = document.createElement("span");
       obstacle.className = "portal-obstacle";
@@ -248,12 +289,6 @@ function showLocation(roomName, add) {
     const knownExits = visited.has(destination) ? " (" + maze[destination].length + ")" : "";
     label.textContent = destination + knownExits;
     button.append(windowPane, label);
-    if (access.open && access.unblocker) {
-      const how = document.createElement("div");
-      how.className = "portal-how";
-      how.textContent = access.unblocker;
-      button.appendChild(how);
-    }
     button.onclick = (event) => {
       if (event.target.closest(".portal-obstacle")) {
         explainThing(access.blocked, access.unblocker);
@@ -269,15 +304,15 @@ function showLocation(roomName, add) {
     portal.type = "button";
     portal.className = "portal shape-master open";
     const windowPane = document.createElement("div");
-    windowPane.className = "portal-window";
-    windowPane.appendChild(iconElement("Master Portal"));
+    windowPane.className = "portal-window room-shot";
+    windowPane.style.setProperty("--room-image", "url(\"assets/rooms/room-master.jpg\")");
     const label = document.createElement("div");
     label.className = "portal-name";
     label.textContent = "Master Portal";
     portal.append(windowPane, label);
-    portal.onclick = () => {
-      if (masterPortalUsed || levelSearching || pendingLevel) return;
-      masterPortalUsed = true;
+    portal.onclick = (event) => {
+      event.stopPropagation();
+      if (levelSearching || pendingLevel) return;
       pendingLevel = true;
       const stage = document.getElementById("stage");
       if (stage) stage.classList.add("story", "map-blank");
@@ -289,22 +324,29 @@ function showLocation(roomName, add) {
   }
 
   inventoryDiv.replaceChildren();
+  const freeHands = Math.max(0, countHands());
   const handsFree = document.createElement("div");
-  handsFree.className = "hands-free";
-  handsFree.textContent = countHands() + " hands free";
-  inventoryDiv.appendChild(handsFree);
-  if (inventory.length === 0) {
-    const empty = document.createElement("div");
-    empty.className = "pack-empty";
-    empty.textContent = "Nothing carried";
-    inventoryDiv.appendChild(empty);
+  handsFree.className = "hands-free count-box";
+  if (freeHands === 0) {
+    handsFree.textContent = "Hands Full";
+    handsFree.classList.add("hands-full");
+    handsFree.title = "Hands full";
+  } else {
+    handsFree.title = freeHands === 1 ? "1 hand free" : freeHands + " hands free";
+    for (let i = 0; i < freeHands; i++) handsFree.appendChild(handSymbol());
   }
+  inventoryDiv.appendChild(handsFree);
   inventory.forEach(item => {
-    const btn = figureCard(item, handsRequired[item] ? handsRequired[item] + " hands" : "free");
+    const btn = itemCard(item);
     btn.classList.add("carried");
     btn.onclick = () => {
+      const before = getParty().slice();
       roomItems[roomName].push(item);
       inventory.splice(inventory.indexOf(item), 1);
+      const stayed = before.filter(name => getParty().indexOf(name) === -1);
+      const lines = typeof dropComment === "function" ? dropComment(roomName, item, stayed) : [];
+      if (lines.length) lines.forEach(line => messages.push(line));
+      else hideSpeech();
       showLocation(roomName);
     };
     inventoryDiv.appendChild(btn);
@@ -322,24 +364,13 @@ function showLocation(roomName, add) {
 	return `<span class="${cls}">${name}</span>`;
   }).join(", ");
   
-  movesDiv.innerHTML = "<strong>Moves:</strong>"+moveCount;
+  movesDiv.replaceChildren();
   renderGoals();
 
-  const allPlaces = visited.size === locationNames.length;
-  const hardestDone = Boolean(hardestRoom && masterPortalUsed);
-  if (allPlaces) {
-	const line = document.createElement("p");
-	line.textContent = "Congratulations! You've visited all " + locationNames.length + " places using " + moveCount + " portals.";
-	victoryDiv.appendChild(line);
-  }
-  if (hardestDone) {
-	const line = document.createElement("p");
-	line.textContent = "The Master Portal is open in " + hardestRoom + ". You reached the hardest room using " + moveCount + " portals.";
-	victoryDiv.appendChild(line);
-  }
   const speech = document.getElementById("speech");
   const speechOpen = speech && !speech.classList.contains("hidden");
   if (!speechOpen) showNextMessage();
+  if (typeof autosave === "function") autosave();
 }
 
 function showCampaignWin() {
@@ -364,25 +395,14 @@ function showCampaignWin() {
 function renderGoals() {
   const goals = document.getElementById("goals");
   if (!goals || typeof LEVELS === "undefined") return;
-  const total = locationNames.length;
   const spec = LEVELS[level - 1] || null;
   const levelDone = level >= LEVELS.length && masterPortalUsed;
   const levelStatus = levelDone ? "done" : (spec ? spec.rooms + " rooms" : "");
   const levelRow = goalRow("Level " + level + " of " + LEVELS.length, levelStatus, levelDone);
-  if (!total) {
-    goals.replaceChildren(levelRow);
-    return;
-  }
-  const allDone = visited.size === total;
-  const hardestDone = Boolean(hardestRoom && masterPortalUsed);
-  let hardestStatus = "Master Portal";
-  if (hardestDone) hardestStatus = "done";
-  else if (hardestRoom && visited.has(hardestRoom)) hardestStatus = "ready";
-
+  const portalFound = Boolean(masterPortalUsed);
   goals.replaceChildren(
     levelRow,
-    goalRow("All " + total + " places", allDone ? "done" : visited.size + " of " + total, allDone),
-    goalRow("The Hardest Room", hardestStatus, hardestDone)
+    goalRow("Find the Master Portal", portalFound ? "done" : "", portalFound)
   );
 }
 
@@ -569,6 +589,8 @@ function showModal(icon = "", text = "", imageUrl = "", bottom = "", about = "",
 let dismissSpeech = function () {};
 
 document.getElementById("room-stage").addEventListener("click", (event) => {
+  const stage = document.getElementById("stage");
+  if (stage && stage.classList.contains("story")) return;
   const speech = document.getElementById("speech");
   if (!speech || speech.classList.contains("hidden")) return;
   event.preventDefault();
@@ -576,9 +598,10 @@ document.getElementById("room-stage").addEventListener("click", (event) => {
   dismissSpeech();
 }, true);
 
-document.getElementById("map-dock").addEventListener("click", () => {
-  const stage = document.getElementById("stage");
-  if (!stage || !stage.classList.contains("story")) return;
+document.getElementById("speech").addEventListener("click", (event) => {
+  if (event.target.closest("button")) return;
+  event.preventDefault();
+  event.stopPropagation();
   dismissSpeech();
 });
 

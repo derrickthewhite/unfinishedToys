@@ -466,14 +466,14 @@ var LINES = {
       },
       "Glowing Runes": {
         "Ancient Tome": "The tanget of Ribyule... or was that Rubyin? I need the book.",
-        "Scholar": "This is magic, this is a riddle. You want the professor, not me.",
+        "Scholar": "This is not magic, this is a riddle. You want the professor, not me.",
         "Fairy": "Fairy magic. intent on some ridiculous joke, I'm sure. you don't want to go though that portal."
       },
       "Enchanted Mirror": {
         "Fairy": "Nothing gives the fae more mirth than my pain. I can't open this one",
         "Scholar": "The third stanza of the cant of ridicule and courage? I don't know that one. Proxis might.",
         "Ancient Tome": "Tiriboncus Tribanculus...  Of course I forgot. do you have Yunarius's tome?",
-        "Crow": "I can't figure out the trick on this one. Swear its something simple."
+        "Crow": "I can't figure out the trick on this one. I swear its something simple."
       }
     },
     feats: {
@@ -748,9 +748,9 @@ var LINES = {
         "Another key. Where did you find it? I'm making a study of them. Don't mind me, I'm just trying to figure the keys... I suspect they hold the ahem, key, to our escape."
       ],
       "Ancient Tome": [
-        "There it is. The illustrious mess itself. I'll come. Hold it open near my face, not near my feet. I can read and walk if the alternative is standing still without the index.",
-        "Yunarius's book. I'm employed. Don't ask me to carry it. Carrying is how people end up like Renard, with the book and none of the sense. You carry. I talk.",
-        "Ah. the tome. Now we can get one door further, which is not out, but it's what the tome does. I'm up. Briefly. If I sit down on it, take that as scholarship."
+        "There is it. The text that led us into this conumdrum. I'm coming along, I need to check some wording.",
+        "Yunarius, you old fool. Yes, he's dead. 154 years ago. But here he is, our only hope to get out.",
+        "Ah, the tome. we can move around a bit further. Probably not out quite yet, but we'll get there."
       ]
     },
     ground: {
@@ -783,7 +783,7 @@ var LINES = {
       },
       "Enchanted Mirror": {
         "Fairy": "I looked in it. It wanted a wink, and someone small. I gave it a definition. The definition is still in there. I'm not winking on this wage.",
-        "Wizard": "The third stanza of the cant of ridicule and courage. I had it. I don't. Then I remembered I am Proxis, and I still don't. Renard might. He apologizes to glass. I don't.",
+        "Wizard": "The third stanza of the cant of ridicule and courage. 'When you are wrong and time is dire, and men your value doubt'",
         "Ancient Tome": "I started the stanza and got the second line wrong, which is a professional embarrassment I'll be billing someone for. The page is in Yunarius's tome. I don't have the page.",
         "Crow": "I talked at it. It wanted something that looks and doesn't explain. I explained for a while anyway. The glass stayed glass. That's the free sample of being wrong."
       },
@@ -1223,7 +1223,7 @@ var ABOUT = {
     Crow: "That bird has my button. I am prepared to negotiate, and I am prepared to lose.",
     Hero: "Miles will charge a door that needs a syllable. I have the syllable. He has the charge. We are a poor committee and a working one.",
     Princess: "Her Highness asked for a light. I can do light. I would like it known that I can do light.",
-    Scholar: "Proxis is still explaining my mistake. He is not wrong. I would like him to be quieter while he is right.",
+    Scholar: "No Praxis, this wasn't a mistake. Yunarius just lied. I can just feel it.",
     Carpenter: "Liam measures twice and asks me not to set the measure on fire. A fair request. I have not promised.",
     Castaway: "He has been in here longer than my spell. I find that insulting, and a little comforting."
   },
@@ -1254,7 +1254,7 @@ var ABOUT = {
     Wizard: "Renard owes me a hefty sum and a correct hour of the day. He knows. I will say it once more and then I will nap.",
     Hero: "Miles calls me Praxis when he wants quiet. My name is Proxis. The quiet will not be arriving.",
     Princess: "Her Highness holds the book as if the crown could read it. She asks the right question. I can work with a right question.",
-    Carpenter: "Liam and I are from symmetries that almost meet. He knows an inch. I know a wrong date. Between us a door might open.",
+    Carpenter: "Liam, how did they make that saw? I've never seen anything quite like it.",
     Castaway: "He says the next portal is not the way out. I have a proof that is less cheerful and says the same thing. I like him for it."
   },
   Carpenter: {
@@ -1658,6 +1658,42 @@ function roomComment(ctx) {
   return idle ? [idle] : [];
 }
 
+// Spoken when an item is set down in the current room. Someone who stops following
+// says their leave line. Otherwise the item on the ground gets a comment.
+function dropComment(room, item, stayed) {
+  var lines = [];
+  (stayed || []).forEach(function (name) {
+    if (!LINES[name]) return;
+    delete dialogueState.accompanied[name];
+    if (dialogueState.pending === name) dialogueState.pending = null;
+    var leftText = lureText(name, "left");
+    if (leftText) lines.push({ icon: name, text: leftText, about: item });
+  });
+  if (lines.length) return lines;
+
+  var ctx = idleRoom(room);
+  var owner = null;
+  ctx.people.forEach(function (name) {
+    if (owner || ctx.party.indexOf(name) !== -1) return;
+    if (creatureFollowTarget[name] === item && LINES[name].ground[item]) owner = name;
+  });
+  if (owner) {
+    dialogueState.used["ground|" + room + "|" + item] = true;
+    return [{ icon: owner, text: LINES[owner].ground[item], about: item }];
+  }
+  var candidates = ctx.party.filter(function (name) { return LINES[name].ground[item]; });
+  if (candidates.length) {
+    var speaker = candidates[dialogueHash(mazeSeed + "|drop|" + item) % candidates.length];
+    dialogueState.used["ground|" + room + "|" + item] = true;
+    return [{ icon: speaker, text: LINES[speaker].ground[item], about: item }];
+  }
+  if (!ctx.party.length && ITEM_SEEN[item]) {
+    dialogueState.used["seen|" + room + "|" + item] = true;
+    return [{ text: ITEM_SEEN[item], about: item }];
+  }
+  return [];
+}
+
 // If more than three companions came through, keep the first three in this order.
 var SCATTER_CAST = ["Princess", "Hero", "Wizard", "Scholar", "Carpenter", "Castaway", "Fairy", "Crow", "Dog"];
 
@@ -1792,7 +1828,7 @@ function masterLine() {
   });
   if (aboutCount !== speakers.length * (speakers.length - 1)) errors.push("about " + aboutCount);
   if (overcomeCount !== 27) errors.push("overcome bonds " + overcomeCount);
-  if (nearCount !== 61) errors.push("near " + nearCount);
+  if (nearCount !== 58) errors.push("near " + nearCount);
   if (count < 331) errors.push("line count " + count);
   if (typeof console !== "undefined") {
     if (errors.length) console.error("dialogue audit", errors);

@@ -35,7 +35,7 @@
   "Howl": "assets/howl.svg",
   "Branch": "assets/branch.svg",
   "Cloud": "assets/cloud.svg",
-  "Snare": "assets/snare.svg",
+  "Beached": "assets/beached.svg",
   "Peak": "assets/peak.svg",
   "Cinder": "assets/cinder.svg",
   "Glow": "assets/glow.svg",

@@ -30,6 +30,10 @@
   }
 
   function drawMap() {
+    if (drawingMap) return;
+    if (typeof locationNames === "undefined" || typeof visited === "undefined" || typeof maze === "undefined") return;
+    drawingMap = true;
+    try {
     fitCanvas();
     ensureLayout();
     ctx.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
@@ -42,7 +46,8 @@
           const toPos = nodePositions[to];
 		  const color = (blockedPortals[from] && blockedPortals[from][to])?"#f00": "#333";
           if (fromPos && toPos) {
-            drawArrow(fromPos.x, fromPos.y, toPos.x, toPos.y, color);
+            const walked = typeof traveled !== "undefined" && traveled.has(from + "\t" + to);
+            drawArrow(fromPos.x, fromPos.y, toPos.x, toPos.y, color, !walked);
           }
         }
       });
@@ -53,54 +58,122 @@
 	  const pos = nodePositions[name];
 
 	  if (pos) {
-		ctx.strokeStyle = "#333";
-		ctx.beginPath();
-		ctx.arc(pos.x, pos.y, nodeSize, 0, 2 * Math.PI);
-		ctx.fillStyle = name === currentLocation ? "orange" : visited.has(name) ? "lightblue" : "#CBC3E3";
-		ctx.fill();
-		ctx.stroke();
-		if (name === hardestRoom && visited.has(name)) {
-		  ctx.strokeStyle = "#c9a227";
-		  ctx.lineWidth = 3;
-		  ctx.beginPath();
-		  ctx.arc(pos.x, pos.y, nodeSize + 4, 0, 2 * Math.PI);
-		  ctx.stroke();
-		  ctx.lineWidth = 1;
-		}
-
-		// Room picture
-		drawArt(ctx, name, pos.x, pos.y - 8, 28);
+		drawRoomNode(name, pos);
 
 		// Room Name
-		ctx.fillStyle = "black";
-		ctx.font = "12px sans-serif";
+		ctx.font = "bold 11px sans-serif";
 		ctx.textAlign = "center";
 		ctx.textBaseline = "middle";
-		ctx.fillText(name, pos.x, pos.y + 16);
+		ctx.lineWidth = 3;
+		ctx.strokeStyle = "rgba(20, 12, 8, 0.9)";
+		ctx.strokeText(name, pos.x, pos.y + nodeSize - 12);
+		ctx.fillStyle = "#fff";
+		ctx.fillText(name, pos.x, pos.y + nodeSize - 12);
+		ctx.lineWidth = 1;
 
 		// Item pictures
 		const items = (roomItems[name] || []).filter((item) => !getParty().includes(item));
 		if (items.length > 0 && visited.has(name)) {
 		  items.forEach((item, index) => {
 			const x = pos.x + (index - (items.length - 1) / 2) * 16;
-			drawArt(ctx, item, x, pos.y + 30, 14);
+			drawArt(ctx, item, x, pos.y + nodeSize + 12, 14);
 		  });
 		}
 	  }
 	});
+    } finally {
+      drawingMap = false;
+    }
   }
 
-  function drawArrow(x1, y1, x2, y2, color) {
+  const roomShots = {};
+  let drawingMap = false;
+
+  function roomFile(name) {
+    const art = name === "Haze" ? "lava" : name;
+    return "assets/rooms/room-" + String(art).toLowerCase() + ".jpg";
+  }
+
+  function mapRoomShot(name) {
+    if (roomShots[name]) return roomShots[name];
+    const img = new Image();
+    img.onload = () => {
+      if (!drawingMap) drawMap();
+    };
+    img.src = roomFile(name);
+    roomShots[name] = img;
+    return img;
+  }
+
+  function drawRoomNode(name, pos) {
+    const img = mapRoomShot(name);
+    const ready = img.complete && img.naturalWidth;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, nodeSize, 0, 2 * Math.PI);
+    ctx.clip();
+    if (ready) {
+      const side = Math.min(img.naturalWidth, img.naturalHeight);
+      const sx = (img.naturalWidth - side) / 2;
+      const sy = (img.naturalHeight - side) / 2;
+      ctx.drawImage(img, sx, sy, side, side, pos.x - nodeSize, pos.y - nodeSize, nodeSize * 2, nodeSize * 2);
+      if (!visited.has(name)) {
+        ctx.fillStyle = "rgba(48, 44, 40, 0.42)";
+        ctx.fillRect(pos.x - nodeSize, pos.y - nodeSize, nodeSize * 2, nodeSize * 2);
+      }
+    } else {
+      ctx.fillStyle = name === currentLocation ? "orange" : visited.has(name) ? "lightblue" : "#d5d0c8";
+      ctx.fillRect(pos.x - nodeSize, pos.y - nodeSize, nodeSize * 2, nodeSize * 2);
+    }
+    ctx.restore();
+
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, nodeSize, 0, 2 * Math.PI);
+    if (!visited.has(name)) {
+      ctx.save();
+      ctx.strokeStyle = "#7a5cff";
+      ctx.lineWidth = 5;
+      ctx.lineCap = "round";
+      ctx.setLineDash([2, 8]);
+      ctx.stroke();
+      ctx.restore();
+    } else {
+      ctx.strokeStyle = "#24180f";
+      ctx.lineWidth = 2;
+      ctx.setLineDash([]);
+      ctx.stroke();
+    }
+    if (name === currentLocation) {
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, nodeSize + 4, 0, 2 * Math.PI);
+      ctx.strokeStyle = "#e07a00";
+      ctx.lineWidth = 4;
+      ctx.stroke();
+    }
+    if (name === hardestRoom && visited.has(name)) {
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, nodeSize + (name === currentLocation ? 8 : 4), 0, 2 * Math.PI);
+      ctx.strokeStyle = "#c9a227";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+    ctx.lineWidth = 1;
+  }
+
+  function drawArrow(x1, y1, x2, y2, color, dashed) {
     const headlen = 10;
     const angle = Math.atan2(y2 - y1, x2 - x1);
     const x3 = x2 - Math.cos(angle) * nodeSize;
     const y3 = y2 - Math.sin(angle) * nodeSize;
+    ctx.save();
     ctx.beginPath();
     ctx.moveTo(x1, y1);
     ctx.lineTo(x3, y3);
     ctx.strokeStyle = color;
     ctx.lineWidth = 2;
+    ctx.setLineDash(dashed ? [8, 6] : []);
     ctx.stroke();
+    ctx.restore();
     // Arrowhead
     ctx.beginPath();
     ctx.moveTo(x3, y3);
@@ -328,7 +401,7 @@ arrangeNodesButton.addEventListener("click", () => {
 	}
 
 	function graphKey() {
-		if (!locationNames || !locationNames.length || !maze) return "";
+		if (typeof locationNames === "undefined" || !locationNames || !locationNames.length || typeof maze === "undefined" || !maze) return "";
 		return locationNames.join("\n") + "\n" + locationNames.map(name => (maze[name] || []).join(",")).join(";");
 	}
 

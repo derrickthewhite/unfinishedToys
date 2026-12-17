@@ -1,0 +1,50 @@
+Portal Maze rooms, batch 3
+Nine water, shore, and sky rooms. Generate after batch 2.
+16:9 is a setting. Eye level, standing there.
+Beached is the whale on sand. Cinder is black glass. Tide is rock pools. They stay different.
+The notes are for us. The paragraph under each name is the prompt.
+
+River
+Fast white water in a narrow green cut. Spray. No still pool.
+
+Wide landscape illustration, eye level, standing on a rock at the edge of a fast river. White water fills the middle, breaking over stones, spray in the air. Green banks rise close on both sides, moss and leaves, the cut narrow. The river comes from ahead and passes out at the bottom of the frame. No still pool, no boat, no waterfall filling the picture. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Tide
+Three pools in wet rock, and a low line of sea beyond them. Not a sand beach.
+
+Wide landscape illustration, eye level, standing on wet rock at the edge of the sea. Three tide pools sit in the near rock, dark and still, reflecting the sky: one large at the left and two smaller to the right. The sea is a low band beyond the rock, with a thin line of foam. No sand, no pier. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Mist
+Sharp reeds close, and white milk air beyond them. One gap of dark water. No shore in the distance.
+
+Wide landscape illustration, eye level, standing in a reed marsh. A clump of sharp green-brown reeds rises at the left and another at the right, from the bottom of the frame. Dark water shows in one gap between them. Beyond the reeds the air is white, and the next reeds are only soft shapes. No boat, no distant shore. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Fog
+Dense fog banks around a hill, three scattered trees. The first pass looked at the hill from far away. The trees stood in a row, and the fog was a sea of clouds under a big sky. You stand on the hill. The banks are close.
+
+Wide landscape illustration, eye level, standing on a grassy hill. Short grass fills the bottom. Three trees stand scattered, not in a row: one close at the left, one farther back, one off to the right and lower on the slope. Dense white fog banks crowd the left, the right, and the far side of the hill, their tops about as high as the trunks. A little pale sky shows above the fog. No sea, no road. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Wisp
+Black marsh water at purple dusk. Three lights, and no path between them.
+
+Wide landscape illustration, eye level, standing at the edge of black marsh water. The sky is purple. Three small pale lights hang over the water, one near and two farther, with black water between them. Reeds fill the near corner. No lantern post. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Beached
+A whale skeleton on pale sand. The spine runs across the frame, not away from you. The sea is a low line.
+
+Wide landscape illustration, eye level, standing on pale sand beside a whale skeleton. The ribcage lies along the middle, bones white and half buried. The skull is at the left. The spine runs toward the right, across the frame. The sea is a low line in the distance. No flesh, no ship. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Cinder
+A sea of black glass, not water. Orange light in the cracks. A cinder cone stands in the center. The last pass put an ocean behind the cone. No shoreline.
+
+Wide landscape illustration, eye level, standing on a plain of black glass. A steep dark cinder cone rises in the center, loose black rock, large. Broken black plates cover the ground around it and continue to every edge, with orange light in the cracks. No water, no waves, no shoreline. No sand, no plants, no whale. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Cloud
+Standing on solid pastel cloud. More cloud all around. No country showing through. The first pass was a rounded hump. The cloud underfoot is a flat floor across the front and center.
+
+Wide landscape illustration, eye level, standing on a solid cloud. The cloud underfoot is a flat pale peach and pink floor across the front and center, not a rounded hump. More clouds of the same pastel roll at the sides and ahead, and they do not break to show the ground. The sun is a white disc in a pale blue gap above. No rainbow, no castle. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Nest
+The name is still open. A rainforest canopy, thick vines, crimson and gold flowers, high above the ground. The first pass looked right and had only one branch. The vines hung as three even columns. More branches. Vines placed unevenly.
+
+Wide landscape illustration, eye level, standing high in a rainforest canopy. A thick branch runs across the bottom, bark underfoot. A second branch crosses above it from the upper left. A shorter limb juts in from the right. They do not meet at one point. Vines twist and drape unevenly: a heavy tangle on the left, a few thinner vines near the flowers on the right, none of them straight columns spaced apart. Crimson and gold flowers open among the leaves. Through one gap, the forest shows far below. No woven bowl. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.

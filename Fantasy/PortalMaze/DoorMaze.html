@@ -14,25 +14,16 @@
         <button type="button" onclick="downloadMaze()">Save</button>
         <input type="file" id="uploadMaze" hidden onchange="uploadMaze(event)" />
         <button type="button" onclick="document.getElementById('uploadMaze').click()">Load</button>
-        <button type="button" onclick="reset(startingPosition)">Reset</button>
+        <button type="button" onclick="newGame()">Reset</button>
       </div>
     </header>
 
+    <div id="room">
     <section id="room-stage">
       <div id="location"></div>
       <div id="doors"></div>
       <div id="room-figures"></div>
       <div id="party"></div>
-      <div id="speech" class="speech hidden">
-        <div id="speech-portrait"></div>
-        <div class="speech-copy">
-          <p id="speech-name"></p>
-          <p id="speech-text"></p>
-          <p id="speech-detail"></p>
-        </div>
-        <div id="speech-subject"></div>
-        <button type="button" id="speech-ok">OK</button>
-      </div>
     </section>
 
     <section id="belt">
@@ -45,7 +36,18 @@
           <button type="button" id="show-follow-options" onclick="displayFollowOptions()">All companions</button>
         </div>
       </div>
+      <div id="speech" class="speech hidden">
+        <div id="speech-portrait"></div>
+        <div class="speech-copy">
+          <p id="speech-name"></p>
+          <p id="speech-text"></p>
+          <p id="speech-detail"></p>
+        </div>
+        <div id="speech-subject"></div>
+        <button type="button" id="speech-ok">OK</button>
+      </div>
     </section>
+    </div>
 
     <section id="map-dock">
       <canvas id="map-canvas" width="1000" height="280"></canvas>
@@ -72,6 +74,8 @@
   </div> 
   
   	<script src="catalog.js"></script>
+<script src="room-fit.js"></script>
+<script src="name-rooms.js"></script>
 <script src="art.js"></script>
 <script src="generate-maze.js"></script>
 <script src="verify-maze.js"></script>

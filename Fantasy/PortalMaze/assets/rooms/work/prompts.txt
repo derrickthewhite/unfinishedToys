@@ -1,0 +1,36 @@
+Portal Maze rooms
+Camera test. Glade, Boulder, Hollow, and Pond are keepers from the first pass. Hollow's smooth white room stays. Vale and Fire are the second pass.
+Generate at 16:9. The aspect is a setting, not a line in the prompt.
+Eye level in every room, as if standing there. Outdoor rooms put the far edge of the ground about a third of the way down the frame. Hollow has a ceiling instead.
+Style on every picture: stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+The notes are for us. The paragraph under each name is the prompt.
+
+Glade
+Ordinary clearing. The sun is a hard circle on the grass, and the wood around it stays dark. Trees are a few times a person's height, not pillars. No flowers, no path, no cottage.
+
+Wide landscape illustration, eye level, standing at the edge of a clearing. The far tree line sits about a third of the way down the frame. A round pool of hard sunlight falls on the grass in the middle. Grass inside the light is bright yellow-green. Outside it the wood is dark: brown trunks and deep green shade, no sun on the leaves. Four trunks are readable, two at the left of the light and two at the right. Each trunk is wider than a person's body and only a few times a person's height. One patch of bare dirt where the light meets the shade. No flowers, no mushrooms, no path, no cottage. More dark trunks continue off the left and right. A few scraps of blue sky through the branches along the top. Foreground grass along the bottom. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Vale
+Ordinary farmland. Pass one bent the walls and split them. Pass two made them even stripes and the hill went flat. This pass looks down the slope. Walls stay unbroken and straight in the world, and perspective makes the near wall large and the far walls small and close together. The river is only dark trees beyond the last wall. No villa.
+
+Wide landscape illustration, eye level, standing on pale dirt and looking down a vineyard slope. The far ridge sits about a third of the way down the frame. The dirt underfoot is a broad plane, wide at the bottom corners and narrowing as it runs away. A tall fieldstone wall crosses the near ground, one unbroken course from the left edge to the right edge, its stone face clearly seen. Three more walls step down the hill beyond it. Each is the same straight fieldstone, unbroken, with no gap and no path cut through. Perspective shrinks them: each wall is shorter than the one in front of it, and the rows pack closer together as they near the trees. On every wall, one row of green vines on wooden posts, the near posts tall and the far posts small. Beyond the last terrace, a solid line of dark trees hides the river. No water, no villa, no road, no cart. Not a flat elevation. Not equal stripes. Clear pale sky above the ridge. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Boulder
+Vast, but it is a field of stones, not one rock as a portrait. Three near boulders rise past the skyline. The same rock continues up the slope. No snow, no grass, no trees.
+
+Wide landscape illustration, eye level, standing in talus on a high slope. The skyline sits about a third of the way down the frame. Three pale gray granite boulders fill the near ground. Each one rises from the bottom edge to above the skyline, taller than a person and wider than a person is tall. More boulders of the same granite recede up the slope, smaller with distance, packed close, with only broken stone between them. Rust and pale green lichen on the near faces. No grass, no trees, no snow. Not one boulder filling the picture alone. Stones continue off both sides. Empty blue-white sky above the ridge. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Hollow
+Interior. One smooth white chamber, not a cave. Three oval openings, each about a third of the frame tall. No crystals, no stalactites, no bricks.
+
+Wide landscape illustration, eye level, standing inside a round room of smooth white stone. No sky and no horizon. The floor is the same white curve and fills the bottom third. Three oval tunnel mouths open in the wall. The one straight ahead is about a third of the frame tall, a little taller than a person, with a clean rim and a dark interior. One matching mouth sits to each side, partly cut off by the frame. Walls, floor, and ceiling are one unbroken curve, no joints and no blocks. Soft warm light. No crystals, no stalactites, no cracks, no stairs, no furnishings. The ceiling is the same white stone along the top. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Pond
+Small. The far bank is close. The water is a still black mirror, not a sparkling lake. Closed buds, not open lilies. No willow and no bridge.
+
+Wide landscape illustration, eye level, standing on the near bank of a small round pond. The far bank sits about a third of the way down the frame, close enough that it is not a distant shore. A strip of dark mud and flat green reeds runs across the bottom. The water is nearly black, an oval, and it holds a hard-edged copy of the sky, not glitter. A few closed lily buds and flat green pads rest on the water. No open flowers. Reeds on the far bank are short. No willow, no bridge, no boat, no ripples. Bank and reeds continue off both sides. Pale sky above the far reeds. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Fire
+The first pass was one straight road between two matching trunks. Several dirt paths, forking, none of them running to the horizon. Wood still readable. Smoke is a band.
+
+Wide landscape illustration, eye level, standing in a wood where most of the trees have fallen. A line of smoke and black trunks sits about a third of the way down the frame. Charred trunks lie across the near ground, each as thick as a person's body. Fire runs along the wood: turbulent orange, white-hot gold, and red cores, with dark contour between the tongues. Bare dirt shows through in several paths. One path enters from the bottom and forks left and right around a fallen trunk. Another path comes in from the left. None of them runs straight to the horizon. Fallen brush blocks the ways farther on. One standing black tree burns to the right of center. Smoke is a gray-brown band under the remaining sky, not a solid wall of flame. More burning timber continues off both sides. No green lawn. Not symmetrical. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.

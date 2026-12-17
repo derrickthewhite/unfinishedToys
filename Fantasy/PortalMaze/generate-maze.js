@@ -139,7 +139,7 @@
 
     const currentLocation = analysis.pop().room;
 
-    return {
+    const world = {
       seed,
       maze,
       locationNames,
@@ -153,6 +153,8 @@
       followHands: root.followHands,
       creaturesThatFollow: root.creaturesThatFollow
     };
+    if (typeof root.assignRoomNames === "function") root.assignRoomNames(world);
+    return world;
   }
 
   function analyzeDistancesFrom(start, graph) {

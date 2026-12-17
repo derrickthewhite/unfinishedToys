@@ -1,0 +1,55 @@
+Portal Maze rooms, batch 4
+Ten interiors, plus Flame, Ember, and Lava. Generate after batch 3.
+16:9 is a setting. Eye level, standing there.
+Tunnels fork or bend. None of them is one hall to a bright end.
+The notes are for us. The paragraph under each name is the prompt.
+
+Shadow
+Shadow 2, with halls so it is not one closed room. Same stone, timber, iron, and overhead grate.
+
+Wide landscape illustration, eye level, standing in a stone room that opens into halls. A pale stone floor fills the foreground. High overhead, light falls straight down through a barred opening, and the shadow on the floor is a grid of bars. The walls are pale stone blocks, with thick timber beams and iron straps. A hall of the same stone opens on the left and runs back into shadow. Another hall opens on the right and runs back into shadow. A third hall opens in the far wall, off center, and continues away. The room is not a closed box. No side window. No furniture. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Cave
+Wet stone, stalactites, two dark tunnels off to the sides. The crystals were one big cluster on the left. Make them small and scatter them evenly. Neither tunnel is centered.
+
+Wide landscape illustration, eye level, standing in a natural cave. Wet stone underfoot. Stalactites hang above the middle. Two tunnel mouths open ahead, one to the left and one to the right, both dark. Small pale blue crystals are scattered evenly across the walls and the ceiling, each crystal tiny, none of them gathered into a cluster. No stairs. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Burrow
+A low earthen tunnel. Roots in the ceiling. It bends and ends in the dark. No daylight ahead.
+
+Wide landscape illustration, eye level, standing in a low earthen tunnel. Packed brown earth underfoot. Roots crowd the ceiling, close enough to touch, just above the middle of the frame. The tunnel bends to the left ahead and ends in darkness. No sky. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Root
+A small stone cellar. Pale roots hug the walls. The first pass had no way out. Two dark exits, neither centered.
+
+Wide landscape illustration, eye level, standing in a small stone cellar. Flat flagstones fill the bottom. Pale woody roots hug the left wall, the right wall, and the stone between. A dark doorway opens in the left wall. Another dark doorway opens in the far wall, off to the right, not in the center. No window, no barrels. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Fang
+A long thin valley made of bone. Sharp pointed teeth on the rim. Stars above. The far end is closed by bone, so the valley does not run out to a point.
+
+Wide landscape illustration, eye level, standing in a long thin valley. The floor and both walls are one continuous surface of pale bone. The valley is narrow. Along the top rim of each wall, sharp pointed teeth stick up into the sky, uneven, part of the bone edge. Above the rims, black night sky packed with small white stars fills the top of the frame. In the distance a wall of the same pale bone closes the valley off. No opening at the far end. No ceiling. The teeth are only the rim. No skull lying on the ground. No row of skulls. No hills, no trees, no stairs, no daylight. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Ice
+Back to the first picture: an open crevice, two wavy blue walls, a white slit of sky from the top of the frame down to the exit. No ceiling. No bubbles.
+
+Wide landscape illustration, eye level, standing in a narrow glacier crevice. There is no ceiling. Two tall walls of blue ice rise on the left and the right, wavy and close, and they do not meet overhead. A white slit of sky runs from the top edge of the frame down the middle to a bright opening at the far end. That opening is the exit. The floor is solid blue ice with long cracks running away, not water and not paving. No bubbles, no circles of trapped air, no round tunnel. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Glint
+A rough rock tunnel full of metal flecks. Two dark openings, not three. No mine cart and no long straight hall.
+
+Wide landscape illustration, eye level, standing in a rough-hewn rock tunnel. The walls are jagged and shot through with metallic flecks. The tunnel splits into two dark openings ahead, one to the left and one to the right. Broken rock underfoot. No rails, no cart. No third opening. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Flame
+Flame 6, at a larger scale. Using that picture as a reference kept the old size. This pass drops the reference: monumental slabs, road-wide cracks, one towering near fire, walls far off.
+
+Wide landscape illustration, eye level, a tiny viewpoint inside a vast stone hall. The dark walls are so far away they are only a low band at the horizon. The ceiling is lost in darkness high above. The floor slabs are monumental: the nearest slab fills the whole bottom of the frame, its edge a cliff, cracks in it as wide as roads. Fires burn in those cracks at different heights. The nearest fire is a towering column of orange and white-hot gold, rising from the bottom edge almost to the top of the frame. Farther fires are still huge, uneven, separate, not in matching rows. Broken tilted slabs recede into the distance. No logs, no sky. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Ember
+Banks of dark red coals, almost no flame, the room otherwise dark. The last floor reflected the glow, and the coals were rounded lumps. Dull ash. Flat banks, scattered without a pattern.
+
+Wide landscape illustration, eye level, standing in a dark room. The ground is dark ash and soot, dull, and it does not reflect the red light. Several low banks of dark red coals lie scattered without a pattern, some close and some farther, different sizes, flat on the ash, not rounded lumps. Almost no flame. The rest of the room is black. No torches, no fireplace. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Lava
+The last pass looked down into a pit and the distance was a blank wall. Eye level across the ground, and the background is open again. Pools stay irregular, not circles.
+
+Wide landscape illustration, eye level, standing on dark rough rock. The rock underfoot fills the bottom edge and runs away toward a horizon about a third of the way down the frame. You are looking across the ground, not down into a pit. Irregular pools of bright orange lava sit in that rock, jagged edges, broken crust, not circles. The nearest pool is wide. Smaller pools sit farther off and shrink with distance. Past the lava, dark volcanic ridges and a smoky orange sky fill the top of the frame. The distance is open. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.

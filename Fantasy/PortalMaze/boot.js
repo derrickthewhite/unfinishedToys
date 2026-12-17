@@ -1,5 +1,6 @@
 var visited = new Set();
 var seen = new Set();
+var traveled = new Set();
 var inventory = [];
 var moveCount = 0;
 var currentLocation = null;
@@ -41,6 +42,7 @@ function startWorld(world, entranceLine) {
   inventory = [];
   visited = new Set();
   seen = new Set();
+  traveled = new Set();
   moveCount = 0;
   console.log("level", level, "hardest room", hardest.room, "in", hardest.dist, "crossings", "gear", world.gearTotal);
   messages = [];
@@ -62,11 +64,20 @@ function startWorld(world, entranceLine) {
     inventory: inventory,
     visited: Array.from(visited),
     seen: Array.from(seen),
+    traveled: Array.from(traveled),
     moveCount: moveCount,
     dialogue: exportDialogue(),
     level: level
   }));
+  if (typeof autosave === "function") autosave();
   initMap();
+}
+
+function newGame() {
+  level = 1;
+  levelSearching = false;
+  if (typeof clearAutosave === "function") clearAutosave();
+  beginGame();
 }
 
 async function beginGame(entranceLine) {
@@ -116,4 +127,14 @@ async function beginGame(entranceLine) {
   }
 }
 
-beginGame();
+const savedGame = typeof loadAutosave === "function" ? loadAutosave() : null;
+if (savedGame) {
+  const levelStart = savedGame.startingPosition;
+  delete savedGame.startingPosition;
+  reset(savedGame);
+  if (levelStart) startingPosition = renameSavedRoom(levelStart, "Snare", "Beached");
+  autosave();
+  initMap();
+} else {
+  beginGame();
+}

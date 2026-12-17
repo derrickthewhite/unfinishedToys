@@ -3,7 +3,7 @@
     "Pond", "Tiger", "Fire", "Stone", "Ash", "Leaf", "Storm", "Echo", "Fang", "River",
     "Flame", "Wolf", "Cave", "Mist", "Shadow", "Thorn", "Ice", "Drift", "Claw", "Root",
     "Moon", "Blaze", "Dust", "Hollow", "Ridge", "Glade", "Frost", "Vale", "Spire", "Ember",
-    "Groove", "Boulder", "Howl", "Branch", "Cloud", "Snare", "Peak", "Cinder", "Glow", "Whisper",
+    "Groove", "Boulder", "Howl", "Branch", "Cloud", "Beached", "Peak", "Cinder", "Glow", "Whisper",
     "Burrow", "Tide", "Stalk", "Crag", "Fog", "Wisp", "Dusk", "Glint", "Haze", "Nest"
   ];
 

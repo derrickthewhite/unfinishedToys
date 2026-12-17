@@ -1,0 +1,49 @@
+Portal Maze rooms, batch 1
+Nine near-ground rooms. Generate these first.
+16:9 is a setting, not a line in the prompt. Eye level, standing there.
+The notes are for us. The paragraph under each name is the prompt.
+
+Thorn
+A wild rose court. Crimson blooms on black stems. Gravel shows in broken patches, and none of it runs away as a path. The first pass was inside the bushes, with a stone bench. Roses start a few steps away. No bench.
+
+Wide landscape illustration, eye level, standing in an overgrown rose court. Gravel underfoot fills the bottom of the frame, weedy and broken. Black-stemmed rose thickets begin a few steps out, not against the lens: one mass at the left, one at the right, and more of the court behind them, crimson blooms smaller with distance. Leaves dark green. The gravel shows in three broken patches and none of them runs straight away. No bench, no seat, no statue, no archway, no gate. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Leaf
+Waist-deep fallen leaves in every autumn color. Three trunks. No green canopy and no path.
+
+Wide landscape illustration, eye level, standing waist-deep in fallen leaves. The leaves fill the bottom half, a heaped mix of red, orange, gold, and brown, dry and curled. Three trunks rise out of them: one close on the left, one on the right, one smaller and farther back. Bark is gray-brown. A little pale sky shows between the trunks. No green canopy, no path through the leaves. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Ash
+Grey powder and white dead trees. Footprints cross the near ash and stop. They do not become a trail into the distance.
+
+Wide landscape illustration, eye level, standing in a dead wood. Grey ash, fine as powder, covers the ground and fills the bottom third. Three white dead trees stand in it, bark peeled and no leaves: one close on the left, two smaller farther back. A short line of footprints crosses the near ash and stops beside the left tree. The grey air hides anything farther. No fire, no green. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Frost
+Pines coated in frost, rugged ground, not a snowfield. Distinct from Wolf, which is smooth snow and a circle of tracks.
+
+Wide landscape illustration, eye level, standing on rugged ground in a pine wood. Frost coats the needles and the branches white. Three pines are readable: one close at the left, its trunk wider than a body, and two more stepping back to the right. The ground is rock and frozen dirt, uneven, filling the bottom. Pale cold sky shows in scraps above. No snowfield, no path. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Wolf
+Blue-grey pines and one wolf's tracks. Pass 3 stamped prints of different sizes all over the snow, and that looked fake. This is one animal walking: one trail, one gait, one direction. Not a circle and not several trails.
+
+Wide landscape illustration, eye level, standing in snow under blue-grey pines. Snow fills the bottom third. One trail of wolf paw prints crosses it. A single animal walked here: left and right paws alternate, the spacing is even, and every print is the same size up close, smaller only where the trail is farther away. The trail enters at the lower left and runs away toward the trees, bending once. It does not circle, split, or cross itself. Three pines stand in the snow, blue-grey needles and dark trunks. More trunks fade off to the sides. No second trail. No hooves, no bird tracks, no creature in the snow. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Claw
+The name is uneasy. The first pass was three clean bones and a human skull on a bright green lawn. Old grazing-animal bones, many of them, continuing to the horizon. Dry grass, not green. No human skull.
+
+Wide landscape illustration, eye level, standing in a dry plain. The grass is short, yellow-brown and dull olive, not bright green. Weathered bones of cattle and horses cover it from the foreground to the horizon: long animal skulls, ribs, leg bones, and loose vertebrae, grey and cracked with age. The near bones are large. The same bones continue away and get smaller with distance, scattered the whole way, not gathered in one spot. No round human skull. No whole skeleton posed together. No fence. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Moon
+A silver terrace at night. The moon is low and close enough to show seas, not a small disc.
+
+Wide landscape illustration, eye level, standing on a silver stone terrace at night. The pale stone floor fills the bottom third, with a low railing at its far edge. The moon hangs just above the railing, huge, low, grey seas visible on its face. Dark blue sky around it. No chart of stars. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Branch
+Branch 8 worked because the limb across the bottom is a floor and the gap looks down. Keep that camera. Do not copy Nest's window: no limb from the upper left, no stub from the right, no centered valley.
+
+Wide landscape illustration, eye level, standing on a thick limb. The limb runs across the bottom of the frame, its top surface visible, wide rough bark underfoot. Leaves close the left edge, the top edge, and the right edge, so the view is enclosed. One opening, right of center, looks straight down onto dark treetops far below. A single limb hangs into that opening from the top edge and stops. No trunk. No flowers. No vines. No sky vista. No river. No planks, no ropes. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
+
+Blaze
+Six vents, and the fire was all on the left. One fire on the left, one fire on the right. Smoke and steam between them and farther back.
+
+Wide landscape illustration, eye level, standing on pale mineral ground. Six geysers sit on the crust. A large column of orange fire rises at the left, close. A second column of orange fire rises on the right, farther out. Between them, two vents throw white smoke. Two low mounds of steam sit farther back, one left of center and one right of center. The ground is crusted white and tan. No lava lake. Stylized realism, softer and more blended than the figure art, thin dark contour on the main shapes, saturated storybook color. No people, no animals, no text, no portal.
