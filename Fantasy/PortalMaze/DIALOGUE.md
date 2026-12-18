@@ -42,7 +42,17 @@ On an obstacle, `companionObstacleLine` checks:
 3. **stuck** — someone who handles this kind of obstacle, but is not the one who opens this door, says you cannot pass.
 4. **near** — someone with you says the obstacle is beyond them.
 
-If none of those speak, the catalog blurb is shown. Clicking a companion or a loose follower goes straight to that blurb.
+If none of those speak, the catalog blurb is shown.
+
+On a companion who is with you, `companionRoomLine` checks, and that companion speaks:
+
+1. **handle** — a door in this room that they are the one to open. Their overcome line.
+2. **who** — a door in this room that someone else, or an item, opens. Their line for that opener. For the glowing runes that is the Wizard, the Scholar, the Fairy, or the Ancient Tome, whichever one this door actually uses.
+3. **ground** — an item lying in this room, if they have a comment on it.
+4. **feat** — a blocked door that is already open, they have no line for its opener, and only one thing opens that kind of obstacle.
+5. **near** — a shut door, or a door several things could open when they have no line for the one that does. Their near line, or their plain cant line.
+
+If none of those match, the catalog blurb is shown. A companion who is not with you goes straight to that blurb.
 
 ## Master Portal
 

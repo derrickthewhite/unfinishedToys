@@ -80,13 +80,26 @@ function newGame() {
   beginGame();
 }
 
+function setLevelNote(text, retry) {
+  const nameEl = document.getElementById("room-name");
+  if (nameEl) nameEl.textContent = text;
+  const old = document.getElementById("level-retry");
+  if (old) old.remove();
+  if (!retry || !nameEl) return;
+  const button = document.createElement("button");
+  button.id = "level-retry";
+  button.type = "button";
+  button.textContent = "Try again";
+  button.onclick = retry;
+  nameEl.after(button);
+}
+
 async function beginGame(entranceLine) {
   if (levelSearching) return;
   levelSearching = true;
   const spec = LEVELS[level - 1];
   numLocations = spec.rooms;
-  const locationDiv = document.getElementById("location");
-  locationDiv.textContent = "Looking for level " + level + "…";
+  setLevelNote("Looking for level " + level + "…");
   if (typeof renderGoals === "function") renderGoals();
   await new Promise(resolve => setTimeout(resolve, 0));
 
@@ -108,20 +121,14 @@ async function beginGame(entranceLine) {
         }
       }
       if (attempt % 4 === 0) {
-        locationDiv.textContent = "Looking for level " + level + "… " + attempt;
+        setLevelNote("Looking for level " + level + "… " + attempt);
         await new Promise(resolve => setTimeout(resolve, 0));
       }
     }
 
     const stage = document.getElementById("stage");
     if (stage) stage.classList.remove("story", "map-blank");
-    locationDiv.replaceChildren();
-    locationDiv.appendChild(document.createTextNode("Could not find level " + level + ". "));
-    const retry = document.createElement("button");
-    retry.type = "button";
-    retry.textContent = "Try again";
-    retry.onclick = () => beginGame(entranceLine);
-    locationDiv.appendChild(retry);
+    setLevelNote("Could not find level " + level + ".", () => beginGame(entranceLine));
   } finally {
     levelSearching = false;
   }

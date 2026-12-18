@@ -8,19 +8,21 @@
 </head>
 <body>
   <div id="stage">
-    <header id="topbar">
-      <div id="goals"></div>
-      <div id="file-actions">
-        <button type="button" onclick="downloadMaze()">Save</button>
-        <input type="file" id="uploadMaze" hidden onchange="uploadMaze(event)" />
-        <button type="button" onclick="document.getElementById('uploadMaze').click()">Load</button>
-        <button type="button" onclick="newGame()">Reset</button>
-      </div>
-    </header>
-
     <div id="room">
     <section id="room-stage">
-      <div id="location"></div>
+      <div id="location">
+        <div class="room-sign">
+          <button type="button" id="room-thumb" class="room-thumb" title="Look at the room"></button>
+          <span id="room-name"></span>
+        </div>
+        <div id="room-stats"></div>
+        <div id="file-actions">
+          <button type="button" onclick="downloadMaze()">Save</button>
+          <input type="file" id="uploadMaze" hidden onchange="uploadMaze(event)" />
+          <button type="button" onclick="document.getElementById('uploadMaze').click()">Load</button>
+          <button type="button" onclick="newGame()">Reset</button>
+        </div>
+      </div>
       <div id="doors"></div>
       <div id="room-figures"></div>
       <div id="party"></div>
@@ -29,7 +31,6 @@
     <section id="belt">
       <div id="inventory"></div>
       <div id="belt-notes">
-        <div id="moves"></div>
         <div id="victory-message"></div>
         <div id="lists">
           <button type="button" id="show-blocking-options" onclick="displayUnblockOptions()">All obstacles</button>
@@ -51,13 +52,10 @@
 
     <section id="map-dock">
       <canvas id="map-canvas" width="1000" height="280"></canvas>
-      <div id="map-tools">
-        <div id="hover-info"></div>
-        <div id="visited-list"></div>
-        <div id="map-buttons">
-          <button type="button" id="raiseMap">Raise map</button>
-          <button type="button" id="arrangeNodesButton">Shake</button>
-        </div>
+      <div id="hover-info"></div>
+      <div id="map-buttons">
+        <button type="button" id="raiseMap">Map Mode</button>
+        <button type="button" id="arrangeNodesButton">Shake</button>
       </div>
     </section>
   </div>

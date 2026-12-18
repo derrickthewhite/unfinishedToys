@@ -2,6 +2,7 @@
   // After the maze exists, name each room from what is inside it.
   // Count matches and unmatches against each possible name.
   // Fewest unmatches wins. Ties go to the most matches.
+  // Names that are still tied are an even draw.
   // A name with neither is a valid result.
 
   function validateRoomFit() {
@@ -54,22 +55,32 @@
     return next.matches > prev.matches;
   }
 
+  function same(a, b) {
+    return a.unmatches === b.unmatches && a.matches === b.matches;
+  }
+
+  function pick(names) {
+    return names[Math.floor(Math.random() * names.length)];
+  }
+
   function combined(a, b) {
     return { matches: a.matches + b.matches, unmatches: a.unmatches + b.unmatches };
   }
 
   function bestAvailable(fit, contents, pool, used) {
-    let bestName = null;
     let best = null;
+    let tied = [];
     pool.forEach(name => {
       if (used[name]) return;
       const value = tally(fit, contents, name);
       if (!best || better(value, best)) {
         best = value;
-        bestName = name;
+        tied = [name];
+      } else if (same(value, best)) {
+        tied.push(name);
       }
     });
-    return bestName;
+    return tied.length ? pick(tied) : null;
   }
 
   function assignRoomNames(world) {
@@ -122,15 +133,25 @@
           }
         }
         const room = rooms[i];
+        let best = tally(fit, held[room], assigned[room]);
+        let tied = [];
         pool.forEach(name => {
           if (used[name]) return;
-          if (better(tally(fit, held[room], name), tally(fit, held[room], assigned[room]))) {
-            used[assigned[room]] = false;
-            used[name] = true;
-            assigned[room] = name;
-            improved = true;
+          const value = tally(fit, held[room], name);
+          if (better(value, best)) {
+            best = value;
+            tied = [name];
+          } else if (tied.length && same(value, best)) {
+            tied.push(name);
           }
         });
+        if (tied.length) {
+          const name = pick(tied);
+          used[assigned[room]] = false;
+          used[name] = true;
+          assigned[room] = name;
+          improved = true;
+        }
       }
     }
 

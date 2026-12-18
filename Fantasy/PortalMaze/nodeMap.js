@@ -8,6 +8,9 @@
   let offsetX, offsetY;
   let shakeMap = false;
   let shakeTimer = 0;
+  let panning = false;
+  let panLast = null;
+  const view = { x: 0, y: 0, scale: 1 };
   let layoutIter = 0;
   let layoutSeenCount = 0;
   let layoutKey = "";
@@ -27,6 +30,26 @@
       nodePositions[name].x *= sx;
       nodePositions[name].y *= sy;
     }
+    view.x *= sx;
+    view.y *= sy;
+  }
+
+  const parchment = new Image();
+  parchment.onload = () => {
+    if (!drawingMap) drawMap();
+  };
+
+  function drawParchment() {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (!(parchment.complete && parchment.naturalWidth)) {
+      ctx.fillStyle = "#e6d3a8";
+      ctx.fillRect(0, 0, mapCanvas.width, mapCanvas.height);
+      return;
+    }
+    const scale = Math.max(mapCanvas.width / parchment.naturalWidth, mapCanvas.height / parchment.naturalHeight);
+    const w = parchment.naturalWidth * scale;
+    const h = parchment.naturalHeight * scale;
+    ctx.drawImage(parchment, (mapCanvas.width - w) / 2, (mapCanvas.height - h) / 2, w, h);
   }
 
   function drawMap() {
@@ -36,9 +59,13 @@
     try {
     fitCanvas();
     ensureLayout();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
+    drawParchment();
+    ctx.setTransform(view.scale, 0, 0, view.scale, view.x, view.y);
 
-    // Draw directional arrows (edges)
+    // Shafts sit under the rooms. Heads are drawn after the icons so they stay visible.
+    const arrowHeads = [];
     visited.forEach(from => {
       maze[from].forEach(to => {
         if (seen.has(to)) {
@@ -47,7 +74,8 @@
 		  const color = (blockedPortals[from] && blockedPortals[from][to])?"#f00": "#333";
           if (fromPos && toPos) {
             const walked = typeof traveled !== "undefined" && traveled.has(from + "\t" + to);
-            drawArrow(fromPos.x, fromPos.y, toPos.x, toPos.y, color, !walked);
+            drawArrowShaft(fromPos.x, fromPos.y, toPos.x, toPos.y, color, !walked);
+            arrowHeads.push({ x1: fromPos.x, y1: fromPos.y, x2: toPos.x, y2: toPos.y, color: color });
           }
         }
       });
@@ -60,7 +88,21 @@
 	  if (pos) {
 		drawRoomNode(name, pos);
 
-		// Room Name
+		const items = (roomItems[name] || []).filter((item) => !getParty().includes(item));
+		if (items.length > 0 && visited.has(name)) {
+		  const token = 32;
+		  const overlap = 8;
+		  const orbit = nodeSize + token / 2 - overlap;
+		  const step = 2 * Math.asin(Math.min(1, (token + 2) / (2 * orbit)));
+		  const start = Math.PI / 2 - step * (items.length - 1) / 2;
+		  items.forEach((item, index) => {
+			const angle = start + step * index;
+			const x = pos.x + Math.cos(angle) * orbit;
+			const y = pos.y + Math.sin(angle) * orbit;
+			drawToken(ctx, tokenImage(item, name), x, y, token, FACE_ZOOM[item]);
+		  });
+		}
+
 		ctx.font = "bold 11px sans-serif";
 		ctx.textAlign = "center";
 		ctx.textBaseline = "middle";
@@ -70,24 +112,114 @@
 		ctx.fillStyle = "#fff";
 		ctx.fillText(name, pos.x, pos.y + nodeSize - 12);
 		ctx.lineWidth = 1;
-
-		// Item pictures
-		const items = (roomItems[name] || []).filter((item) => !getParty().includes(item));
-		if (items.length > 0 && visited.has(name)) {
-		  items.forEach((item, index) => {
-			const x = pos.x + (index - (items.length - 1) / 2) * 16;
-			drawArt(ctx, item, x, pos.y + nodeSize + 12, 14);
-		  });
-		}
 	  }
 	});
+    arrowHeads.forEach(arrow => drawArrowHead(arrow.x1, arrow.y1, arrow.x2, arrow.y2, arrow.color));
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     } finally {
       drawingMap = false;
     }
   }
 
   const roomShots = {};
+  const tokenShots = {};
   let drawingMap = false;
+  parchment.src = "assets/map-parchment.jpg";
+
+  // Focus point is a fraction of the picture. Zoom is how far to push in on that point.
+  const FACE_ZOOM = {
+    Dog: { x: 0.5, y: 0.4, zoom: 1.45 },
+    Fairy: { x: 0.5, y: 0.26, zoom: 2 },
+    Crow: { x: 0.55, y: 0.26, zoom: 1.75 },
+    Wizard: { x: 0.5, y: 0.28, zoom: 1.85 },
+    Hero: { x: 0.5, y: 0.22, zoom: 2.1 },
+    Princess: { x: 0.46, y: 0.24, zoom: 1.95 },
+    Scholar: { x: 0.5, y: 0.26, zoom: 1.9 },
+    Carpenter: { x: 0.48, y: 0.2, zoom: 2.05 },
+    Castaway: { x: 0.5, y: 0.28, zoom: 1.8 },
+    Dragon: { x: 0.2, y: 0.3, zoom: 2.6 },
+    "Hairy Ogre": { x: 0.4, y: 0.18, zoom: 2.2 },
+    Ghost: { x: 0.5, y: 0.12, zoom: 3.2 }
+  };
+
+  function tokenSrc(item, room) {
+    if (typeof PARTY_PICTURES !== "undefined" && PARTY_PICTURES[item]) return PARTY_PICTURES[item];
+    if (typeof ITEM_PICTURES !== "undefined" && ITEM_PICTURES[item]) return ITEM_PICTURES[item];
+    if (typeof obstaclePicture === "function") return obstaclePicture(item, room);
+    return "";
+  }
+
+  function tokenImage(item, room) {
+    const src = tokenSrc(item, room);
+    if (!src) return null;
+    if (tokenShots[src]) return tokenShots[src];
+    const img = new Image();
+    img.onload = () => {
+      if (!drawingMap) drawMap();
+    };
+    img.src = src;
+    tokenShots[src] = img;
+    return img;
+  }
+
+  function drawToken(ctx, img, x, y, diameter, crop) {
+    const radius = diameter / 2;
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(x - radius, y - radius, diameter, diameter);
+    if (img && img.complete && img.naturalWidth) {
+      if (crop) {
+        const zoom = crop.zoom || 1;
+        const side = Math.min(img.naturalWidth, img.naturalHeight) / zoom;
+        const focusX = crop.x == null ? 0.5 : crop.x;
+        const focusY = crop.y == null ? 0.5 : crop.y;
+        const sx = Math.max(0, Math.min(img.naturalWidth - side, img.naturalWidth * focusX - side / 2));
+        const sy = Math.max(0, Math.min(img.naturalHeight - side, img.naturalHeight * focusY - side / 2));
+        ctx.drawImage(img, sx, sy, side, side, x - radius, y - radius, diameter, diameter);
+      } else {
+        const scale = Math.min(diameter / img.naturalWidth, diameter / img.naturalHeight);
+        const w = img.naturalWidth * scale;
+        const h = img.naturalHeight * scale;
+        ctx.drawImage(img, x - w / 2, y - h / 2, w, h);
+      }
+    }
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.strokeStyle = "#24180f";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+
+  function showRoomContents(name) {
+    hoverInfo.replaceChildren();
+    if (!name || !visited.has(name)) return;
+    const row = document.createElement("div");
+    row.className = "hover-contents";
+    (roomItems[name] || []).forEach(item => {
+      const src = tokenSrc(item, name);
+      if (!src) return;
+      const token = document.createElement("div");
+      token.className = "hover-token";
+      const img = document.createElement("img");
+      img.alt = "";
+      img.draggable = false;
+      img.src = src;
+      const crop = FACE_ZOOM[item];
+      if (crop) {
+        token.classList.add("face");
+        token.style.setProperty("--fx", crop.x);
+        token.style.setProperty("--fy", crop.y);
+        token.style.setProperty("--zoom", crop.zoom);
+      }
+      token.appendChild(img);
+      row.appendChild(token);
+    });
+    hoverInfo.appendChild(row);
+  }
 
   function roomFile(name) {
     const art = name === "Haze" ? "lava" : name;
@@ -160,37 +292,53 @@
     ctx.lineWidth = 1;
   }
 
-  function drawArrow(x1, y1, x2, y2, color, dashed) {
-    const headlen = 10;
+  function arrowTip(x1, y1, x2, y2) {
     const angle = Math.atan2(y2 - y1, x2 - x1);
-    const x3 = x2 - Math.cos(angle) * nodeSize;
-    const y3 = y2 - Math.sin(angle) * nodeSize;
+    return {
+      angle: angle,
+      x: x2 - Math.cos(angle) * nodeSize,
+      y: y2 - Math.sin(angle) * nodeSize
+    };
+  }
+
+  function drawArrowShaft(x1, y1, x2, y2, color, dashed) {
+    const tip = arrowTip(x1, y1, x2, y2);
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(x1, y1);
-    ctx.lineTo(x3, y3);
+    ctx.lineTo(tip.x, tip.y);
     ctx.strokeStyle = color;
     ctx.lineWidth = 2;
     ctx.setLineDash(dashed ? [8, 6] : []);
     ctx.stroke();
     ctx.restore();
-    // Arrowhead
+  }
+
+  function drawArrowHead(x1, y1, x2, y2, color) {
+    const tip = arrowTip(x1, y1, x2, y2);
+    const headlen = 12;
     ctx.beginPath();
-    ctx.moveTo(x3, y3);
-    ctx.lineTo(x3 - headlen * Math.cos(angle - Math.PI / 6), y3 - headlen * Math.sin(angle - Math.PI / 6));
-    ctx.lineTo(x3 - headlen * Math.cos(angle + Math.PI / 6), y3 - headlen * Math.sin(angle + Math.PI / 6));
+    ctx.moveTo(tip.x, tip.y);
+    ctx.lineTo(tip.x - headlen * Math.cos(tip.angle - Math.PI / 6), tip.y - headlen * Math.sin(tip.angle - Math.PI / 6));
+    ctx.lineTo(tip.x - headlen * Math.cos(tip.angle + Math.PI / 6), tip.y - headlen * Math.sin(tip.angle + Math.PI / 6));
     ctx.closePath();
     ctx.fillStyle = color;
     ctx.fill();
   }
 
-  function canvasPoint(event) {
+  function screenPoint(event) {
     const rect = mapCanvas.getBoundingClientRect();
-    const scaleX = mapCanvas.width / rect.width;
-    const scaleY = mapCanvas.height / rect.height;
     return {
-      x: (event.clientX - rect.left) * scaleX,
-      y: (event.clientY - rect.top) * scaleY
+      x: (event.clientX - rect.left) * (mapCanvas.width / rect.width),
+      y: (event.clientY - rect.top) * (mapCanvas.height / rect.height)
+    };
+  }
+
+  function canvasPoint(event) {
+    const screen = screenPoint(event);
+    return {
+      x: (screen.x - view.x) / view.scale,
+      y: (screen.y - view.y) / view.scale
     };
   }
 
@@ -200,6 +348,8 @@
   }
 
   mapCanvas.addEventListener("mousedown", e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
     const point = canvasPoint(e);
     const x = point.x;
     const y = point.y;
@@ -210,10 +360,25 @@
         dragNode = name;
         offsetX = x - pos.x;
         offsetY = y - pos.y;
+        panning = false;
         return;
       }
     }
+    panning = true;
+    panLast = screenPoint(e);
+    mapCanvas.classList.add("panning");
   });
+
+mapCanvas.addEventListener("wheel", (event) => {
+  event.preventDefault();
+  const screen = screenPoint(event);
+  const world = canvasPoint(event);
+  const next = Math.min(2.8, Math.max(0.35, view.scale * (event.deltaY < 0 ? 1.12 : 1 / 1.12)));
+  view.x = screen.x - world.x * next;
+  view.y = screen.y - world.y * next;
+  view.scale = next;
+  drawMap();
+}, { passive: false });
   
 mapCanvas.addEventListener("mousemove", (e) => {
   const point = canvasPoint(e);
@@ -227,24 +392,41 @@ mapCanvas.addEventListener("mousemove", (e) => {
     return;
   }
 
+  if (panning && panLast) {
+    const screen = screenPoint(e);
+    view.x += screen.x - panLast.x;
+    view.y += screen.y - panLast.y;
+    panLast = screen;
+    drawMap();
+    return;
+  }
+
   // Hover detection for node item info
   let hovering = false;
   for (const name in nodePositions) {
     if (!seen.has(name)) continue;
     const { x, y } = nodePositions[name];
     if (Math.hypot(x - mx, y - my) < nodeSize) {
-      const items = (roomItems[name] || []).join(", ");
-      hoverInfo.textContent = `${name}: ${visited.has(name)? items || "No items": "Unvisited"}`;
+      showRoomContents(name);
       hovering = true;
       break;
     }
   }
-  if (!hovering) hoverInfo.textContent = "";
+  if (!hovering) hoverInfo.replaceChildren();
 });
 
 
-  mapCanvas.addEventListener("mouseup", () => dragNode = null);
-  mapCanvas.addEventListener("mouseleave", () => dragNode = null);
+  function endDrag() {
+    dragNode = null;
+    panning = false;
+    panLast = null;
+    mapCanvas.classList.remove("panning");
+  }
+  mapCanvas.addEventListener("mouseup", endDrag);
+  mapCanvas.addEventListener("mouseleave", () => {
+    endDrag();
+    hoverInfo.replaceChildren();
+  });
   
   // Double click to travel if legal
 mapCanvas.addEventListener("dblclick", (e) => {
@@ -273,30 +455,21 @@ mapCanvas.addEventListener("dblclick", (e) => {
 
 document.getElementById("raiseMap").addEventListener("click", () => {
   const stage = document.getElementById("stage");
-  const raised = stage.classList.toggle("map-up");
-  document.getElementById("raiseMap").textContent = raised ? "Lower map" : "Raise map";
+  const open = stage.classList.toggle("map-mode");
+  document.getElementById("raiseMap").textContent = open ? "Close map" : "Map Mode";
   requestAnimationFrame(() => drawMap());
 });
 
 new ResizeObserver(() => drawMap()).observe(document.getElementById("map-dock"));
 
 arrangeNodesButton.addEventListener("click", () => {
-	shakeMap = !shakeMap;
-	if (shakeMap) arrangeNodesButton.textContent = "Stop Drift";
-	else arrangeNodesButton.textContent = "Shake Nodes";
-	if (shakeTimer) {
-		clearTimeout(shakeTimer);
-		shakeTimer = 0;
-	}
-	if (shakeMap) {
-		layoutIter = 0;
-		layoutMap();
-	}
+	settleFullMap();
+	drawMap();
 });
 
 	// Linked rooms pull along the portal. Unlinked rooms only push apart when they overlap.
 	function layoutPass(names, iter, linkAll) {
-		const margin = 56;
+		const margin = 72;
 		const minGap = nodeSize * 2 + 22;
 		const width = mapCanvas.width;
 		const height = mapCanvas.height;
@@ -446,6 +619,9 @@ arrangeNodesButton.addEventListener("click", () => {
 		layoutKey = graphKey();
 		layoutIter = 0;
 		layoutSeenCount = 0;
+		view.x = 0;
+		view.y = 0;
+		view.scale = 1;
 		return true;
 	}
 

@@ -172,6 +172,15 @@ function handSymbol() {
   return svg;
 }
 
+function askCompanion(name) {
+  const spoken = companionRoomLine(name, currentLocation);
+  if (spoken) {
+    showModal(spoken.icon, spoken.text, "", "", spoken.about, spoken.aboutRoom || "");
+    return;
+  }
+  explainThing(name);
+}
+
 function explainThing(item, unblocker) {
   if (blockingItems.includes(item)) {
     if (!unblocker) unblocker = portalUnblockers[item + "-" + currentLocation];
@@ -199,11 +208,8 @@ function portalRoomShot(name) {
 }
 
 function showLocation(roomName, add) {
-  const locationDiv = document.getElementById("location");
   const doorsDiv = document.getElementById("doors");
   const figuresDiv = document.getElementById("room-figures");
-  const visitedDiv = document.getElementById("visited-list");
-  const movesDiv = document.getElementById("moves");
   const inventoryDiv = document.getElementById("inventory");
   const partyDiv = document.getElementById("party");
   const victoryDiv = document.getElementById("victory-message");
@@ -215,21 +221,14 @@ function showLocation(roomName, add) {
   seen.add(roomName);
   maze[roomName].forEach(portal => seen.add(portal));
 
-  document.getElementById("room").style.setProperty("--room-image", "url(\"" + roomImageFile(roomName) + "\")");
-
-  locationDiv.replaceChildren();
-  const sign = document.createElement("div");
-  sign.className = "room-sign";
-  sign.append(iconElement(roomName), document.createTextNode(roomName));
-  const moveMark = document.createElement("div");
-  moveMark.className = "room-moves";
-  const moveLabel = document.createElement("span");
-  moveLabel.className = "moves-label";
-  moveLabel.textContent = "Moves";
-  const moveCountEl = document.createElement("span");
-  moveCountEl.textContent = String(moveCount);
-  moveMark.append(moveLabel, moveCountEl);
-  locationDiv.append(sign, moveMark);
+  const room = document.getElementById("room");
+  room.style.setProperty("--room-image", "url(\"" + roomImageFile(roomName) + "\")");
+  const thumb = document.getElementById("room-thumb");
+  const nameEl = document.getElementById("room-name");
+  if (thumb) thumb.style.backgroundImage = "url(\"" + roomImageFile(roomName) + "\")";
+  if (nameEl) nameEl.textContent = roomName;
+  const retry = document.getElementById("level-retry");
+  if (retry) retry.remove();
 
   doorsDiv.replaceChildren();
   figuresDiv.replaceChildren();
@@ -241,7 +240,7 @@ function showLocation(roomName, add) {
     const withYou = creatureFollowTarget[item] && inventory.includes(creatureFollowTarget[item]);
     if (withYou) {
       const mate = characterCard(item, creatureFollowTarget[item]);
-      mate.onclick = () => explainThing(item);
+      mate.onclick = () => askCompanion(item);
       partyDiv.appendChild(mate);
       return;
     }
@@ -277,20 +276,26 @@ function showLocation(roomName, add) {
     button.className = "portal shape-" + portalShape(access.blocked) + (access.open ? " open" : " shut");
 
     const windowPane = portalRoomShot(destination);
+    let obstacle = null;
     if (access.blocked) {
-      const obstacle = document.createElement("span");
+      obstacle = document.createElement("span");
       obstacle.className = "portal-obstacle";
-      obstacle.appendChild(iconElement(access.blocked, true));
-      obstacle.appendChild(document.createTextNode(access.blocked));
-      windowPane.appendChild(obstacle);
+      const art = document.createElement("img");
+      art.className = "portal-obstacle-art";
+      art.alt = access.blocked;
+      art.draggable = false;
+      art.src = obstaclePicture(access.blocked, roomName);
+      obstacle.appendChild(art);
     }
     const label = document.createElement("div");
     label.className = "portal-name";
     const knownExits = visited.has(destination) ? " (" + maze[destination].length + ")" : "";
     label.textContent = destination + knownExits;
-    button.append(windowPane, label);
+    button.append(label, windowPane);
+    if (access.blocked) button.appendChild(obstacle);
     button.onclick = (event) => {
-      if (event.target.closest(".portal-obstacle")) {
+      const onObstacle = event.target.closest(".portal-obstacle");
+      if (!access.open && onObstacle) {
         explainThing(access.blocked, access.unblocker);
         return;
       }
@@ -309,7 +314,7 @@ function showLocation(roomName, add) {
     const label = document.createElement("div");
     label.className = "portal-name";
     label.textContent = "Master Portal";
-    portal.append(windowPane, label);
+    portal.append(label, windowPane);
     portal.onclick = (event) => {
       event.stopPropagation();
       if (levelSearching || pendingLevel) return;
@@ -352,19 +357,6 @@ function showLocation(roomName, add) {
     inventoryDiv.appendChild(btn);
   });
 
-  const sortedNames = [...locationNames].sort((a,b) => {
-	if(visited.has(a) && !visited.has(b)) return -1;
-	if(!visited.has(a) && visited.has(b)) return 1;
-	if(seen.has(a) && !seen.has(b)) return -1;
-	if(!seen.has(a) && seen.has(b)) return 1;
-	return a.localeCompare(b);
-  });
-  visitedDiv.innerHTML = "<strong>Places:</strong><br>" + sortedNames.map(name => {
-	const cls = visited.has(name) ? "visited" : seen.has(name)? "seen": "unvisited";
-	return `<span class="${cls}">${name}</span>`;
-  }).join(", ");
-  
-  movesDiv.replaceChildren();
   renderGoals();
 
   const speech = document.getElementById("speech");
@@ -393,29 +385,31 @@ function showCampaignWin() {
 }
 
 function renderGoals() {
-  const goals = document.getElementById("goals");
-  if (!goals || typeof LEVELS === "undefined") return;
-  const spec = LEVELS[level - 1] || null;
+  const stats = document.getElementById("room-stats");
+  if (!stats || typeof LEVELS === "undefined") return;
+  const total = (typeof locationNames !== "undefined" && locationNames.length) || 0;
   const levelDone = level >= LEVELS.length && masterPortalUsed;
-  const levelStatus = levelDone ? "done" : (spec ? spec.rooms + " rooms" : "");
-  const levelRow = goalRow("Level " + level + " of " + LEVELS.length, levelStatus, levelDone);
   const portalFound = Boolean(masterPortalUsed);
-  goals.replaceChildren(
-    levelRow,
-    goalRow("Find the Master Portal", portalFound ? "done" : "", portalFound)
+  stats.replaceChildren(
+    statChip("Level", level + " / " + LEVELS.length, levelDone),
+    statChip("Portal", portalFound ? "found" : "hidden", portalFound),
+    statChip("Visited", (typeof visited !== "undefined" ? visited.size : 0) + " / " + total, total > 0 && visited.size >= total),
+    statChip("Discovered", (typeof seen !== "undefined" ? seen.size : 0) + " / " + total, total > 0 && seen.size >= total),
+    statChip("Moves", String(typeof moveCount === "number" ? moveCount : 0), false)
   );
 }
 
-function goalRow(name, status, done) {
-  const row = document.createElement("div");
-  row.className = done ? "goal done" : "goal";
+function statChip(label, value, done) {
+  const chip = document.createElement("div");
+  chip.className = "room-stat" + (done ? " done" : "");
   const title = document.createElement("span");
-  title.className = "goal-name";
-  title.textContent = name;
+  title.className = "room-stat-label";
+  title.textContent = label;
   const detail = document.createElement("span");
-  detail.textContent = status;
-  row.append(title, detail);
-  return row;
+  detail.className = "room-stat-value";
+  detail.textContent = value;
+  chip.append(title, detail);
+  return chip;
 }
 
 function showNextMessage() {
@@ -588,7 +582,22 @@ function showModal(icon = "", text = "", imageUrl = "", bottom = "", about = "",
 
 let dismissSpeech = function () {};
 
+document.getElementById("room-thumb").addEventListener("click", (event) => {
+  event.stopPropagation();
+  document.getElementById("room").classList.toggle("looking");
+});
+
+document.getElementById("room").addEventListener("click", (event) => {
+  const room = document.getElementById("room");
+  if (!room.classList.contains("looking")) return;
+  if (event.target.closest("#file-actions, #room-stats")) return;
+  room.classList.remove("looking");
+});
+
 document.getElementById("room-stage").addEventListener("click", (event) => {
+  const room = document.getElementById("room");
+  if (room && room.classList.contains("looking")) return;
+  if (event.target.closest("#file-actions, #room-thumb")) return;
   const stage = document.getElementById("stage");
   if (stage && stage.classList.contains("story")) return;
   const speech = document.getElementById("speech");

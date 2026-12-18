@@ -1436,6 +1436,56 @@ function companionObstacleLine(obstacle, unblocker, room) {
   return null;
 }
 
+// Click a companion who is with you. Names match DIALOGUE.md.
+function companionRoomLine(name, room) {
+  if (!LINES[name] || !room) return null;
+  var doors = ((typeof maze !== "undefined" && maze[room]) || []).map(function (dest) {
+    return portalAccess(room, dest);
+  }).filter(function (access) { return access.blocked; });
+  var d, remark;
+  for (d = 0; d < doors.length; d++) {
+    remark = companionDoorRemark(name, doors[d], room, true);
+    if (remark) return remark;
+  }
+  var here = (typeof roomItems !== "undefined" && roomItems[room]) || [];
+  var loose = here.filter(function (item) {
+    return typeof objectItems !== "undefined" && objectItems.indexOf(item) !== -1 && LINES[name].ground && LINES[name].ground[item];
+  });
+  if (loose.length) return { icon: name, text: LINES[name].ground[loose[0]], about: loose[0] };
+  for (d = 0; d < doors.length; d++) {
+    remark = companionDoorRemark(name, doors[d], room, false);
+    if (remark) return remark;
+  }
+  return null;
+}
+
+// named=true: only "I open this" or "that person, or that item, opens this."
+function companionDoorRemark(name, access, room, named) {
+  var obstacle = access.blocked;
+  var who = access.unblocker;
+  if (who === name) {
+    var over = LINES[name].overcome && LINES[name].overcome[obstacle];
+    if (over && over.length) {
+      return { icon: name, text: cycle(name, "ask|" + obstacle, over), about: obstacle, aboutRoom: room };
+    }
+  }
+  var specific = who && LINES[name].cant && LINES[name].cant[obstacle] && LINES[name].cant[obstacle][who];
+  if (specific) return { icon: name, text: specific, about: obstacle, aboutRoom: room };
+  if (named) return null;
+  var options = typeof unblockingOptions !== "undefined" && unblockingOptions[obstacle];
+  var many = options && options.length > 1;
+  if (access.open && !many) {
+    var feat = LINES[name].feats && LINES[name].feats[obstacle];
+    if (feat) return { icon: name, text: feat, about: obstacle, aboutRoom: room };
+  }
+  var near = LINES[name].near && LINES[name].near[obstacle];
+  if (near) return { icon: name, text: near, about: obstacle, aboutRoom: room };
+  if (!access.open && LINES[name].cant && LINES[name].cant.plain) {
+    return { icon: name, text: say(LINES[name].cant.plain, { obstacle: obstacle }), about: obstacle, aboutRoom: room };
+  }
+  return null;
+}
+
 function hideSpeech() {
   var speech = document.getElementById("speech");
   if (speech) speech.classList.add("hidden");
