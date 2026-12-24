@@ -15,7 +15,7 @@ var LINES = {
   Dog: {
     greet: [
       "Woof! Woof! Woof!",
-      "*The sees you and lazily wags its tail, but does not get up*",
+      "*The dog sees you. The tail hits the floor once. It stays down, and it keeps watching your hands*",
       "*The Dog sniffs your feet and then looks up at you with a curious expression*"
     ],
     again: {
@@ -132,8 +132,8 @@ var LINES = {
   },
   Fairy: {
     greet: [
-      "Oh! A person! Let me circle you. Your left boot is a disappointment and your right boot is trying.",
-      "Hello hello hello. you need help. But what kind? there are so many ways.",
+      "Oh! A Human! Let me circle you. You look tall. You look pretty. Except your boots. Your boots are dumb.",
+      "Hello hello hello. you need help. But what kind? Where things are? Where to go? What to wear? yes, you need help.",
       "I have not seen you before! Are you Brave? Strong? Well-Fed? Curious? Lost? Unlucky? Stupid?"
     ],
     again: {
@@ -218,7 +218,7 @@ var LINES = {
       },
       "Glowing Runes": {
         "Wizard": "Not Fairy Runes. Wizard Runes. Mean nasty wizard runes. Ugly and stupid. Go ask someone ugly and stupid.",
-        "Ancient Tome": "Not Fairy Runes. To stubborn. And Stupid. And Fat.",
+        "Ancient Tome": "Not these. I know fairy runes, and these are the book's, all tight little letters that think they're clever. Yunarius again. You'll have to bring the tome. Don't open it next to me if you can help it.",
         "Scholar": "I don't know. Not my runes. Not my problem. Find someone who knows them. They open runes on portal."
       },
       "Enchanted Mirror": {
@@ -232,7 +232,7 @@ var LINES = {
       }
     },
     feats: {
-      "Hole": "Rope in hole. Human in hole. Fairy follow. Rope slow. Wings fast. I sit on you. I use rope now.",
+      "Hole": "I went down already. Then I came back up, because you were still on the rope and I thought you'd gotten stuck, and you hadn't, you were just slow. Nothing to eat at the bottom. I checked.",
       "Fire": "Bucket! You drowned the fire like it had been rude to you. It had. I like.",
       "Tangled Roots": "Swing! Kill Tree! Kill Roots! Don't miss! Don't let the tree fight back. It big and strong!",
       "High Cliff": "Come up cliff. I'm waiting. Human so slow. Rope so slow.",
@@ -272,7 +272,7 @@ var LINES = {
       "Thorn Patch": "You can't just fly over? You big and dumb. and have no taste.",
       "Hole": "Just fly down the hole. No wings? silly humans. need wings. or rope. but wings better.",
       "High Cliff": "Up there! I could fly and abandon you, which is tempting and useless.",
-      "Hairy Ogre": "Big ugly ogre. Over there. Not over here. you are not ogre. Just big and ugly and have no fashion.",
+      "Hairy Ogre": "I'm not going near that. Look at the hair. Look at the club. Miles likes things with clubs, he has stories about them. I don't have a story and I don't want one.",
       "Waterfall": "Falling water! So Pretty. But so Wet."
     },
     left: {
@@ -386,7 +386,7 @@ var LINES = {
     near: {
       "Fog of Darkness": "*The crow flies into the dark and comes straight back out, lands, and caws at the darkness.*",
       "Fire": "*The bird soars over the flames, then flies back to you.*",
-      "Dragon": "*The looks at the dragon. and hops back a few times*",
+      "Dragon": "*The crow takes two hops toward the dragon, then a run of hops back, until it is standing on your boot*",
       "Pond": "*It hops the edge of the pond and takes a drink, then looks at the portals sparkeling at the bottom*"
     },
     left: {
@@ -442,7 +442,7 @@ var LINES = {
       "Bucket": "You should carry the bucket, its too heavy for me.",
       "Rope": "Is that a rope? how ominous.",
       "Meat Scraps": "Something died over there. The carcas might be useful. might",
-      "Axe": "An axe. For problems that refuse to be sad and insist on being thick.",
+      "Axe": "An axe. That's Liam's. He gets upset if the edge sits on the stone, something about the stone. I'm not carrying it. I already lose the staff often enough.",
       "Sword": "A sword, as if a sword can cut through dimensions.",
       "Ancient Tome": "Its the Tome of Yunarius! Pick it up, pick it up!",
       "staff": "There's my staff! Go get it for me. stop lazing about like an idiot.",
@@ -502,7 +502,7 @@ var LINES = {
         "I think the maze just insulted me. Either that or its part of the puzzle."
       ],
       "Enchanted Mirror": [
-        "The mirror showed me myself. I apologized. It let us past.",
+        "Left, then the second mark, and don't meet your own eyes or it starts talking. I missed the mark. It's open anyway. Yunarius writes these for people who enjoy instructions.",
         "With this one, all you have to do is avoid looking at yourself.",
         "Begone, Liar! you are left handed and that is a door, not a mirror! ... Nevermind, I was just talking to myself. the portal is open"
       ]
@@ -608,7 +608,7 @@ var LINES = {
       "Hole": "You need to be careful with holes. I remember I fight I had on the edge of one. its how I won, actually...",
       "High Cliff": "High Ground. I need a squire or someone to get us up there. any ideas?",
       "Mysterious Lock": "The first time I saw one of these locks, I tried to hack my way through it. Didn't work. I eventually switched to the axe, but I broke the handle off. Liam made me a new one. We need the key for this one.",
-      "Glowing Runes": "We need someone nerdier than me for the runes.",
+      "Glowing Runes": "I walked around it. I tapped one with the sword, which did nothing, and Proxis would yell if he saw. Renard can read them when he has the book. The fairy can read the ones that are hers, and these don't look like hers. I'll stand back here.",
       "Enchanted Mirror": "Look at us in that mirror. A merry band of adventurers! What a sight to see!",
       "Tangled Roots": "No, I can't cut past those roots. We'll wreck the edge of the sword, and then we'll be in trouble. This is common work",
       "Pond": "Did I ever tell you about the water serpent I hunted? He lived in pools like this, and ate anything that came too close. So we had to get clever...",
@@ -662,7 +662,7 @@ var LINES = {
       ]
     },
     ground: {
-      "Key": "Oh look! one of those keys! Grab it, we need it.",
+      "Key": "A key. The maze takes anything left on the floor and puts it in a room I have already walked out of. It did that with my necklace. If this one goes missing I will hear about it from Proxis, so have it on you.",
       "Bucket": "There's a bucket in my way. Could you please move it?",
       "Rope": "Is that a rope? That looks useful.",
       "Meat Scraps": "How disguisting. there's a pile of gristle over there. try not to step on it.",
@@ -982,13 +982,13 @@ var LINES = {
         "Food. Real food. I followed a smell through three rooms and the smell was me. Have you got scraps? I'll come if there's something to be cheerful about with my mouth full."
       ],
       "Axe": [
-        "Have you seen an axe? I tried teeth on a thicket. The thicket tells that joke now. Liam would do it properly. I just want a moment where I don't use my teeth.",
-        "I had an axe. I might have had a spoon. The portals shuffle the names off things. If it's sharp and it isn't Miles's sword, I want to see it. Have you got it?",
-        "Roots. I talked them into nothing and they stayed. An axe is the ruder joke. Have you got one? I'll laugh either way. The laugh is ready."
+        "Have you seen an axe? My hair is to long. Every time I cut it, it gets longer. I need a tool to cut it. I need an axe.",
+        "Chop, Chop, Chop. I chop with this rock. It will take a long time. ",
+        "You see that hut? well, its only begun. But I need sticks to finish it. lots and lots of sticks."
       ],
       "Sword": [
         "Have you seen a sword? Miles says he lost his to four ogres. I saw one lost to a doorway. Or that was a different hero. They blur. A blade has an ending. I like to watch for one.",
-        "I walked up to a dragon with a joke and no sword. The dragon kept the joke. Have you got a blade? I won't hold it. I just don't want to be the unarmed part again.",
+        "Did you know I'm a great warrior? For a thousand years, I fought ogres and dragons in an infinite maze of mystery and terror.",
         "A sword. I had one for an afternoon. I was magnificent. The afternoon ended. Have you seen it? It might be Miles's. He can have the story. I want the company of the thing."
       ],
       "Ancient Tome": [
@@ -1225,7 +1225,7 @@ var ABOUT = {
     Princess: "Her Highness asked for a light. I can do light. I would like it known that I can do light.",
     Scholar: "No Praxis, this wasn't a mistake. Yunarius just lied. I can just feel it.",
     Carpenter: "Liam measures twice and asks me not to set the measure on fire. A fair request. I have not promised.",
-    Castaway: "He has been in here longer than my spell. I find that insulting, and a little comforting."
+    Castaway: "The hairy fellow has been in here longer than the spell that put me here, and he will not just say so. He wants to tell the joke first. I have counting to do. He can keep the joke."
   },
   Hero: {
     Dog: "Good dog. Better than some squires I've had. Don't tell the squires. There weren't any.",
