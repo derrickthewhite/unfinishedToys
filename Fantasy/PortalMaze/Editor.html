@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Portal Maze Editor</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/seedrandom/3.0.5/seedrandom.min.js" integrity="sha512-+Ru50BzEpZjlFzVnjSmJfYFPFfY2hS0Kjlu/IvqaJoux7maF5lJrRVUJWJ2LevPls7rd242GLbWEt+zAo4OVVQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body data-page="editor">
+  <div id="stage" class="hidden">
+    <div id="room">
+    <section id="room-stage">
+      <div id="location">
+        <div class="room-sign">
+          <button type="button" id="room-thumb" class="room-thumb" title="Look at the room"></button>
+          <span id="room-name"></span>
+        </div>
+        <div id="room-stats"></div>
+        <div id="file-actions">
+          <button type="button" onclick="downloadMaze()">Save</button>
+          <input type="file" id="uploadMaze" hidden onchange="uploadMaze(event)" />
+          <button type="button" onclick="document.getElementById('uploadMaze').click()">Load</button>
+          <button type="button" onclick="newGame()">Reset</button>
+          <button type="button" onclick="showLanding()">Menu</button>
+        </div>
+      </div>
+      <div id="doors"></div>
+      <div id="room-figures"></div>
+      <div id="party"></div>
+    </section>
+
+    <section id="belt">
+      <div id="inventory"></div>
+      <div id="belt-notes">
+        <div id="victory-message"></div>
+        <div id="lists">
+          <button type="button" id="show-blocking-options" onclick="displayUnblockOptions()">All obstacles</button>
+          <button type="button" id="show-follow-options" onclick="displayFollowOptions()">All companions</button>
+        </div>
+      </div>
+      <div id="speech" class="speech hidden">
+        <div id="speech-portrait"></div>
+        <div class="speech-copy">
+          <p id="speech-name"></p>
+          <p id="speech-text"></p>
+          <p id="speech-detail"></p>
+        </div>
+        <div id="speech-subject"></div>
+        <button type="button" id="speech-ok">OK</button>
+      </div>
+    </section>
+    </div>
+
+    <section id="map-dock">
+      <canvas id="map-canvas" width="1000" height="280"></canvas>
+      <div id="hover-info"></div>
+      <div id="map-buttons">
+        <button type="button" id="raiseMap">Map Mode</button>
+        <button type="button" id="arrangeNodesButton">Shake</button>
+      </div>
+    </section>
+  </div>
+
+  <aside id="editor-sidebar" class="hidden">
+    <h2>Editor</h2>
+    <p>Debug tools for the current maze.</p>
+    <div class="editor-tools">
+      <button type="button" id="show-unexplored">Show unexplored</button>
+      <button type="button" id="hide-unexplored">Hide unexplored</button>
+      <button type="button" id="open-room-lab">Room names</button>
+    </div>
+    <button type="button" id="editor-menu" onclick="showLanding()">Menu</button>
+  </aside>
+
+  <section id="room-lab" class="hidden">
+    <div class="room-lab-card">
+      <h1>Room names</h1>
+      <p>Choose how many obstacles, items, rooms, and characters to use. Items have room associations too. Possible rooms are the names that win the same way the maze namer chooses: fewest unmatches, then most matches.</p>
+      <div class="room-lab-counts">
+        <label>Obstacles <input id="lab-obstacle-count" type="number" min="0" step="1" value="1"></label>
+        <label>Items <input id="lab-item-count" type="number" min="0" step="1" value="0"></label>
+        <label>Rooms <input id="lab-room-count" type="number" min="1" step="1" value="50"></label>
+        <label>Characters <input id="lab-character-count" type="number" min="0" step="1" value="0"></label>
+      </div>
+      <div class="room-lab-picks">
+        <div>
+          <h2>Obstacles</h2>
+          <div id="lab-obstacles" class="room-lab-list"></div>
+        </div>
+        <div>
+          <h2>Items</h2>
+          <div id="lab-items" class="room-lab-list"></div>
+        </div>
+        <div>
+          <h2>Characters</h2>
+          <div id="lab-characters" class="room-lab-list"></div>
+        </div>
+      </div>
+      <div class="room-lab-rooms">
+        <h2>Rooms</h2>
+        <div id="lab-rooms" class="room-lab-list rooms"></div>
+      </div>
+      <div class="room-lab-actions">
+        <button type="button" id="lab-report">Report possible rooms</button>
+        <button type="button" id="lab-back">Back to maze</button>
+      </div>
+      <div id="lab-report-out"></div>
+    </div>
+  </section>
+
+  <div id="game-modal" class="modal hidden">
+	<div class="modal-content">
+	  <div class="modal-icon" id="modal-icon"></div>
+	  <div class="modal-text">
+		<div class="modal-text" id="modal-text-top"></div>
+		<div class="modal-text bottom" id="modal-text-bottom"></div>
+	  </div>
+	  <img class="modal-image" id="modal-image" />
+	  <button id="modal-close-button">OK</button>
+	</div>
+  </div> 
+  
+  	<script src="catalog.js"></script>
+<script src="room-fit.js"></script>
+<script src="name-rooms.js"></script>
+<script src="art.js"></script>
+<script src="generate-maze.js"></script>
+<script src="verify-maze.js"></script>
+<script src="goals.js"></script>
+<script src="dialogue.js"></script>
+<script src="game-logic.js"></script>
+<script src="nodeMap.js"></script>
+<script src="loadAndSave.js"></script>
+<!-- Optional tutorial. Delete this tag to remove it. -->
+<script src="tutorial-maze.js"></script>
+<script src="tutorial.js"></script>
+<script src="editor.js"></script>
+<script src="boot.js"></script>
+</body>
+</html>

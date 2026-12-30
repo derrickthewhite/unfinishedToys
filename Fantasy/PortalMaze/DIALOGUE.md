@@ -14,7 +14,7 @@ On an arrival the game says the first rule that has something to say. It does no
 If join or left spoke, the rest of this list waits for another arrival.
 
 3. **pending** — a follow-acceptance that was still waiting.
-4. **greet** — the first meeting with someone in the room who is not with you. Once per person.
+4. **greet** — the first meeting with someone in the room who is not with you. Once per person per maze. The first time you ever meet them, they use their `first` line. After that, a new maze uses their `greet` lines.
 5. **seen** — you are alone, and an item is lying here. Narration. Once per item per room.
 6. **ground** — someone with you, or the person who wants it, comments on an item lying here. Once per item per room.
 7. **cant** — a shut door you have not been through, and someone names who can open it. Once per person per door.

@@ -1,13 +1,40 @@
 let pendingCrossing = null;
 let pendingLevel = false;
+let pendingOpening = false;
+const OPENING_LINE = "As you sleep, something happens. The world of dreams is made real, and somehow not yours any more. You see beautiful landscapes, and impossible ones. Portals blur in front of your eyes. And somehow you land in an impossible place, shaped from magic and pocket dimensions.";
 
 function leaveLevel() {
+  if (typeof gameMode !== "undefined" && gameMode === "tutorial") {
+    if (typeof enterMode === "function") enterMode("main");
+    return;
+  }
   if (level >= LEVELS.length) {
     showCampaignWin();
     return;
   }
   level += 1;
   beginGame();
+}
+
+function showTutorialWin() {
+  const victoryDiv = document.getElementById("victory-message");
+  if (!victoryDiv) return;
+  victoryDiv.replaceChildren();
+  const line = document.createElement("p");
+  line.textContent = "The tutorial maze lets you go. The Dog was never required.";
+  const again = document.createElement("button");
+  again.id = "reset-button";
+  again.type = "button";
+  again.textContent = "Play again";
+  again.onclick = () => {
+    if (typeof resetEverMet === "function") resetEverMet();
+    beginGame();
+  };
+  const menu = document.createElement("button");
+  menu.type = "button";
+  menu.textContent = "Menu";
+  menu.onclick = () => showLanding();
+  victoryDiv.append(line, again, menu);
 }
 
 function crossPortal(from, to) {
@@ -253,10 +280,11 @@ function showLocation(roomName, add) {
         roomItems[roomName] = roomItems[roomName].filter(entry => entry !== item);
         const joined = getParty().filter(name => LINES[name] && before.indexOf(name) === -1);
         joined.forEach(name => {
-          dialogueState.met[name] = true;
           dialogueState.accompanied[name] = true;
           if (dialogueState.pending === name) dialogueState.pending = null;
           const line = joinLine(name);
+          if (typeof markMet === "function") markMet(name);
+          else dialogueState.met[name] = true;
           if (line) messages.push(line);
         });
         showLocation(roomName);
@@ -378,6 +406,7 @@ function showCampaignWin() {
   again.onclick = () => {
     level = 1;
     masterPortalUsed = false;
+    if (typeof resetEverMet === "function") resetEverMet();
     beginGame();
   };
   victoryDiv.append(line, again);
@@ -388,10 +417,12 @@ function renderGoals() {
   const stats = document.getElementById("room-stats");
   if (!stats || typeof LEVELS === "undefined") return;
   const total = (typeof locationNames !== "undefined" && locationNames.length) || 0;
-  const levelDone = level >= LEVELS.length && masterPortalUsed;
+  const tutorial = typeof gameMode !== "undefined" && gameMode === "tutorial";
+  const shownLevel = tutorial ? 0 : level;
+  const levelDone = !tutorial && level >= LEVELS.length && masterPortalUsed;
   const portalFound = Boolean(masterPortalUsed);
   stats.replaceChildren(
-    statChip("Level", level + " / " + LEVELS.length, levelDone),
+    statChip("Level", shownLevel + " / " + LEVELS.length, levelDone),
     statChip("Portal", portalFound ? "found" : "hidden", portalFound),
     statChip("Visited", (typeof visited !== "undefined" ? visited.size : 0) + " / " + total, total > 0 && visited.size >= total),
     statChip("Discovered", (typeof seen !== "undefined" ? seen.size : 0) + " / " + total, total > 0 && seen.size >= total),
@@ -563,10 +594,20 @@ function showModal(icon = "", text = "", imageUrl = "", bottom = "", about = "",
     if (pendingLevel && !messages.length) {
       pendingLevel = false;
       const stage = document.getElementById("stage");
-      if (stage) stage.classList.remove("story");
-      if (stage && level >= LEVELS.length) stage.classList.remove("map-blank");
+      const campaignDone = typeof LEVELS !== "undefined" && level >= LEVELS.length && gameMode !== "tutorial";
+      if (campaignDone && stage) stage.classList.remove("story", "map-blank");
       leaveLevel();
       return;
+    }
+    if (pendingOpening) {
+      const stage = document.getElementById("stage");
+      if (stage) stage.classList.remove("story", "map-blank");
+      if (messages.length) {
+        showNextMessage();
+        pendingOpening = false;
+        return;
+      }
+      pendingOpening = false;
     }
     showNextMessage();
   }
@@ -701,3 +742,28 @@ document.getElementById("speech").addEventListener("click", (event) => {
 	displayInModal(container);
 
   }
+
+const preloadedArt = [];
+
+function preloadGameArt() {
+  const urls = [];
+  Object.keys(TALKING_PORTRAITS).forEach(name => urls.push(TALKING_PORTRAITS[name]));
+  Object.keys(PARTY_PICTURES).forEach(name => urls.push(PARTY_PICTURES[name]));
+  Object.keys(ITEM_PICTURES).forEach(name => {
+    urls.push(ITEM_PICTURES[name]);
+    urls.push(clearItemPicture(name));
+  });
+  Object.keys(OBSTACLE_STEMS).forEach(name => {
+    ["a", "b", "c"].forEach(variant => {
+      urls.push("assets/obstacles/" + OBSTACLE_STEMS[name] + "-" + variant + ".png");
+    });
+  });
+  urls.forEach(src => {
+    if (!src) return;
+    const img = new Image();
+    img.src = src;
+    preloadedArt.push(img);
+  });
+}
+
+preloadGameArt();

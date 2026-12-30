@@ -15,15 +15,37 @@
   let layoutSeenCount = 0;
   let layoutKey = "";
   const layoutIters = 160;
+  let revealUnexplored = false;
+
+  function roomOnMap(name) {
+    if (revealUnexplored) return true;
+    return typeof seen !== "undefined" && seen && seen.has(name);
+  }
+
+  function mapRooms() {
+    if (revealUnexplored && typeof locationNames !== "undefined" && locationNames && locationNames.length) {
+      return locationNames.slice();
+    }
+    return typeof seen !== "undefined" && seen ? Array.from(seen) : [];
+  }
+
+  function mapSources() {
+    if (revealUnexplored && typeof locationNames !== "undefined" && locationNames && locationNames.length) {
+      return locationNames;
+    }
+    return typeof visited !== "undefined" && visited ? Array.from(visited) : [];
+  }
 
   function fitCanvas() {
     const rect = mapCanvas.getBoundingClientRect();
     const w = Math.floor(rect.width);
     const h = Math.floor(rect.height);
-    if (w < 2 || h < 2) return;
-    if (Math.abs(mapCanvas.width - w) < 2 && Math.abs(mapCanvas.height - h) < 2) return;
-    const sx = mapCanvas.width ? w / mapCanvas.width : 1;
-    const sy = mapCanvas.height ? h / mapCanvas.height : 1;
+    if (w < 2 || h < 2) return false;
+    if (Math.abs(mapCanvas.width - w) < 2 && Math.abs(mapCanvas.height - h) < 2) return false;
+    const oldW = mapCanvas.width;
+    const oldH = mapCanvas.height;
+    const sx = oldW ? w / oldW : 1;
+    const sy = oldH ? h / oldH : 1;
     mapCanvas.width = w;
     mapCanvas.height = h;
     for (const name in nodePositions) {
@@ -32,6 +54,7 @@
     }
     view.x *= sx;
     view.y *= sy;
+    return Math.abs(oldW - w) > 40 || Math.abs(oldH - h) > 40;
   }
 
   const parchment = new Image();
@@ -57,8 +80,9 @@
     if (typeof locationNames === "undefined" || typeof visited === "undefined" || typeof maze === "undefined") return;
     drawingMap = true;
     try {
-    fitCanvas();
-    ensureLayout();
+    const resized = fitCanvas();
+    if (resized && layoutKey) settleFullMap();
+    else ensureLayout();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
     drawParchment();
@@ -66,9 +90,9 @@
 
     // Shafts sit under the rooms. Heads are drawn after the icons so they stay visible.
     const arrowHeads = [];
-    visited.forEach(from => {
+    mapSources().forEach(from => {
       maze[from].forEach(to => {
-        if (seen.has(to)) {
+        if (roomOnMap(to)) {
           const fromPos = nodePositions[from];
           const toPos = nodePositions[to];
 		  const color = (blockedPortals[from] && blockedPortals[from][to])?"#f00": "#333";
@@ -82,14 +106,14 @@
     });
 
 	// Draw nodes
-	seen.forEach(name => {
+	mapRooms().forEach(name => {
 	  const pos = nodePositions[name];
 
 	  if (pos) {
 		drawRoomNode(name, pos);
 
 		const items = (roomItems[name] || []).filter((item) => !getParty().includes(item));
-		if (items.length > 0 && visited.has(name)) {
+		if (items.length > 0 && (visited.has(name) || revealUnexplored)) {
 		  const token = 32;
 		  const overlap = 8;
 		  const orbit = nodeSize + token / 2 - overlap;
@@ -196,7 +220,7 @@
 
   function showRoomContents(name) {
     hoverInfo.replaceChildren();
-    if (!name || !visited.has(name)) return;
+    if (!name || (!visited.has(name) && !revealUnexplored)) return;
     const row = document.createElement("div");
     row.className = "hover-contents";
     (roomItems[name] || []).forEach(item => {
@@ -336,85 +360,213 @@
 
   function canvasPoint(event) {
     const screen = screenPoint(event);
+    return screenToWorld(screen);
+  }
+
+  function screenToWorld(screen) {
     return {
       x: (screen.x - view.x) / view.scale,
       y: (screen.y - view.y) / view.scale
     };
   }
 
+  function zoomAt(screen, nextScale) {
+    const world = screenToWorld(screen);
+    const next = Math.min(2.8, Math.max(0.35, nextScale));
+    view.x = screen.x - world.x * next;
+    view.y = screen.y - world.y * next;
+    view.scale = next;
+  }
+
+  function roomAt(point) {
+    for (const name in nodePositions) {
+      if (!roomOnMap(name)) continue;
+      const pos = nodePositions[name];
+      if ((point.x - pos.x) ** 2 + (point.y - pos.y) ** 2 < nodeSize ** 2) return name;
+    }
+    return null;
+  }
+
+  function tryTravel(name) {
+    if (!name || !maze[currentLocation]?.includes(name)) return;
+    let blocker = blockedPortals[currentLocation] && blockedPortals[currentLocation][name] ? blockedPortals[currentLocation][name] : undefined;
+    if (blocker) {
+      unblocker = portalUnblockers[blocker + "-" + currentLocation];
+    }
+    if (!blocker || inventory.includes[unblocker] || roomItems[currentLocation].includes(unblocker)) {
+      crossPortal(currentLocation, name);
+    }
+  }
+
+  function viewportSize() {
+    const vv = window.visualViewport;
+    return {
+      width: Math.round(vv ? vv.width : window.innerWidth),
+      height: Math.round(vv ? vv.height : window.innerHeight)
+    };
+  }
+
+  function measureRoomNeed() {
+    const roomStage = document.getElementById("room-stage");
+    const belt = document.getElementById("belt");
+    if (!roomStage || !belt) return 280;
+    const prevFlex = roomStage.style.flex;
+    const prevHeight = roomStage.style.height;
+    const prevMinHeight = roomStage.style.minHeight;
+    const prevOverflow = roomStage.style.overflow;
+    roomStage.style.flex = "0 0 auto";
+    roomStage.style.height = "auto";
+    roomStage.style.minHeight = "0";
+    roomStage.style.overflow = "visible";
+    const stageNeed = roomStage.scrollHeight;
+    roomStage.style.flex = prevFlex;
+    roomStage.style.height = prevHeight;
+    roomStage.style.minHeight = prevMinHeight;
+    roomStage.style.overflow = prevOverflow;
+    return Math.ceil(stageNeed + belt.getBoundingClientRect().height);
+  }
+
+  let fittingLayout = false;
+  function fitPlayLayout() {
+    const stage = document.getElementById("stage");
+    const dock = document.getElementById("map-dock");
+    if (fittingLayout || !stage || stage.classList.contains("hidden") || !dock) return;
+    fittingLayout = true;
+    try {
+      fitPlayLayoutNow(stage, dock);
+    } finally {
+      fittingLayout = false;
+    }
+  }
+
+  function setMapFallback(stage, on) {
+    if (stage.classList.contains("map-fallback") === Boolean(on)) return;
+    stage.classList.toggle("map-fallback", Boolean(on));
+  }
+
+  function fitPlayLayoutNow(stage, dock) {
+
+    if (stage.classList.contains("map-mode") || stage.classList.contains("story")) {
+      setMapFallback(stage, false);
+      stage.style.removeProperty("--map-dock-height");
+      return;
+    }
+
+    const size = viewportSize();
+    const stageStyles = getComputedStyle(stage);
+    const pad = parseFloat(stageStyles.paddingTop) + parseFloat(stageStyles.paddingBottom);
+    const gap = parseFloat(stageStyles.rowGap || stageStyles.gap) || 0;
+    const usable = size.height - pad - gap;
+    const roomNeed = measureRoomNeed();
+    const preferMap = Math.round(usable * 0.42);
+    const maxMap = Math.round(usable * 0.60);
+    const minMap = Math.max(168, Math.round(usable * 0.28));
+
+    if (usable < roomNeed + minMap) {
+      setMapFallback(stage, true);
+      stage.style.removeProperty("--map-dock-height");
+      return;
+    }
+
+    const leftover = usable - roomNeed;
+    const mapH = leftover >= preferMap ? Math.min(maxMap, leftover) : leftover;
+    setMapFallback(stage, false);
+    stage.style.setProperty("--map-dock-height", Math.round(mapH) + "px");
+  }
+
   function initMap() {
     layoutKey = "";
+    fitPlayLayout();
     drawMap();
   }
 
-  mapCanvas.addEventListener("mousedown", e => {
-    if (e.button !== 0) return;
-    e.preventDefault();
-    const point = canvasPoint(e);
-    const x = point.x;
-    const y = point.y;
-    for (const name in nodePositions) {
-      if (!seen.has(name)) continue;
-      const pos = nodePositions[name];
-      if ((x - pos.x) ** 2 + (y - pos.y) ** 2 < nodeSize ** 2) {
-        dragNode = name;
-        offsetX = x - pos.x;
-        offsetY = y - pos.y;
-        panning = false;
-        return;
-      }
+  const activePointers = new Map();
+  let pinch = null;
+  let gesture = null;
+  let lastTap = { time: 0, name: null };
+
+  function pointerList() {
+    return Array.from(activePointers.values());
+  }
+
+  function beginPinch() {
+    const pts = pointerList();
+    if (pts.length < 2) return;
+    pinch = {
+      dist: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1,
+      scale: view.scale,
+      mid: { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 }
+    };
+    dragNode = null;
+    panning = false;
+    panLast = null;
+    gesture = { type: "pinch", moved: true };
+    mapCanvas.classList.remove("panning");
+  }
+
+  function startPointer(event) {
+    const screen = screenPoint(event);
+    const point = screenToWorld(screen);
+    const name = roomAt(point);
+    if (name) {
+      dragNode = name;
+      offsetX = point.x - nodePositions[name].x;
+      offsetY = point.y - nodePositions[name].y;
+      panning = false;
+      gesture = { type: "node", name: name, start: screen, moved: false };
+      return;
     }
     panning = true;
-    panLast = screenPoint(e);
-    mapCanvas.classList.add("panning");
-  });
-
-mapCanvas.addEventListener("wheel", (event) => {
-  event.preventDefault();
-  const screen = screenPoint(event);
-  const world = canvasPoint(event);
-  const next = Math.min(2.8, Math.max(0.35, view.scale * (event.deltaY < 0 ? 1.12 : 1 / 1.12)));
-  view.x = screen.x - world.x * next;
-  view.y = screen.y - world.y * next;
-  view.scale = next;
-  drawMap();
-}, { passive: false });
-  
-mapCanvas.addEventListener("mousemove", (e) => {
-  const point = canvasPoint(e);
-  const mx = point.x;
-  const my = point.y;
-
-  if (dragNode) {
-    nodePositions[dragNode].x = mx - offsetX;
-    nodePositions[dragNode].y = my - offsetY;
-    drawMap();
-    return;
-  }
-
-  if (panning && panLast) {
-    const screen = screenPoint(e);
-    view.x += screen.x - panLast.x;
-    view.y += screen.y - panLast.y;
     panLast = screen;
-    drawMap();
-    return;
+    mapCanvas.classList.add("panning");
+    gesture = { type: "pan", name: null, start: screen, moved: false };
   }
 
-  // Hover detection for node item info
-  let hovering = false;
-  for (const name in nodePositions) {
-    if (!seen.has(name)) continue;
-    const { x, y } = nodePositions[name];
-    if (Math.hypot(x - mx, y - my) < nodeSize) {
-      showRoomContents(name);
-      hovering = true;
-      break;
+  function movePointer(event) {
+    const screen = screenPoint(event);
+    if (gesture && gesture.start) {
+      const dist = Math.hypot(screen.x - gesture.start.x, screen.y - gesture.start.y);
+      if (dist > 7) gesture.moved = true;
+    }
+
+    if (dragNode) {
+      const point = screenToWorld(screen);
+      nodePositions[dragNode].x = point.x - offsetX;
+      nodePositions[dragNode].y = point.y - offsetY;
+      drawMap();
+      return;
+    }
+
+    if (panning && panLast) {
+      view.x += screen.x - panLast.x;
+      view.y += screen.y - panLast.y;
+      panLast = screen;
+      drawMap();
+      return;
+    }
+
+    if (event.pointerType === "mouse") {
+      const point = screenToWorld(screen);
+      const name = roomAt(point);
+      if (name) showRoomContents(name);
+      else hoverInfo.replaceChildren();
     }
   }
-  if (!hovering) hoverInfo.replaceChildren();
-});
 
+  function finishTap(event) {
+    if (!gesture || gesture.moved || gesture.type === "pinch") return;
+    const point = canvasPoint(event);
+    const name = roomAt(point);
+    if (name) showRoomContents(name);
+    else hoverInfo.replaceChildren();
+    const now = Date.now();
+    if (name && lastTap.name === name && now - lastTap.time < 380) {
+      tryTravel(name);
+      lastTap = { time: 0, name: null };
+      return;
+    }
+    lastTap = { time: now, name: name };
+  }
 
   function endDrag() {
     dragNode = null;
@@ -422,45 +574,118 @@ mapCanvas.addEventListener("mousemove", (e) => {
     panLast = null;
     mapCanvas.classList.remove("panning");
   }
-  mapCanvas.addEventListener("mouseup", endDrag);
-  mapCanvas.addEventListener("mouseleave", () => {
-    endDrag();
-    hoverInfo.replaceChildren();
-  });
-  
-  // Double click to travel if legal
-mapCanvas.addEventListener("dblclick", (e) => {
-  const point = canvasPoint(e);
-  const mx = point.x;
-  const my = point.y;
 
-  for (const name in nodePositions) {
-    if (!seen.has(name)) continue;
-    const { x, y } = nodePositions[name];
-    if (Math.hypot(x - mx, y - my) < nodeSize) {
-      if (maze[currentLocation]?.includes(name)) {
-        let blocker = blockedPortals[currentLocation] && blockedPortals[currentLocation][name]? blockedPortals[currentLocation][name] : undefined;
-        if(blocker){
-          unblocker = portalUnblockers[blocker+'-'+currentLocation]
-        }
-        if(!blocker || inventory.includes[unblocker] || roomItems[currentLocation].includes(unblocker)){
-
-          crossPortal(currentLocation, name);
-        }
-      }
-      break;
+  mapCanvas.addEventListener("pointerdown", event => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+    event.preventDefault();
+    try { mapCanvas.setPointerCapture(event.pointerId); } catch (err) {}
+    activePointers.set(event.pointerId, screenPoint(event));
+    if (activePointers.size >= 2) {
+      beginPinch();
+      return;
     }
+    startPointer(event);
+  });
+
+  mapCanvas.addEventListener("pointermove", event => {
+    if (activePointers.has(event.pointerId)) {
+      activePointers.set(event.pointerId, screenPoint(event));
+    } else if (event.pointerType !== "mouse") {
+      return;
+    }
+
+    if (pinch && activePointers.size >= 2) {
+      event.preventDefault();
+      const pts = pointerList();
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) || 1;
+      const mid = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2 };
+      zoomAt(mid, pinch.scale * (dist / pinch.dist));
+      view.x += mid.x - pinch.mid.x;
+      view.y += mid.y - pinch.mid.y;
+      pinch.mid = mid;
+      pinch.dist = dist;
+      pinch.scale = view.scale;
+      drawMap();
+      return;
+    }
+
+    if (activePointers.has(event.pointerId) || event.pointerType === "mouse") {
+      if (activePointers.has(event.pointerId)) event.preventDefault();
+      movePointer(event);
+    }
+  });
+
+  function releasePointer(event) {
+    const wasActive = activePointers.has(event.pointerId);
+    activePointers.delete(event.pointerId);
+    if (activePointers.size < 2) pinch = null;
+    if (!wasActive) return;
+    if (activePointers.size === 1) {
+      const leftover = activePointers.entries().next().value;
+      if (leftover) {
+        panLast = leftover[1];
+        panning = true;
+        dragNode = null;
+        gesture = { type: "pan", name: null, start: leftover[1], moved: true };
+        mapCanvas.classList.add("panning");
+      }
+      return;
+    }
+    const movedNode = gesture && gesture.type === "node" && gesture.moved;
+    finishTap(event);
+    endDrag();
+    gesture = null;
+    if (movedNode && typeof window.onTutorialMapNodeMoved === "function") window.onTutorialMapNodeMoved();
   }
-});
+
+  mapCanvas.addEventListener("pointerup", releasePointer);
+  mapCanvas.addEventListener("pointercancel", releasePointer);
+  mapCanvas.addEventListener("lostpointercapture", event => {
+    if (activePointers.has(event.pointerId)) releasePointer(event);
+  });
+  mapCanvas.addEventListener("mouseleave", () => {
+    if (!activePointers.size) hoverInfo.replaceChildren();
+  });
+
+  mapCanvas.addEventListener("wheel", (event) => {
+    event.preventDefault();
+    zoomAt(screenPoint(event), view.scale * (event.deltaY < 0 ? 1.12 : 1 / 1.12));
+    drawMap();
+  }, { passive: false });
 
 document.getElementById("raiseMap").addEventListener("click", () => {
   const stage = document.getElementById("stage");
   const open = stage.classList.toggle("map-mode");
   document.getElementById("raiseMap").textContent = open ? "Close map" : "Map Mode";
+  fitPlayLayout();
   requestAnimationFrame(() => drawMap());
 });
 
 new ResizeObserver(() => drawMap()).observe(document.getElementById("map-dock"));
+window.addEventListener("resize", () => {
+  fitPlayLayout();
+  drawMap();
+});
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", () => {
+    fitPlayLayout();
+    drawMap();
+  });
+}
+window.fitPlayLayout = fitPlayLayout;
+
+const stageEl = document.getElementById("stage");
+if (stageEl) {
+  let lastStageClass = stageEl.className;
+  new MutationObserver(() => {
+    const next = stageEl.className;
+    const prev = lastStageClass;
+    lastStageClass = next;
+    const withoutFallback = value => String(value || "").split(/\s+/).filter(name => name && name !== "map-fallback").sort().join(" ");
+    if (withoutFallback(prev) === withoutFallback(next)) return;
+    fitPlayLayout();
+  }).observe(stageEl, { attributes: true, attributeFilter: ["class"] });
+}
 
 arrangeNodesButton.addEventListener("click", () => {
 	settleFullMap();
@@ -638,7 +863,7 @@ arrangeNodesButton.addEventListener("click", () => {
 			return;
 		}
 
-		const names = Array.from(seen).filter(name => nodePositions[name]);
+		const names = mapRooms().filter(name => nodePositions[name]);
 		if (names.length !== layoutSeenCount) {
 			if (layoutSeenCount > 0) layoutIter = Math.min(layoutIter, 100);
 			layoutSeenCount = names.length;
@@ -659,9 +884,19 @@ arrangeNodesButton.addEventListener("click", () => {
   const originalShowLocation = showLocation;
   showLocation = function(location, add) {
     originalShowLocation(location, add);
+    fitPlayLayout();
     drawMap();
     if (shakeMap && !shakeTimer) layoutMap();
   };
+
+window.setRevealUnexplored = function (on) {
+  revealUnexplored = Boolean(on);
+  drawMap();
+};
+
+window.revealUnexploredOn = function () {
+  return revealUnexplored;
+};
 
 onArtReady(function () {
   if (typeof seen !== "undefined" && seen && seen.size) drawMap();

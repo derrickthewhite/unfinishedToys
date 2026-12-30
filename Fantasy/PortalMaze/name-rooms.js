@@ -199,8 +199,31 @@
     world.currentLocation = mapName(world.currentLocation);
   }
 
+  function rankRoomNames(contents, pool) {
+    const fit = root.roomFit || {};
+    const names = (pool && pool.length) ? pool.slice() : (root.namePool || []).slice();
+    const held = contents || [];
+    return names.map(name => {
+      const value = tally(fit, held, name);
+      return { name: name, matches: value.matches, unmatches: value.unmatches };
+    }).sort((a, b) => {
+      if (a.unmatches !== b.unmatches) return a.unmatches - b.unmatches;
+      if (a.matches !== b.matches) return b.matches - a.matches;
+      return a.name.localeCompare(b.name);
+    });
+  }
+
+  function possibleRoomNames(contents, pool) {
+    const ranked = rankRoomNames(contents, pool);
+    if (!ranked.length) return [];
+    const best = ranked[0];
+    return ranked.filter(row => row.unmatches === best.unmatches && row.matches === best.matches);
+  }
+
   if (root.namePool && root.roomFit) validateRoomFit();
 
   root.assignRoomNames = assignRoomNames;
   root.validateRoomFit = validateRoomFit;
+  root.rankRoomNames = rankRoomNames;
+  root.possibleRoomNames = possibleRoomNames;
 })(typeof globalThis !== "undefined" ? globalThis : this);

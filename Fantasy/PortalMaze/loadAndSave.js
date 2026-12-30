@@ -76,7 +76,8 @@ function gameSnapshot() {
     moveCount,
     dialogue: typeof exportDialogue === "function" ? exportDialogue() : null,
     level,
-    startingPosition
+    startingPosition,
+    gameMode: typeof gameMode === "undefined" ? "main" : gameMode
   };
 }
 
@@ -85,6 +86,7 @@ function clearAutosave() {
 }
 
 function autosave() {
+  if (typeof gameMode !== "undefined" && gameMode === "editor") return;
   if (!maze || !currentLocation || !locationNames || !locationNames.length) return;
   try {
     localStorage.setItem(AUTO_SAVE_KEY, JSON.stringify(gameSnapshot()));
@@ -136,6 +138,7 @@ function renameSavedRoom(data, from, to) {
 function reset(data){
       data = renameSavedRoom(data, "Snare", "Beached");
       pendingLevel = false;
+      pendingOpening = false;
       pendingCrossing = null;
       messages = [];
       const stage = document.getElementById("stage");

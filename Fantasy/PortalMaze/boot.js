@@ -16,6 +16,7 @@ var masterPortalUsed = false;
 var startingPosition = null;
 var level = 1;
 var levelSearching = false;
+var gameMode = null;
 
 function makeSeed() {
   const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
@@ -28,15 +29,14 @@ function makeSeed() {
 
 function startWorld(world, entranceLine) {
   const stage = document.getElementById("stage");
-  if (stage) stage.classList.remove("story", "map-blank");
+  if (typeof hideSpeech === "function") hideSpeech();
   maze = world.maze;
   locationNames = world.locationNames;
   roomItems = world.roomItems;
   blockedPortals = world.blockedPortals;
   portalUnblockers = world.portalUnblockers;
   creatureFollowTarget = world.creatureFollowTarget;
-  const hardest = findHardestRoom(world);
-  hardestRoom = hardest.room;
+  hardestRoom = world.hardestRoom || findHardestRoom(world).room;
   masterPortalUsed = false;
   currentLocation = world.currentLocation;
   inventory = [];
@@ -44,8 +44,15 @@ function startWorld(world, entranceLine) {
   seen = new Set();
   traveled = new Set();
   moveCount = 0;
-  console.log("level", level, "hardest room", hardest.room, "in", hardest.dist, "crossings", "gear", world.gearTotal);
+  console.log("level", level, "hardest room", hardestRoom, "gear", world.gearTotal);
   messages = [];
+  pendingOpening = false;
+  const playOpening = gameMode === "tutorial" || (gameMode === "main" && level === 1);
+  if (playOpening) {
+    pendingOpening = true;
+    if (stage) stage.classList.add("story", "map-blank");
+    messages.push({ text: OPENING_LINE });
+  }
   if (entranceLine) messages.push(entranceLine);
   resetDialogue(world.seed);
   const opening = roomComment({ from: null, to: currentLocation, leftBehind: [], joined: [], access: null, cameWith: [] });
@@ -71,13 +78,85 @@ function startWorld(world, entranceLine) {
   }));
   if (typeof autosave === "function") autosave();
   initMap();
+  if (!pendingOpening && stage) stage.classList.remove("story", "map-blank");
 }
 
 function newGame() {
   level = 1;
   levelSearching = false;
-  if (typeof clearAutosave === "function") clearAutosave();
+  if (gameMode !== "editor" && typeof clearAutosave === "function") clearAutosave();
   beginGame();
+}
+
+function refreshContinueButton() {
+  const button = document.getElementById("mode-continue");
+  if (!button) return;
+  const savedGame = typeof loadAutosave === "function" ? loadAutosave() : null;
+  button.classList.toggle("hidden", !savedGame);
+}
+
+function isEditorPage() {
+  return document.body && document.body.dataset.page === "editor";
+}
+
+function showLanding() {
+  if (isEditorPage()) {
+    enterMode("editor");
+    return;
+  }
+  gameMode = null;
+  if (typeof setTutorialEnabled === "function") setTutorialEnabled(false);
+  if (typeof setEditorOpen === "function") setEditorOpen(false);
+  if (typeof setRevealUnexplored === "function") setRevealUnexplored(false);
+  document.body.classList.remove("mode-editor", "mode-tutorial", "mode-main", "playing");
+  const landing = document.getElementById("landing");
+  const stage = document.getElementById("stage");
+  if (landing) landing.classList.remove("hidden");
+  if (stage) {
+    stage.classList.add("hidden");
+    stage.classList.remove("map-fallback", "map-mode");
+  }
+  refreshContinueButton();
+}
+
+function openPlayScreen(mode) {
+  gameMode = mode;
+  document.body.classList.remove("mode-editor", "mode-tutorial", "mode-main");
+  document.body.classList.add("mode-" + mode, "playing");
+  const landing = document.getElementById("landing");
+  const stage = document.getElementById("stage");
+  if (landing) landing.classList.add("hidden");
+  if (stage) stage.classList.remove("hidden");
+  if (typeof fitPlayLayout === "function") fitPlayLayout();
+  if (typeof setTutorialEnabled === "function") setTutorialEnabled(mode === "tutorial");
+  if (typeof setEditorOpen === "function") setEditorOpen(mode === "editor");
+  if (typeof setRevealUnexplored === "function") setRevealUnexplored(false);
+}
+
+function enterMode(mode) {
+  const keepEverMet = gameMode === "tutorial" && mode === "main";
+  openPlayScreen(mode);
+  if (mode !== "editor" && typeof clearAutosave === "function") clearAutosave();
+  if (!keepEverMet && typeof resetEverMet === "function") resetEverMet();
+  level = mode === "tutorial" ? 0 : 1;
+  levelSearching = false;
+  beginGame();
+}
+
+function continueGame() {
+  const savedGame = typeof loadAutosave === "function" ? loadAutosave() : null;
+  if (!savedGame) {
+    refreshContinueButton();
+    return;
+  }
+  const mode = savedGame.gameMode === "tutorial" ? "tutorial" : "main";
+  openPlayScreen(mode);
+  const levelStart = savedGame.startingPosition;
+  delete savedGame.startingPosition;
+  reset(savedGame);
+  if (levelStart) startingPosition = renameSavedRoom(levelStart, "Snare", "Beached");
+  autosave();
+  initMap();
 }
 
 function setLevelNote(text, retry) {
@@ -96,6 +175,11 @@ function setLevelNote(text, retry) {
 
 async function beginGame(entranceLine) {
   if (levelSearching) return;
+  if (gameMode === "tutorial" && typeof buildTutorialWorld === "function") {
+    level = 0;
+    startWorld(buildTutorialWorld(), entranceLine);
+    return;
+  }
   levelSearching = true;
   const spec = LEVELS[level - 1];
   numLocations = spec.rooms;
@@ -134,14 +218,13 @@ async function beginGame(entranceLine) {
   }
 }
 
-const savedGame = typeof loadAutosave === "function" ? loadAutosave() : null;
-if (savedGame) {
-  const levelStart = savedGame.startingPosition;
-  delete savedGame.startingPosition;
-  reset(savedGame);
-  if (levelStart) startingPosition = renameSavedRoom(levelStart, "Snare", "Beached");
-  autosave();
-  initMap();
-} else {
-  beginGame();
+function bindClick(id, fn) {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener("click", fn);
 }
+
+bindClick("mode-continue", () => continueGame());
+bindClick("mode-main", () => enterMode("main"));
+bindClick("mode-tutorial", () => enterMode("tutorial"));
+if (isEditorPage()) enterMode("editor");
+else showLanding();

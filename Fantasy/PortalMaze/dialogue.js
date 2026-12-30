@@ -1,5 +1,6 @@
 var mazeSeed = "";
 var dialogueState = { met: {}, accompanied: {}, variant: {}, used: {}, pending: null };
+var everMet = {};
 
 var FEAT_ITEM = {
   "Hole": "Rope",
@@ -13,6 +14,7 @@ var FEAT_ITEM = {
 
 var LINES = {
   Dog: {
+    first: "*The dog lifts its head as if you stepped out of a dream. It sniffs the air, then your hands, and waits to see what you are.*",
     greet: [
       "Woof! Woof! Woof!",
       "*The dog sees you. The tail hits the floor once. It stays down, and it keeps watching your hands*",
@@ -131,6 +133,7 @@ var LINES = {
     scatter: "*The dog spins, barking at the light, and the bark finishes in another room*"
   },
   Fairy: {
+    first: "A new human! Right out of nowhere. Let me look at you. Tall, yes. Lost, yes. Those boots, no. I am a fairy, and you have found the worst possible place to need help.",
     greet: [
       "Oh! A Human! Let me circle you. You look tall. You look pretty. Except your boots. Your boots are dumb.",
       "Hello hello hello. you need help. But what kind? Where things are? Where to go? What to wear? yes, you need help.",
@@ -286,6 +289,7 @@ var LINES = {
     scatter: "Wait wait wait, I was circling! You can't scatter a circle! ...I'm over there now. Come find the circle!"
   },
   Crow: {
+    first: "Hello. You are new. I have been watching the doors. They moved you here.",
     greet: [
       "Hello.",
       "*The crow hops twice closer and says hello again*",
@@ -398,6 +402,7 @@ var LINES = {
     scatter: "*The crow lifts off the ring. One wing clips the light, and the bird is gone through a different door*"
   },
   Wizard: {
+    first: "Ah. Another soul dropped into Yunarius's maze. I am Renard the Rambler. The portals brought you, as they brought the rest of us. Try not to lose anything important. The maze is fond of that trick.",
     greet: [
 		"So the maze has swallowed another wanderer. Fear not, we can live here. I'm not so sure about getting out again.",
 		"Twelve, Thirteen, Seventeen, Fish, Rabbit, Fowl... Don't mind me, I'm working on something.",
@@ -526,6 +531,7 @@ var LINES = {
     scatter: "Hold still. The count doesn't survive the pull. I'll be behind a door I haven't numbered. Don't wait in this room."
   },
   Hero: {
+    first: "A newcomer! Fear not. I am Miles Browsmiter, and I have never left a companion behind. Stick with me and we will cut a way out of this place.",
     greet: [
       "Don't worry, I'll get us out of this. I'm the great Miles Browsmiter. I never give up, and I rarely loose.",
       "Welcome to my camp. Bring the others here, and we'll cut our way out, or my name isn't Miles Browsmiter.",
@@ -622,6 +628,7 @@ var LINES = {
     scatter: "Together, then! The maze disagrees. I'll be cutting toward you. Find the others."
   },
   Princess: {
+    first: "You are not of my court, and yet here you stand. I am Kira, Princess of Thaniel. If the maze has taken you as it took me, then we are both strangers to this place. Tell me who you are.",
     greet: [
       "I do not believe we have been introduced. I am Kira, Princess of Thaniel, caught up in this bewildering maze. What is your name and what are your accolades?.",
       "Oh, I did not see you before. I am princess Kira. I believe it is polite for you to bow?",
@@ -714,6 +721,7 @@ var LINES = {
     scatter: "It is pulling us apart. Stay loyal. I will look for you when the rooms return, and I expect you to look for me."
   },
   Scholar: {
+    first: "A new arrival. Sit if you like. I am Proxis. Yunarius built this, or Renard broke it, and either way we are in it. If you want answers, you will have to pay. If you want company, that is cheaper.",
     greet: [
       "So you can argue the nexus was created by Yunarius, but I blame Renard for the mess. We wouldn't be here without him. Tell him he owes old Proxis a hefty sum for messing this all up. No, if you want to ask questions you ought to pay me.",
       "So most of us are from the court of Thaniel, but not all. I'm still figuring that out. Did Yunarius build this as a prison, or as a bridge? Why is the builder here? How long has the madman been wandering around aimlessly? And where are you from?",
@@ -837,9 +845,10 @@ var LINES = {
     scatter: "Write this down, if you still have hands. The gate doesn't advance us. It reseeds us. I'll be complaining from whichever floor I land on."
   },
   Carpenter: {
+    first: "Oh thank goodness. Someone who's not from that crazed court of Thaniel. They're all full of themselves and they won't help. I've got at least some schemes we can use to get out of here. We don't have magic, but we have good old fashioned ingenuity. I'm Liam",
     greet: [
-      "Oh thank goodness. Someone who's not from that crazed court of Thaniel. They're all full of themselves and they won't help. I've got at least some schemes we can use to get out of here. We don't have magic, but we have good old fashioned ingenuity.",
-      "You're from earth. good. I need someone who knows what an inch is and doesn't recalibrate it to the ruling monarch. Call me Liam. We'll get out of this.",
+      "Oh, you're in the maze this time. stay around and relax for a second. I could use the company.",
+      "You know what really drives me up a wall? No one else here knows what an inch is. They do everything with hands and fingers.",
       "I'm Liam, the carpenter. I've been here since before the doors agreed on a number. Not a great joke, but a little humor goes a long way around here."
     ],
     again: {
@@ -955,8 +964,9 @@ var LINES = {
     scatter: "Frame's true. It'll hold, and it'll still throw us into different rooms. I'll start the next plan wherever I land. Find the square corners."
   },
   Castaway: {
+    first: "You're short for an ogre. So am I! But you say you're not an ogre? wrong! we're all ogres! just little short tiny ogres!.",
     greet: [
-      "You're short for an ogre. So am I! But you say you're not an ogre? wrong! we're all ogres! just little short tiny ogres!",
+      "The Crow can read you know. It pretends its just a smart animal, but I see through its beedy little eyes. Its something else. something.... what was I saying?",
       "Say something. Tell me a joke. I've had to come up with all of my own. You can't tell your own jokes. Its like tickling yourself. Doesn't work. I figured that out though. I can tickle myself now. almsot as good as a joke",
       "Someone new! What a shame. Welcome to a universe all your own and yet not yours at all. some say you can get out of here. I know better. make a hut and wait for the portals to wash you away again."
     ],
@@ -1321,6 +1331,27 @@ function dialogueHash(text) {
   return h;
 }
 
+function resetEverMet() {
+  everMet = {};
+}
+
+function markMet(name) {
+  if (!name || !LINES[name]) return;
+  dialogueState.met[name] = true;
+  everMet[name] = true;
+}
+
+function meetingLine(name) {
+  if (!LINES[name]) return null;
+  if (!everMet[name] && typeof LINES[name].first === "string" && LINES[name].first) {
+    return LINES[name].first;
+  }
+  if (LINES[name].greet && LINES[name].greet.length) {
+    return cycle(name, "greet", LINES[name].greet);
+  }
+  return null;
+}
+
 function resetDialogue(seed) {
   mazeSeed = seed || "";
   dialogueState = { met: {}, accompanied: {}, variant: {}, used: {}, pending: null };
@@ -1330,6 +1361,7 @@ function exportDialogue() {
   return {
     seed: mazeSeed,
     met: Object.assign({}, dialogueState.met),
+    everMet: Object.assign({}, everMet),
     accompanied: Object.assign({}, dialogueState.accompanied),
     variant: Object.assign({}, dialogueState.variant),
     used: Object.assign({}, dialogueState.used),
@@ -1340,7 +1372,10 @@ function exportDialogue() {
 function importDialogue(data) {
   if (!data) {
     resetDialogue(mazeSeed);
-    Object.keys(LINES).forEach(function (name) { dialogueState.met[name] = true; });
+    Object.keys(LINES).forEach(function (name) {
+      dialogueState.met[name] = true;
+      everMet[name] = true;
+    });
   } else {
     if (data.seed) mazeSeed = data.seed;
     dialogueState = {
@@ -1350,6 +1385,7 @@ function importDialogue(data) {
       used: data.used || {},
       pending: data.pending || null
     };
+    everMet = Object.assign({}, data.everMet || data.met || {});
   }
   if (typeof getParty === "function") {
     getParty().forEach(function (name) {
@@ -1397,8 +1433,9 @@ function joinLine(name) {
   var line = acceptLine(name);
   if (line) return line;
   var item = typeof creatureFollowTarget !== "undefined" && creatureFollowTarget[name];
-  if (LINES[name] && LINES[name].greet && LINES[name].greet.length) {
-    line = { icon: name, text: cycle(name, "greet", LINES[name].greet) };
+  var meeting = meetingLine(name);
+  if (meeting) {
+    line = { icon: name, text: meeting };
     if (item) line.about = item;
     return line;
   }
@@ -1559,8 +1596,9 @@ var IDLE_RULES = {
   },
   greet: function (ctx) {
     if (!ctx.stranger || dialogueState.met[ctx.stranger]) return null;
-    dialogueState.met[ctx.stranger] = true;
-    return { icon: ctx.stranger, text: cycle(ctx.stranger, "greet", LINES[ctx.stranger].greet) };
+    var text = meetingLine(ctx.stranger);
+    markMet(ctx.stranger);
+    return { icon: ctx.stranger, text: text };
   },
   seen: function (ctx) {
     if (!ctx.loose.length || ctx.party.length) return null;
@@ -1683,7 +1721,6 @@ function roomComment(ctx) {
   var cameWith = ctx.cameWith || [];
   leftBehind.forEach(function (name) { delete dialogueState.accompanied[name]; });
   joined.forEach(function (name) {
-    dialogueState.met[name] = true;
     dialogueState.accompanied[name] = true;
   });
   cameWith.forEach(function (name) {
@@ -1695,6 +1732,7 @@ function roomComment(ctx) {
   joined.forEach(function (name) {
     var line = joinLine(name);
     if (line) queued.push(line);
+    markMet(name);
     if (dialogueState.pending === name) dialogueState.pending = null;
   });
 
@@ -1789,6 +1827,8 @@ function masterLine() {
   if (speakers.length !== 9) errors.push("expected 9 speakers");
   speakers.forEach(function (name) {
     var pack = LINES[name];
+    if (typeof pack.first !== "string" || !pack.first) errors.push(name + " first");
+    else count += 1;
     if (!pack.greet || pack.greet.length !== 3) errors.push(name + " greet");
     else count += 3;
     var lures = (typeof followOptions !== "undefined" && followOptions[name]) || [];
@@ -1879,7 +1919,7 @@ function masterLine() {
   if (aboutCount !== speakers.length * (speakers.length - 1)) errors.push("about " + aboutCount);
   if (overcomeCount !== 27) errors.push("overcome bonds " + overcomeCount);
   if (nearCount !== 58) errors.push("near " + nearCount);
-  if (count < 331) errors.push("line count " + count);
+  if (count < 340) errors.push("line count " + count);
   if (typeof console !== "undefined") {
     if (errors.length) console.error("dialogue audit", errors);
     else console.log("dialogue lines", count);
