@@ -133,11 +133,11 @@ var LINES = {
     scatter: "*The dog spins, barking at the light, and the bark finishes in another room*"
   },
   Fairy: {
-    first: "A new human! Right out of nowhere. Let me look at you. Tall, yes. Lost, yes. Those boots, no. I am a fairy, and you have found the worst possible place to need help.",
+    first: "A new human! Right out of nowhere. Let me look at you. Tall, yes. Lost, yes. Stylish Boots, not really. No, you may not have my name. Faerie thing. call me whatever you want. I find human's name choices fun!",
     greet: [
-      "Oh! A Human! Let me circle you. You look tall. You look pretty. Except your boots. Your boots are dumb.",
+      "Oh! That Human! Let me circle you. You look tall. You look pretty. Except your boots. Your boots are dumb.",
       "Hello hello hello. you need help. But what kind? Where things are? Where to go? What to wear? yes, you need help.",
-      "I have not seen you before! Are you Brave? Strong? Well-Fed? Curious? Lost? Unlucky? Stupid?"
+      "Twinkle twinkle little me... oh, hi!"
     ],
     again: {
       "Lantern": [
@@ -286,13 +286,13 @@ var LINES = {
       "Ancient Tome": "I am free! No book! No spells! No Work! Yay! I Play!"
     },
     master: "The Gate! The big Gate that goes next! I found it! yay for me! and you found it too. yay for you!",
-    scatter: "Wait wait wait, I was circling! You can't scatter a circle! ...I'm over there now. Come find the circle!"
+    scatter: "Lights and Darkness! Fire and Water! Its all here! its all there! here I go! have fun!"
   },
   Crow: {
-    first: "Hello. You are new. I have been watching the doors. They moved you here.",
+    first: "*The crow caws and lands on your shoulder. It looks through your hair and then flies off*",
     greet: [
       "Hello.",
-      "*The crow hops twice closer and says hello again*",
+      "*The crow hops closer twice and says hello again*",
       "*It lands a few paces off, head cocked, waiting to see what you will do*"
     ],
     again: {
@@ -398,15 +398,15 @@ var LINES = {
       "Meat Scraps": "*The scraps stay. So does the crow, still eating*",
       "Diamond Necklace": "*You leave the shine. The crow will not leave it*"
     },
-    master: "*The crow lands on the gold ring, pecks it once, and says hello to the end of the maze*",
-    scatter: "*The crow lifts off the ring. One wing clips the light, and the bird is gone through a different door*"
+    master: "*The crow hops up to the portal and caws at it.*",
+    scatter: "Caw! Caw! Caw!"
   },
   Wizard: {
-    first: "Ah. Another soul dropped into Yunarius's maze. I am Renard the Rambler. The portals brought you, as they brought the rest of us. Try not to lose anything important. The maze is fond of that trick.",
+    first: "Ah. Another soul dropped into Yunarius's maze. I am Renard the Rambler. The portals brought you, as well as they brought the rest of us. Don't worry about getting out. I'm pretty sure we're stuck for good.",
     greet: [
-		"So the maze has swallowed another wanderer. Fear not, we can live here. I'm not so sure about getting out again.",
+		"Still running around trying to get us out are you? Good luck. I suppose.",
 		"Twelve, Thirteen, Seventeen, Fish, Rabbit, Fowl... Don't mind me, I'm working on something.",
-		"Hello. I'm Renard the Rambler. I'm sure we'll have all too much time to get to know each other."
+		"Remarian Teluki Erado--- Erdo Teluki Remarian. How did that go again?"
    	  ],
     again: {
       "Ancient Tome": [
@@ -528,7 +528,7 @@ var LINES = {
       "Gold": "Hey! that's my payment! I'm not leaving without it!"
     },
     master: "10 of these in a day, and we're free. An impossible task. But here we go...",
-    scatter: "Hold still. The count doesn't survive the pull. I'll be behind a door I haven't numbered. Don't wait in this room."
+    scatter: "The reset always makes me nauceous. Why did I ever cast that spell?"
   },
   Hero: {
     first: "A newcomer! Fear not. I am Miles Browsmiter, and I have never left a companion behind. Stick with me and we will cut a way out of this place.",
@@ -625,14 +625,14 @@ var LINES = {
       "Gold": "Someone needs to stay behind and guard the treasure."
     },
     master: "Victory! We found it together! Onward and through!",
-    scatter: "Together, then! The maze disagrees. I'll be cutting toward you. Find the others."
+    scatter: "Hold on! I'll save us on the next level!."
   },
   Princess: {
     first: "You are not of my court, and yet here you stand. I am Kira, Princess of Thaniel. If the maze has taken you as it took me, then we are both strangers to this place. Tell me who you are.",
     greet: [
-      "I do not believe we have been introduced. I am Kira, Princess of Thaniel, caught up in this bewildering maze. What is your name and what are your accolades?.",
-      "Oh, I did not see you before. I am princess Kira. I believe it is polite for you to bow?",
-      "Have you seen any of the others? Let them know I'm here, if you will. I'm her Highness Kira. They'll know who I am."
+      "Explain to me once more, what you did on that world of yours. I still find it bewildering.",
+      "Remember, I'm a princess. Its polite to bow at least occasionally.",
+      "Have you seen any of the others? Let them know I'm here, if you will."
     ],
     again: {
       "Diamond Necklace": [
@@ -842,7 +842,7 @@ var LINES = {
       "Ancient Tome": "I'm tired. let me watch the book for you. I have some theories I need to check."
     },
     master: "So. One of them. Renard says ten in a day and we're free, and Renard says a great many things at the wrong hour. The index would know, and the index is in the tome. This is a gate. I'm not calling it the last one. I'll sit on the other side and work out the number.",
-    scatter: "Write this down, if you still have hands. The gate doesn't advance us. It reseeds us. I'll be complaining from whichever floor I land on."
+    scatter: "There's fang. There's whisper. What's the pattern though? why is it different? let me see..."
   },
   Carpenter: {
     first: "Oh thank goodness. Someone who's not from that crazed court of Thaniel. They're all full of themselves and they won't help. I've got at least some schemes we can use to get out of here. We don't have magic, but we have good old fashioned ingenuity. I'm Liam",
@@ -960,36 +960,36 @@ var LINES = {
       "Bucket": "The bucket stays. So does the part of me that deals with fire. I'd rather not follow you into a problem I just watched you set down.",
       "Tools": "You set the bag down. I don't walk off from my own tools. The work's in this room. I'll be with it."
     },
-    master: "I checked the frame. It's true, and it'll hold. It isn't the last door. Nothing here has been. We'll go through, and I'll start the next plan on the other side. After you.",
-    scatter: "Frame's true. It'll hold, and it'll still throw us into different rooms. I'll start the next plan wherever I land. Find the square corners."
+    master: "There it is. We made it. Is everyone ready for the next stage?",
+    scatter: "Please let me keep my tools. Please let me keep my tools."
   },
   Castaway: {
-    first: "You're short for an ogre. So am I! But you say you're not an ogre? wrong! we're all ogres! just little short tiny ogres!.",
+    first: "Someone new! What a shame. Welcome to your own private universe. shared with the rest of us, of course. I don't mind sharing. please share it with me. I've been alone too long",
     greet: [
       "The Crow can read you know. It pretends its just a smart animal, but I see through its beedy little eyes. Its something else. something.... what was I saying?",
       "Say something. Tell me a joke. I've had to come up with all of my own. You can't tell your own jokes. Its like tickling yourself. Doesn't work. I figured that out though. I can tickle myself now. almsot as good as a joke",
-      "Someone new! What a shame. Welcome to a universe all your own and yet not yours at all. some say you can get out of here. I know better. make a hut and wait for the portals to wash you away again."
+      "You're short for an ogre. So am I! But you say you're not an ogre? wrong! we're all ogres! just little short tiny ogres!."
     ],
     again: {
       "Key": [
-        "Have you got a key? I had a key. It opened a lock, or the lock opened me. We talked. The lock won. If you see it, I want to finish the conversation.",
-        "A key, a key. I set one down to tell a joke and the joke is still going and the key isn't. Have you seen it? You can tell one too. Mine are worn out.",
-        "I argued with a lock until we were both tired. The key was the short version, and I lost the short version. You haven't got it, have you? I'll wait. Waiting's how a joke gets long."
+        "Have you got a key? I had a key. It changed everytime I saw it. But its mine. Can you give it to me?",
+        "Its all one key you know? The key to the universe. It came in here with me. Find, it, and you can go whereever you want.",
+        "Why are there locks in here? Its all nature and magic. The locks are here for me. They want me trapped."
       ],
       "Bucket": [
-        "Have you seen a bucket? I put a fire out with one. Or the fire put me out. I remember being wet and cheerful, so it might have worked.",
-        "I had a bucket in the hut. The portals washed the hut off and left me the story of the bucket. Have you got one? A story doesn't pour.",
-        "There's going to be a fire. There was a fire. I laughed at it and it kept better notes than I did. A bucket would be funnier. Have you got one?"
+        "A bucket. Oh a bucket. A nice full whole bucket. I've dreamed of one all these years, and its here... but the universe keeps it from me.",
+        "Water and Fire. The two intangibles. Impossible to carry, yet as real as rain. Carry one and I'll follow you to the end of the universe. Though we're already there.",
+        "Have you seen a tiny universe made of wood? what was that word again? Bucket! it was Bucket!"
       ],
       "Rope": [
-        "Have you got any rope? I climbed on my hands once. The cliff kept a joke and gave me back the rest. A rope would be a kindness. I don't expect one. I ask anyway.",
-        "I followed a rope through a portal and the rope didn't come with me. Or I didn't. Have you seen a coil? I'll know it. It was mine, or it was someone's, and someone was me.",
-        "Heights. I tell a joke at the top and the bottom tells it back wrong. A rope makes the telling optional. You haven't got one? Then I'll sit and work on the joke. They're worse every year."
+        "Rope. We can't get out of here without rope. I won't move without it. ",
+        "Have you ever found a knot that just captivated you? We're in a knot you know. A universe of universes tangled up in itself. And if you pull at the end it just gets tigher.",
+        "Have you seen my belt? its about ten times as long as it needs to be and made of twisted hemp. I feel naked without it."
       ],
       "Meat Scraps": [
-        "Have you got any meat? I ate something of Kira's once. She was gracious about it. The meat wasn't hers. I think. I'm hungry in a way that remembers.",
-        "The dog and I had a treaty. The treaty was scraps. I ate his half and he forgave me, or he wasn't there. Have you any? I'll share. I'll say I'll share.",
-        "Food. Real food. I followed a smell through three rooms and the smell was me. Have you got scraps? I'll come if there's something to be cheerful about with my mouth full."
+        "I'm hungry. Have you ever been hungry? it gnaws at you. It knaws and knaws.",
+        "Eighty Seven Thousand, nine-hundred and eighty-three days. I think. Its a long time. There are no years here. You've got to learn to love the simple things. Like meat. However you can get it. I'm going crazy thinking about it now.",
+        "The universe was made as a paradise, you know. Everything a man needs to surive. But nothing he needs to really live. Like the meat. It's just scraps. And yet I crave it."
       ],
       "Axe": [
         "Have you seen an axe? My hair is to long. Every time I cut it, it gets longer. I need a tool to cut it. I need an axe.",
@@ -997,24 +997,24 @@ var LINES = {
         "You see that hut? well, its only begun. But I need sticks to finish it. lots and lots of sticks."
       ],
       "Sword": [
-        "Have you seen a sword? Miles says he lost his to four ogres. I saw one lost to a doorway. Or that was a different hero. They blur. A blade has an ending. I like to watch for one.",
+        "The sword belongs to me, not the warrior. The maze ate the first sword, and then it ate his and gave me mine back.",
         "Did you know I'm a great warrior? For a thousand years, I fought ogres and dragons in an infinite maze of mystery and terror.",
-        "A sword. I had one for an afternoon. I was magnificent. The afternoon ended. Have you seen it? It might be Miles's. He can have the story. I want the company of the thing."
+        "Why is it so much different than a knife? I have a knife. But a sword... its just longer. and yet its so much more.."
       ],
       "Ancient Tome": [
-        "Have you seen the book? Yunarius's. I yelled at the letters for a season. They yelled a date back, and the date was wrong. If you've got it, I want to be wrong near it again. It's a good wrong.",
-        "Renard had the tome. Then the tome had Renard. I followed the book through a portal and came out with a page in my head and no page in my hand. Have you seen it?",
-        "Paper outranks courage on the days I can remember. Today's one, I think. Have you got Yunarius's book? I'll come. I can't read it. That hasn't stopped me."
+        "Yunarius. I met him once. Strange man. The maze drove him mad you know. He's gone now. All that's left is the book.",
+        "The book! all the answers are in the book. Where is it? Can you read it? do you still remember how?",
+        "Ahh, the tale of Yunarius. My favorite. Can you get it for me? its in the book. But only I can read it."
       ],
       "staff": [
-        "Have you seen Renard's staff? I followed it through three portals. None of them was the way out. I'd follow it through a fourth. The staff looked sure. I was the part that talked.",
-        "I had a stick. Then it was his stick. Then the maze took it, and he complained, which is how I knew it was his. Have you seen it?",
-        "My knee remembers a staff. The rest of me remembers the complaint. If you've got Renard's, I'll walk like I meant to last this long. Have you?"
+        "hickory pickery, I'm a wizard today! Its great fun. All I need is a staff.",
+        "My feet are sore. Did you see a staff somewhere? I need it to rest. Please have pitty on my tortured toes!",
+        "You know I'm a wizard too? Everyone talks about Reynard and his spells, but I can cast them too! let me remember how and I'll get right to it!"
       ],
       "Lantern": [
-        "Have you got a light? I followed an unlit man into a wall. The wall was funnier than the man. A lantern makes the joke visible. I like to see the joke.",
-        "Kira asked me for a lantern once, for the mice. I gave her a story about a lantern. The mice left. Have you got the real one? I'd like to do that errand over.",
-        "Dark. I'm a professional at it. A professional retires if someone brings a flame. Have you got one? I'll retire for a room or two. A nice change of joke."
+        "Shadows and Sunshine. I need my own. The portals have ruled for far too long. Give me power over darkness, please!",
+        "I need a lantern: its a small comfort and a useful tool..",
+        "Did you know how hard it is to make a torch? I tried when I first got here. Doesn't really work. I'm missing something."
       ],
       "Diamond Necklace": [
         "Have you seen a diamond? Kira's. I know because I ate too near it, and she didn't raise her voice. The maze takes it from her. If you've found it, I want to see her face when it comes back.",
@@ -1191,8 +1191,8 @@ var LINES = {
       "Gold": "You dropped the gold and the company in one go. Ha! I'll be here for the rest of the joke. Lunch is undefeated. I can wait it out.",
       "Tools": "The bag stays. Every plan in it just sat down. I'll sit with them. Liam would sort it. I'll tell the plans they're doing fine. They like that. It isn't true."
     },
-    master: "Ha! A gate. I've walked through these. You build a hut on the other side and the portals wash it off, and someone says the next one is the way out. I know better. I'm coming anyway. It's a good joke, and I didn't have to write it.",
-    scatter: "Ha! There goes the hut, and there you go, and here I go, still not out. I'll be the laugh in the wrong room. Walk until you hear it."
+    master: "Oh! that gate! don't go through it. Bad things happen when you go through it. I don't like that portal. It makes you crazy, like me.",
+    scatter: "I'm everywhere! I'm nowhere! I'm all powerful and helpless. Its everything I dreamed of. Its all mine!"
   }
 };
 

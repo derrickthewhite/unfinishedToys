@@ -426,6 +426,41 @@
     return Math.ceil(stageNeed + belt.getBoundingClientRect().height);
   }
 
+  function compactPlay() {
+    const size = viewportSize();
+    return size.width <= 820 || size.height <= 560;
+  }
+
+  function roomStageOverflows(roomStage) {
+    if (roomStage.scrollHeight > roomStage.clientHeight + 1 ||
+        roomStage.scrollWidth > roomStage.clientWidth + 1) return true;
+    const box = roomStage.getBoundingClientRect();
+    const nodes = roomStage.querySelectorAll("#location, #doors, #room-figures, #party, .portal, .figure");
+    for (const node of nodes) {
+      const rect = node.getBoundingClientRect();
+      if (rect.width < 1 && rect.height < 1) continue;
+      if (rect.bottom > box.bottom + 1 || rect.top < box.top - 1 ||
+          rect.right > box.right + 1 || rect.left < box.left - 1) return true;
+    }
+    return false;
+  }
+
+  function landscapePlay() {
+    const size = viewportSize();
+    return size.height <= 560 && size.width > size.height;
+  }
+
+  function markRoomOverflow() {
+    const room = document.getElementById("room");
+    const roomStage = document.getElementById("room-stage");
+    if (!roomStage) return;
+    roomStage.classList.remove("room-overflow");
+    roomStage.style.removeProperty("--room-fit");
+    if (room) room.classList.remove("room-overflow");
+    if (landscapePlay()) return;
+    if (roomStageOverflows(roomStage)) roomStage.classList.add("room-overflow");
+  }
+
   let fittingLayout = false;
   function fitPlayLayout() {
     const stage = document.getElementById("stage");
@@ -439,16 +474,33 @@
     }
   }
 
-  function setMapFallback(stage, on) {
-    if (stage.classList.contains("map-fallback") === Boolean(on)) return;
-    stage.classList.toggle("map-fallback", Boolean(on));
+  function setMapDockHidden(stage, on) {
+    stage.classList.toggle("map-dock-hidden", Boolean(on));
   }
 
   function fitPlayLayoutNow(stage, dock) {
+    const roomStage = document.getElementById("room-stage");
+    if (roomStage) {
+      roomStage.classList.remove("room-overflow");
+      roomStage.style.removeProperty("--room-fit");
+    }
+
+    const compact = compactPlay();
+    const landscape = landscapePlay();
+    stage.classList.toggle("compact-play", compact);
+    stage.classList.toggle("landscape-play", landscape);
+    stage.classList.remove("map-fallback");
 
     if (stage.classList.contains("map-mode") || stage.classList.contains("story")) {
-      setMapFallback(stage, false);
+      setMapDockHidden(stage, false);
       stage.style.removeProperty("--map-dock-height");
+      return;
+    }
+
+    if (compact) {
+      setMapDockHidden(stage, true);
+      stage.style.removeProperty("--map-dock-height");
+      markRoomOverflow();
       return;
     }
 
@@ -463,15 +515,17 @@
     const minMap = Math.max(168, Math.round(usable * 0.28));
 
     if (usable < roomNeed + minMap) {
-      setMapFallback(stage, true);
+      setMapDockHidden(stage, true);
       stage.style.removeProperty("--map-dock-height");
+      markRoomOverflow();
       return;
     }
 
     const leftover = usable - roomNeed;
     const mapH = leftover >= preferMap ? Math.min(maxMap, leftover) : leftover;
-    setMapFallback(stage, false);
+    setMapDockHidden(stage, false);
     stage.style.setProperty("--map-dock-height", Math.round(mapH) + "px");
+    markRoomOverflow();
   }
 
   function initMap() {
@@ -653,15 +707,29 @@
     drawMap();
   }, { passive: false });
 
-document.getElementById("raiseMap").addEventListener("click", () => {
+function setMapMode(open) {
   const stage = document.getElementById("stage");
-  const open = stage.classList.toggle("map-mode");
-  document.getElementById("raiseMap").textContent = open ? "Close map" : "Map Mode";
+  if (!stage) return;
+  stage.classList.toggle("map-mode", Boolean(open));
+  const raise = document.getElementById("raiseMap");
+  if (raise) raise.textContent = stage.classList.contains("map-mode") ? "Close map" : "Map Mode";
   fitPlayLayout();
   requestAnimationFrame(() => drawMap());
+}
+
+document.getElementById("raiseMap").addEventListener("click", () => {
+  const stage = document.getElementById("stage");
+  setMapMode(!stage.classList.contains("map-mode"));
 });
 
+const beltMap = document.getElementById("belt-map");
+if (beltMap) {
+  beltMap.addEventListener("click", () => setMapMode(true));
+}
+
 new ResizeObserver(() => drawMap()).observe(document.getElementById("map-dock"));
+const beltEl = document.getElementById("belt");
+if (beltEl) new ResizeObserver(() => fitPlayLayout()).observe(beltEl);
 window.addEventListener("resize", () => {
   fitPlayLayout();
   drawMap();
@@ -681,8 +749,8 @@ if (stageEl) {
     const next = stageEl.className;
     const prev = lastStageClass;
     lastStageClass = next;
-    const withoutFallback = value => String(value || "").split(/\s+/).filter(name => name && name !== "map-fallback").sort().join(" ");
-    if (withoutFallback(prev) === withoutFallback(next)) return;
+    const layoutClasses = value => String(value || "").split(/\s+/).filter(name => name && name !== "map-fallback" && name !== "map-dock-hidden" && name !== "compact-play" && name !== "landscape-play").sort().join(" ");
+    if (layoutClasses(prev) === layoutClasses(next)) return;
     fitPlayLayout();
   }).observe(stageEl, { attributes: true, attributeFilter: ["class"] });
 }

@@ -114,8 +114,9 @@ function showLanding() {
   if (landing) landing.classList.remove("hidden");
   if (stage) {
     stage.classList.add("hidden");
-    stage.classList.remove("map-fallback", "map-mode");
+    stage.classList.remove("map-fallback", "map-mode", "map-dock-hidden", "compact-play", "landscape-play");
   }
+  if (typeof setRoomMenu === "function") setRoomMenu(false);
   refreshContinueButton();
 }
 
@@ -222,6 +223,35 @@ function bindClick(id, fn) {
   const el = document.getElementById(id);
   if (el) el.addEventListener("click", fn);
 }
+
+function setRoomMenu(open) {
+  const locationEl = document.getElementById("location");
+  const toggle = document.getElementById("room-menu-toggle");
+  if (!locationEl) return;
+  locationEl.classList.toggle("menu-open", Boolean(open));
+  if (toggle) toggle.setAttribute("aria-expanded", open ? "true" : "false");
+}
+
+bindClick("room-menu-toggle", () => {
+  const locationEl = document.getElementById("location");
+  setRoomMenu(!(locationEl && locationEl.classList.contains("menu-open")));
+});
+bindClick("room-menu-close", () => setRoomMenu(false));
+const roomMenu = document.getElementById("room-menu");
+if (roomMenu) {
+  roomMenu.addEventListener("click", event => {
+    if (event.target === roomMenu) setRoomMenu(false);
+  });
+}
+const fileActions = document.getElementById("file-actions");
+if (fileActions) {
+  fileActions.addEventListener("click", event => {
+    if (event.target.closest("button")) setRoomMenu(false);
+  });
+}
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") setRoomMenu(false);
+});
 
 bindClick("mode-continue", () => continueGame());
 bindClick("mode-main", () => enterMode("main"));

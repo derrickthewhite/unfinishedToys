@@ -201,7 +201,7 @@
     {
       id: "cross-hole",
       speaker: "Wizard",
-      text: "The Rope opens the Hole. Go through the portal to Stone.",
+      text: "You can use the Rope to climb down the hole. Go through the portal to Stone.",
       hint: "Go back. Click the portal to Stone.",
       allow: { type: "portal", name: "Stone" }
     },
@@ -285,7 +285,7 @@
     {
       id: "go-moon-again",
       speaker: "Wizard",
-      text: "You brought the bucket for moon. Darn. I was hoping for a break.",
+      text: "You brought the bucket for the fire. Darn. I was hoping for a break.",
       hint: "Go back. Click the portal to Moon.",
       allow: { type: "portal", name: "Moon" }
     },
@@ -546,7 +546,7 @@
   function clickAllowed(event) {
     const step = currentStep();
     if (!step) return true;
-    if (event.target.closest("#speech, #file-actions, #landing, #tutorial-coach, #game-modal")) return true;
+    if (event.target.closest("#speech, #file-actions, #room-menu, #room-menu-toggle, #belt-map, #map-buttons, #landing, #tutorial-coach, #game-modal")) return true;
     const allow = step.allow;
     if (allow.type === "dismiss") return false;
     if (allow.type === "item") {

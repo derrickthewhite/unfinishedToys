@@ -631,14 +631,14 @@ document.getElementById("room-thumb").addEventListener("click", (event) => {
 document.getElementById("room").addEventListener("click", (event) => {
   const room = document.getElementById("room");
   if (!room.classList.contains("looking")) return;
-  if (event.target.closest("#file-actions, #room-stats")) return;
+  if (event.target.closest("#file-actions, #room-stats, #room-menu, #room-menu-toggle")) return;
   room.classList.remove("looking");
 });
 
 document.getElementById("room-stage").addEventListener("click", (event) => {
   const room = document.getElementById("room");
   if (room && room.classList.contains("looking")) return;
-  if (event.target.closest("#file-actions, #room-thumb")) return;
+  if (event.target.closest("#file-actions, #room-thumb, #room-menu, #room-menu-toggle")) return;
   const stage = document.getElementById("stage");
   if (stage && stage.classList.contains("story")) return;
   const speech = document.getElementById("speech");

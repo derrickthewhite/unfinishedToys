@@ -28,13 +28,21 @@
           <button type="button" id="room-thumb" class="room-thumb" title="Look at the room"></button>
           <span id="room-name"></span>
         </div>
-        <div id="room-stats"></div>
-        <div id="file-actions">
-          <button type="button" onclick="downloadMaze()">Save</button>
-          <input type="file" id="uploadMaze" hidden onchange="uploadMaze(event)" />
-          <button type="button" onclick="document.getElementById('uploadMaze').click()">Load</button>
-          <button type="button" onclick="newGame()">Reset</button>
-          <button type="button" onclick="showLanding()">Menu</button>
+        <button type="button" id="room-menu-toggle" class="room-menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="room-menu">
+          <span></span><span></span><span></span>
+        </button>
+        <div id="room-menu" class="room-menu">
+          <div class="room-menu-card">
+            <div id="room-stats"></div>
+            <div id="file-actions">
+              <button type="button" onclick="downloadMaze()">Save</button>
+              <input type="file" id="uploadMaze" hidden onchange="uploadMaze(event)" />
+              <button type="button" onclick="document.getElementById('uploadMaze').click()">Load</button>
+              <button type="button" onclick="newGame()">Reset</button>
+              <button type="button" onclick="showLanding()">Menu</button>
+            </div>
+            <button type="button" id="room-menu-close">Close</button>
+          </div>
         </div>
       </div>
       <div id="doors"></div>
@@ -49,6 +57,7 @@
         <div id="lists">
           <button type="button" id="show-blocking-options" onclick="displayUnblockOptions()">All obstacles</button>
           <button type="button" id="show-follow-options" onclick="displayFollowOptions()">All companions</button>
+          <button type="button" id="belt-map">Map</button>
         </div>
       </div>
       <div id="speech" class="speech hidden">
